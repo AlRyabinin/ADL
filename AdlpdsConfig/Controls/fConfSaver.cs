@@ -387,7 +387,6 @@ namespace AdlpdsConfig.Controls
         /// <summary>SN для записи listUUID, создаваемой по данным устройства (SN у устройства не читается).</summary>
         private static string BuildSnForNewDevice(string? uuid)
         {
-            // 32 hex-символа UUID без дефисов: укладывается в лимит SN и уникален.
             return Guid.TryParse(uuid, out var g) ? g.ToString("N").ToUpperInvariant() : "";
         }
 

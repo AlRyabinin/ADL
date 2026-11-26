@@ -1637,6 +1637,16 @@ namespace AdlpLib.Configuration.Application
             return false;
         }
 
+        public async Task<int> GetTaypeDeviceIdAsync(string configType, CancellationToken ct = default)
+        {
+            await using var db = CreateDbContext();
+
+            return await TryResolveTypeDeviceIdAsync(db, configType, ct)
+                .ConfigureAwait(false)
+                ?? throw new InvalidOperationException(
+                    $"Для типа '{configType}' нет соответствия в taypeDevices.");
+        }
+
         private static bool IsMulticastAddress(string address)
         {
             if(!System.Net.IPAddress.TryParse(address, out var ip) ||
