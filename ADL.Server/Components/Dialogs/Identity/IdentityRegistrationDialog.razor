@@ -1,0 +1,93 @@
+@using System
+@using MudBlazor
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">SID и UUID устройства</MudText>
+        <MudText Typo="Typo.caption" Color="Color.Secondary">@DeviceCaption</MudText>
+    </TitleContent>
+
+    <DialogContent>
+        @if (!string.IsNullOrWhiteSpace(Note))
+        {
+            <MudAlert Severity="Severity.Info" Class="mb-3">@Note</MudAlert>
+        }
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+        }
+
+        <MudStack Spacing="3">
+            <MudTextField T="string"
+                          Label="SID"
+                          @bind-Value="_sid"
+                          ReadOnly="@SidInDb"
+                          MaxLength="8"
+                          Variant="Variant.Outlined"
+                          HelperText="8 шестнадцатеричных символов" />
+
+            @if (!SidInDb)
+            {
+                <MudButton Variant="Variant.Outlined"
+                           StartIcon="@Icons.Material.Filled.Refresh"
+                           OnClick="GenerateSid"
+                           Disabled="@(!CanCreateSid)">
+                    Сгенерировать SID
+                </MudButton>
+
+                <MudTextField T="string"
+                              Label="Название SID"
+                              @bind-Value="_sidName"
+                              MaxLength="64"
+                              Variant="Variant.Outlined"
+                              Disabled="@(!CanCreateSid)" />
+
+                <MudTextField T="string"
+                              Label="Комментарий"
+                              @bind-Value="_comment"
+                              MaxLength="255"
+                              Variant="Variant.Outlined"
+                              Disabled="@(!CanCreateSid)" />
+            }
+
+            @if (UuidUsable)
+            {
+                <MudDivider />
+                <MudText Typo="Typo.subtitle2">UUID устройства</MudText>
+
+                <MudTextField T="string"
+                              Label="SN"
+                              @bind-Value="_sn"
+                              MaxLength="32"
+                              Variant="Variant.Outlined"
+                              ReadOnly="@UuidInDb"
+                              HelperText="Формат: SN :091-0191-006910" />
+
+                <MudTextField T="string"
+                              Label="UUID"
+                              @bind-Value="_uuid"
+                              ReadOnly="@UuidInDb"
+                              MaxLength="36"
+                              Variant="Variant.Outlined" />
+
+                @if (!UuidInDb)
+                {
+                    <MudButton Variant="Variant.Outlined"
+                               StartIcon="@Icons.Material.Filled.AutoFixHigh"
+                               OnClick="GenerateUuid"
+                               Disabled="@(!CanCreateUuid || DeviceTypeId <= 0)">
+                        Сгенерировать UUID по SN
+                    </MudButton>
+                }
+            }
+        </MudStack>
+    </DialogContent>
+
+    <DialogActions>
+        <MudSpacer />
+        <MudButton Variant="Variant.Outlined" OnClick="Cancel">Отмена</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Confirm">
+            Добавить в БД
+        </MudButton>
+    </DialogActions>
+</MudDialog>

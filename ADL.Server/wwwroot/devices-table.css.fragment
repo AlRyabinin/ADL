@@ -1,0 +1,67 @@
+/* Сохраняет оформление MudTable и фиксирует геометрию колонок. */
+.devices-table .mud-table-container {
+    overflow-x: auto;
+}
+
+.devices-table .mud-table-root {
+    width: 100%;
+    min-width: 1080px;
+    table-layout: fixed;
+}
+
+.devices-table .mud-table-head .mud-table-cell,
+.devices-table .mud-table-body .mud-table-cell {
+    vertical-align: middle;
+}
+
+.devices-table .mud-table-head .mud-table-cell:nth-child(1),
+.devices-table .mud-table-body .mud-table-cell:nth-child(1) { width: 112px; }
+
+.devices-table .mud-table-head .mud-table-cell:nth-child(2),
+.devices-table .mud-table-body .mud-table-cell:nth-child(2) { width: 132px; }
+
+.devices-table .mud-table-head .mud-table-cell:nth-child(3),
+.devices-table .mud-table-body .mud-table-cell:nth-child(3) { width: 76px; }
+
+.devices-table .mud-table-head .mud-table-cell:nth-child(4),
+.devices-table .mud-table-body .mud-table-cell:nth-child(4) { width: 110px; }
+
+.devices-table .mud-table-head .mud-table-cell:nth-child(5),
+.devices-table .mud-table-body .mud-table-cell:nth-child(5) { width: 112px; }
+
+.devices-table .mud-table-head .mud-table-cell:nth-child(6),
+.devices-table .mud-table-body .mud-table-cell:nth-child(6) { width: 230px; }
+
+.devices-table .mud-table-head .mud-table-cell:nth-child(7),
+.devices-table .mud-table-body .mud-table-cell:nth-child(7) { width: 70px; }
+
+.devices-table .mud-table-head .mud-table-cell:nth-child(8),
+.devices-table .mud-table-body .mud-table-cell:nth-child(8) { width: 250px; }
+
+.devices-table .device-uuid-cell {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.devices-table .device-actions-cell {
+    white-space: nowrap;
+}
+
+.devices-table .device-actions {
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+
+.devices-table .device-config-button {
+    width: 142px;
+    min-width: 142px;
+    white-space: nowrap;
+}
+
+.devices-table .device-export-button {
+    width: 84px;
+    min-width: 84px;
+    white-space: nowrap;
+}

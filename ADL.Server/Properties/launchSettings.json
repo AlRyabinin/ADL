@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "ADL.Server": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:27876;http://localhost:27877"
+    }
+  }
+}

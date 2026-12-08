@@ -105,17 +105,29 @@ namespace AdlpLib.Core
         }
 
         /// <summary>
-        /// Актуализировать состояние устройства по данным поля статуса.
-        /// Устройство сообщает свой идентификатор (UUID) и тип в каждом статусе,
-        /// поэтому если они изменились на стороне устройства, обновляем кэш.
+        /// Обновить сетевой адрес устройства.
         /// </summary>
-        /// <param name="Status">Данные статуса</param>
-        /// <returns>true, если идентичность устройства изменилась (UUID или тип)</returns>
+        /// <param name="Endpoint">Новая конечная точка.</param>
+        public void UpdateEndpoint(IPEndPoint Endpoint)
+        {
+            if(Endpoint == null)
+                throw new ArgumentNullException(nameof(Endpoint));
+
+            this.Endpoint = Endpoint;
+        }
+
+        /// <summary>
+        /// Актуализировать состояние устройства по данным статуса.
+        /// </summary>
+        /// <param name="Status">Данные статуса.</param>
+        /// <returns>true, если изменилась идентификация устройства.</returns>
         public bool UpdateDevice(Packet.Status.Status Status)
         {
             bool Changed = false;
 
             SystemId = Status.SystemId;
+            Capability = Status.Capability;
+            Block = Status.Block;
 
             if(Uuid != Status.Uuid)
             {

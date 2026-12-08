@@ -1,0 +1,124 @@
+@using ADL.Server.Authorization
+@using ADL.Server.Services
+@using AdlpLib.Persistence.Entities
+@using Microsoft.AspNetCore.Components
+@using MudBlazor
+
+<MudPaper Outlined="true" Class="pa-3 mt-2">
+    <MudText Typo="Typo.subtitle1" Class="mb-3">Идентификация устройства</MudText>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudAlert Severity="Severity.Error" Dense="true" Class="mb-3">
+            @_error
+        </MudAlert>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_warning))
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">
+            @_warning
+        </MudAlert>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_info))
+    {
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+            @_info
+        </MudAlert>
+    }
+
+    <MudGrid>
+        <MudItem xs="12" md="6">
+            <MudTextField T="string"
+                          Label="SID устройства (SystemId, HEX)"
+                          Value="@PhysicalSid"
+                          ReadOnly="true"
+                          MaxLength="8"
+                          Variant="Variant.Outlined"
+                          HelperText="Считано с устройства" />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudTextField T="string"
+                          Label="UUID устройства"
+                          Value="@PhysicalUuid"
+                          ReadOnly="true"
+                          Variant="Variant.Outlined"
+                          HelperText="Считано с устройства" />
+        </MudItem>
+
+        @if (_supportsSidCatalog && _canViewSid)
+        {
+            <MudItem xs="12" md="9">
+                <MudSelect T="string"
+                           Label="SID в справочнике listSID"
+                           Value="@_selectedSid"
+                           ValueChanged="OnSidChanged"
+                           Variant="Variant.Outlined"
+                           Dense="true"
+                           Clearable="true"
+                           Placeholder="— Не назначен —"
+                           Disabled="@(!_canEditIdentity || _loading)">
+                    @foreach (var sid in _sidItems)
+                    {
+                        <MudSelectItem T="string" Value="@sid.PkListSid">
+                            @sid.NameObjSid (@sid.PkListSid)
+                        </MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" md="3" Class="d-flex align-center">
+                <MudButton Variant="Variant.Outlined"
+                           StartIcon="@Icons.Material.Filled.List"
+                           OnClick="OpenSidManagerAsync"
+                           Disabled="@(!_canViewSid || _loading)">
+                    Справочник SID
+                </MudButton>
+            </MudItem>
+        }
+
+        @if (_supportsSidCatalog && _supportsUuid && _canViewUuid)
+        {
+            <MudItem xs="12" md="9">
+                <MudSelect T="string"
+                           Label="UUID в справочнике listUUID"
+                           Value="@_selectedUuid"
+                           ValueChanged="OnUuidChanged"
+                           Variant="Variant.Outlined"
+                           Dense="true"
+                           Clearable="true"
+                           Placeholder="— Не выбран —"
+                           Disabled="@(!_canEditIdentity || _loading || string.IsNullOrWhiteSpace(_selectedSid))">
+                    @foreach (var uuid in _uuidItems)
+                    {
+                        <MudSelectItem T="string" Value="@uuid.PkListUuid">
+                            @uuid.PkListUuid — @uuid.Sn
+                        </MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" md="3" Class="d-flex align-center">
+                <MudButton Variant="Variant.Outlined"
+                           StartIcon="@Icons.Material.Filled.List"
+                           OnClick="OpenUuidManagerAsync"
+                           Disabled="@(!_canViewUuid || _loading || string.IsNullOrWhiteSpace(_selectedSid))">
+                    Справочник UUID
+                </MudButton>
+            </MudItem>
+        }
+        else if (_supportsSidCatalog && !_canViewUuid)
+        {
+            <MudItem xs="12">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Нет разрешения на просмотр справочника UUID.
+                </MudText>
+            </MudItem>
+        }
+    </MudGrid>
+
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Class="mt-3" />
+    }
+
+</MudPaper>

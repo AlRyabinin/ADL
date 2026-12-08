@@ -1,0 +1,101 @@
+@page "/settings"
+
+@using ADL.Server.Authorization
+
+@inject IConfiguration Configuration
+@inject IWebHostEnvironment Environment
+@inject PermissionGate PermissionGate
+
+@attribute [Authorize(Policy = AdlPermissions.DatabaseSettingsManage)]
+
+<PageTitle>ADL Server — Настройки БД</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">Настройки базы данных</MudText>
+
+<MudPaper Class="pa-4" Elevation="1">
+    <MudStack Spacing="3">
+
+        <MudSelect T="string"
+                   Label="Тип базы данных"
+                   @bind-Value="_provider"
+                   Variant="Variant.Outlined">
+            <MudSelectItem Value="@("MySQL")">MySQL</MudSelectItem>
+            <MudSelectItem Value="@("SQLite")">SQLite</MudSelectItem>
+        </MudSelect>
+
+        @if(_provider == "MySQL")
+        {
+            <MudText Typo="Typo.h6">Подключение MySQL</MudText>
+
+            <MudTextField Label="Сервер"
+                          @bind-Value="_server"
+                          Variant="Variant.Outlined"
+                          Required="true" />
+
+            <MudNumericField T="uint"
+                             Label="Порт"
+                             @bind-Value="_port"
+                             Variant="Variant.Outlined"
+                             Min="1"
+                             Max="65535" />
+
+            <MudTextField Label="База данных"
+                          @bind-Value="_database"
+                          Variant="Variant.Outlined"
+                          Required="true" />
+
+            <MudTextField Label="Пользователь"
+                          @bind-Value="_user"
+                          Variant="Variant.Outlined"
+                          Required="true" />
+
+            <MudTextField Label="Пароль"
+                          @bind-Value="_password"
+                          InputType="@(_showPassword ? InputType.Text : InputType.Password)"
+                          Variant="Variant.Outlined"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@(_showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                          OnAdornmentClick="@(() => _showPassword = !_showPassword)" />
+        }
+        else
+        {
+            <MudText Typo="Typo.h6">Файл SQLite</MudText>
+
+            <MudTextField Label="Путь к файлу базы данных"
+                          @bind-Value="_sqlitePath"
+                          Variant="Variant.Outlined"
+                          Required="true"
+                          HelperText="Например: data/adl.db" />
+        }
+
+        <MudDivider />
+
+        <MudStack Row="true" Spacing="2">
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       OnClick="TestConnection"
+                       Disabled="_testing || _saving">
+                Проверить подключение
+            </MudButton>
+
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       OnClick="SaveSettings"
+                       Disabled="_testing || _saving">
+                Сохранить
+            </MudButton>
+        </MudStack>
+
+        @if(!string.IsNullOrWhiteSpace(_message))
+        {
+            <MudAlert Severity="_messageSeverity" Dense="true">
+                @_message
+            </MudAlert>
+        }
+
+        <MudAlert Severity="Severity.Info" Dense="true">
+            После сохранения настроек необходимо перезапустить ADL Server.
+        </MudAlert>
+
+    </MudStack>
+</MudPaper>

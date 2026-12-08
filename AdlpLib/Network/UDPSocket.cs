@@ -124,8 +124,17 @@ namespace Network
         /// <param name="I"></param>
         public override void Unbind()
         {
-            if (mState != null)
-                mState.StopRequest = true;
+            var state = mState;
+            if (state != null)
+                state.StopRequest = true;
+
+            var client = mUDP;
+            mUDP = null;
+            mState = null;
+            mFromState = null;
+
+            // Close immediately: waiting for another UDP packet to release the port is unsafe.
+            client?.Close();
         }
 
         /// <summary>
@@ -138,26 +147,27 @@ namespace Network
             IPEndPoint localEp = new IPEndPoint(A, Port);
             EndPoint remEp = new IPEndPoint(IPAddress.Any, Port);
             UdpClient U = new UdpClient();
-            U.Client.ReceiveBufferSize = 4096*8;
-            U.DontFragment = true;
-            U.ExclusiveAddressUse = false;
-            U.EnableBroadcast = true;
-            U.MulticastLoopback = false;
-            // U.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+
             try
             {
+                U.Client.ReceiveBufferSize = 4096 * 8;
+                U.DontFragment = true;
+                U.ExclusiveAddressUse = false;
+                U.EnableBroadcast = true;
+                U.MulticastLoopback = false;
+
                 U.Client.Bind(localEp);
 
-                Debug.WriteLine("Bind to " + A.ToString() + ":" + Port.ToString());
+                Debug.WriteLine("Bind to " + A + ":" + Port);
                 mState = new UdpState(localEp, U);
                 mFromState = new UdpFromState(remEp, U);
                 U.BeginReceive(new AsyncCallback(DataReceived), mState);
-                /* U.Client.BeginReceiveFrom(mBuffer, 0, mBuffer.Length, 0, ref remEp, new AsyncCallback(DataFromReceived), mFromState);
-                 */
                 mUDP = U;
 
                 if (A.getLong() == 0)
+                {
                     mBroadcast = new IPEndPoint(IPAddress.Broadcast, Port);
+                }
                 else
                 {
                     var mBroadcastAddress = A.GetAddressBytes();
@@ -166,13 +176,18 @@ namespace Network
                         mBroadcastAddress[1] = 255;
                         mBroadcastAddress[2] = 255;
                     }
-                    mBroadcastAddress[3] = 255;
 
+                    mBroadcastAddress[3] = 255;
                     mBroadcast = new IPEndPoint(new IPAddress(mBroadcastAddress), Port);
                 }
             }
             catch(Exception E)
             {
+                // Dispose sockets for ports that could not be bound during the port scan.
+                U.Dispose();
+                mUDP = null;
+                mState = null;
+                mFromState = null;
                 Debug.WriteLine($"UDP Socket bind error: {E}");
             }
         }
@@ -239,12 +254,21 @@ namespace Network
                     }
                 }
             }
+            catch(ObjectDisposedException)
+            {
+                // Normal when Unbind() closes the socket while Receive is pending.
+                NeedReceive = false;
+            }
+            catch(SocketException) when(S.StopRequest)
+            {
+                NeedReceive = false;
+            }
             catch(Exception E)
             {
                 Debug.WriteLine($"UDPSocket: {E}");
             }
 
-            if(NeedReceive)
+            if(NeedReceive && !S.StopRequest)
                 StartNextReceive(S);
         }
 
@@ -254,6 +278,9 @@ namespace Network
             {
                 lock (Locker)
                 {
+                    if(S.StopRequest)
+                        return;
+
                     S.u.BeginReceive(new AsyncCallback(DataReceived), S);
                 }
             }

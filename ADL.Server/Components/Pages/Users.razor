@@ -1,0 +1,168 @@
+﻿@page "/users"
+
+@using Microsoft.AspNetCore.Components.Authorization
+@using ADL.Server.Services
+
+@inject UserService UserService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject PermissionGate PermissionGate
+
+@attribute [Authorize(Policy = AdlPermissions.UsersView)]
+
+<PageTitle>ADL Server — Пользователи</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">
+    Управление пользователями
+</MudText>
+
+<MudGrid Class="mb-4">
+    <MudItem xs="12" sm="4">
+        <MudPaper Class="pa-3" Elevation="1">
+            <MudText Typo="Typo.subtitle2"
+                     Color="Color.Secondary">
+                Всего пользователей
+            </MudText>
+
+            <MudText Typo="Typo.h5">
+                @_users.Count
+            </MudText>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@if(!string.IsNullOrWhiteSpace(_error))
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">
+        @_error
+    </MudAlert>
+}
+
+<MudPaper Class="pa-4" Elevation="1">
+
+    <MudStack Row="true"
+              AlignItems="AlignItems.Center"
+              Justify="Justify.SpaceBetween"
+              Class="mb-3">
+
+        <MudText Typo="Typo.h6">
+            Учётные записи
+        </MudText>
+
+        <MudStack Row="true" Spacing="2">
+
+            <MudButton Variant="Variant.Outlined"
+                       StartIcon="@Icons.Material.Filled.Refresh"
+                       OnClick="LoadUsers"
+                       Disabled="_loading">
+                Обновить
+            </MudButton>
+
+            <AuthorizeView Policy="@AdlPermissions.UsersCreate">
+                <Authorized Context="createAuth">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.PersonAdd"
+                               OnClick="@(() => OpenEditor(null))">
+                        Добавить пользователя
+                    </MudButton>
+                </Authorized>
+            </AuthorizeView>
+
+        </MudStack>
+    </MudStack>
+
+    <MudTable T="UserDto"
+              Items="_users"
+              Loading="_loading"
+              Dense="true"
+              Hover="true"
+              Striped="true"
+              Bordered="true">
+
+        <HeaderContent>
+            <MudTh>Логин</MudTh>
+            <MudTh>ФИО</MudTh>
+            <MudTh>Создан</MudTh>
+            <MudTh>Изменён</MudTh>
+            <MudTh>Права</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+
+        <RowTemplate Context="user">
+
+            <MudTd DataLabel="Логин">
+                <MudText Typo="Typo.body2">
+                    @user.Login
+                </MudText>
+
+                @if(user.Id == _currentUserId)
+                {
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Color="Color.Success"
+                             Variant="Variant.Outlined">
+                        Текущий пользователь
+                    </MudChip>
+                }
+            </MudTd>
+
+            <MudTd DataLabel="ФИО">
+                @user.FIO
+            </MudTd>
+
+            <MudTd DataLabel="Создан">
+                @user.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+            </MudTd>
+
+            <MudTd DataLabel="Изменён">
+                @user.UpdatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+            </MudTd>
+
+            <MudTd DataLabel="Права">
+                <MudChip T="string"
+                         Size="Size.Small"
+                         Color="Color.Info"
+                         Variant="Variant.Outlined">
+                    @user.Permissions.Count
+                </MudChip>
+            </MudTd>
+
+            <MudTd>
+                <MudStack Row="true" Spacing="1">
+
+                    @if(_canOpenEditor)
+                    {
+                        <MudTooltip Text="Редактировать пользователя">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                           Color="Color.Primary"
+                                           OnClick="@(() => OpenEditor(user))" />
+                        </MudTooltip>
+                    }
+
+                    <AuthorizeView Policy="@AdlPermissions.UsersDelete">
+                        <Authorized Context="deleteAuth">
+                            <MudTooltip Text="Удалить пользователя">
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                               Color="Color.Error"
+                                               Disabled="@(user.Id == _currentUserId)"
+                                               OnClick="@(() => DeleteUser(user))" />
+                            </MudTooltip>
+                        </Authorized>
+                    </AuthorizeView>
+
+                </MudStack>
+            </MudTd>
+
+        </RowTemplate>
+
+        <NoRecordsContent>
+            <MudText Class="pa-4" Color="Color.Secondary">
+                Пользователи не найдены.
+            </MudText>
+        </NoRecordsContent>
+
+    </MudTable>
+
+</MudPaper>

@@ -2,6 +2,7 @@
 // Keep these properties aligned with AdlpSchemaSql.cs.
 #nullable enable
 using System;
+using System.Collections.Generic;
 
 namespace AdlpLib.Persistence.Entities;
 
@@ -336,4 +337,72 @@ public sealed class TaypeDeviceEntity
     public DateTime? DateRec { get; set; }
 
     public DateTime DateRecOn { get; set; }
+}
+
+/// <summary>
+/// Пользователь ADL Server.
+/// </summary>
+public sealed class UserEntity
+{
+    /// <summary>
+    /// Идентификатор пользователя.
+    /// </summary>
+    public uint Id { get; set; }
+
+    /// <summary>
+    /// Логин пользователя.
+    /// </summary>
+    public string Login { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Хеш пароля.
+    /// </summary>
+    public string PasswordHash { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Фамилия, имя, отчество.
+    /// </summary>
+    public string FIO { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Дата создания пользователя.
+    /// </summary>
+    public DateTime CreatedAt { get; set; }
+
+    /// <summary>
+    /// Дата последнего изменения пользователя.
+    /// </summary>
+    public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Права пользователя.
+    /// </summary>
+    public ICollection<UserPermissionEntity> Permissions { get; set; }
+        = new List<UserPermissionEntity>();
+}
+
+/// <summary>
+/// Право, назначенное пользователю.
+/// </summary>
+public sealed class UserPermissionEntity
+{
+    /// <summary>
+    /// Идентификатор записи.
+    /// </summary>
+    public uint Id { get; set; }
+
+    /// <summary>
+    /// Идентификатор пользователя.
+    /// </summary>
+    public uint UserId { get; set; }
+
+    /// <summary>
+    /// Код разрешения.
+    /// </summary>
+    public string PermissionCode { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Пользователь, которому назначено право.
+    /// </summary>
+    public UserEntity User { get; set; } = null!;
 }

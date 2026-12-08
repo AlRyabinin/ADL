@@ -1,0 +1,141 @@
+﻿@page "/network"
+
+@using Adl.Server.Services.Network
+@using ADL.Server.Authorization
+
+@inject NetworkInterfaceService NetworkService
+@inject NetworkSettingsStore SettingsStore
+@inject AdlRuntimeService Runtime
+
+@attribute [Authorize(Policy = AdlPermissions.ServerNetworkManage)]
+
+<PageTitle>Сетевые настройки ADL</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-4">
+    <MudText Typo="Typo.h4" Class="mb-4">Сетевые настройки</MudText>
+
+    <MudPaper Class="pa-4">
+        <MudText Typo="Typo.h6" Class="mb-3">Сетевой интерфейс ADL</MudText>
+
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else
+        {
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-4">
+                Выберите сетевой интерфейс и IPv4-адрес, который будет использоваться сетевыми службами ADL.
+            </MudAlert>
+
+            @if (_interfaces.Count == 0)
+            {
+                <MudAlert Severity="Severity.Warning">
+                    Подходящие сетевые интерфейсы с IPv4-адресами не обнаружены.
+                </MudAlert>
+            }
+            else
+            {
+                <div class="network-interface-header" aria-hidden="true">
+                    <span></span>
+                    <span>Интерфейс</span>
+                    <span>IPv4</span>
+                    <span>Маска</span>
+                    <span>MAC</span>
+                    <span>Состояние</span>
+                </div>
+
+                <div class="network-interface-list" role="radiogroup" aria-label="Сетевой интерфейс ADL">
+                    @foreach (var item in _interfaces)
+                    {
+                        var isSelected = IsSelected(item);
+                        <button type="button"
+                                class="network-interface-option @(isSelected ? "is-selected" : string.Empty)"
+                                role="radio"
+                                aria-checked="@(isSelected ? "true" : "false")"
+                                @onclick="() => SelectInterface(item)">
+                            <span class="network-choice-indicator" aria-hidden="true">
+                                <span></span>
+                            </span>
+
+                            <span class="network-interface-name">
+                                <span class="network-interface-title">@item.Name</span>
+                                <span class="network-interface-description">@item.Description</span>
+                            </span>
+
+                            <span class="network-interface-cell" data-label="IPv4">@item.AddressText</span>
+                            <span class="network-interface-cell" data-label="Маска">@item.SubnetMaskText</span>
+                            <span class="network-interface-cell" data-label="MAC">@item.MacAddress</span>
+
+                            <span class="network-interface-status" data-label="Состояние">
+                                @if (item.IsOperational)
+                                {
+                                    <span class="network-status-chip is-up">Подключён</span>
+                                }
+                                else
+                                {
+                                    <span class="network-status-chip is-down">Отключён</span>
+                                }
+                            </span>
+                        </button>
+                    }
+                </div>
+
+                @if (SelectedInterface is not null)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-3">
+                        Выбран: <b>@SelectedInterface.Name</b> — @SelectedInterface.AddressText
+                    </MudText>
+                }
+                else
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Warning" Class="mt-3">
+                        Выберите интерфейс, на котором должен работать ADL.
+                    </MudText>
+                }
+            }
+
+            <MudDivider Class="my-4" />
+
+            <MudStack Row="true" Spacing="2">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Disabled="@(SelectedInterface is null || _saving)"
+                           OnClick="SaveSettings">
+                    @if (_saving)
+                    {
+                        <MudProgressCircular Class="me-2" Size="Size.Small" Indeterminate="true" />
+                    }
+                    Сохранить настройки
+                </MudButton>
+
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Default"
+                           Disabled="_saving"
+                           OnClick="RefreshInterfaces">
+                    Обновить список
+                </MudButton>
+            </MudStack>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <MudAlert Severity="@_messageSeverity" Class="mt-4">
+                    @_message
+                </MudAlert>
+            }
+        }
+    </MudPaper>
+
+    <MudPaper Class="pa-4 mt-4">
+        <MudText Typo="Typo.h6" Class="mb-2">Текущие настройки</MudText>
+
+        @if (_settings.IsConfigured)
+        {
+            <MudText>Интерфейс: @_settings.InterfaceId</MudText>
+            <MudText>IPv4: @_settings.IPv4Address</MudText>
+        }
+        else
+        {
+            <MudText Color="Color.Secondary">Сетевой интерфейс ещё не выбран.</MudText>
+        }
+    </MudPaper>
+</MudContainer>

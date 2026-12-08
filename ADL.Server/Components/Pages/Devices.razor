@@ -1,0 +1,169 @@
+@page "/devices"
+
+@using ADL.Server.Services
+@using ADL.Server.Authorization
+
+@implements IAsyncDisposable
+@inject AdlRuntimeService Runtime
+@inject IDialogService DialogService
+@inject PermissionGate PermissionGate
+@inject ISnackbar Snackbar
+@inject DeviceConfigFileService ConfigFileService
+@inject Microsoft.JSInterop.IJSRuntime JS
+
+@attribute [Authorize(Policy = AdlPermissions.DevicesView)]
+
+<PageTitle>ADL Server — Устройства</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">
+    Устройства
+</MudText>
+
+<MudGrid Class="mb-4">
+    <MudItem xs="12" sm="4">
+        <MudPaper Class="pa-3" Elevation="1">
+            <MudText Typo="Typo.subtitle2" Color="Color.Secondary">
+                Всего устройств
+            </MudText>
+            <MudText Typo="Typo.h5">
+                @_devices.Count
+            </MudText>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@if (!string.IsNullOrWhiteSpace(Runtime.LastError))
+{
+    <MudAlert Severity="Severity.Error"
+              Variant="Variant.Outlined"
+              Class="mb-4">
+        @Runtime.LastError
+    </MudAlert>
+}
+
+<MudPaper Class="pa-4" Elevation="1">
+    <MudStack Row="true"
+              AlignItems="AlignItems.Center"
+              Justify="Justify.SpaceBetween"
+              Class="mb-3">
+
+        <MudText Typo="Typo.h6">
+            Реестр устройств
+        </MudText>
+
+        <MudButton Variant="Variant.Outlined"
+                   StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="Refresh">
+            Обновить
+        </MudButton>
+    </MudStack>
+
+    <MudTable T="DeviceRow"
+              Items="_devices"
+              Dense="true"
+              Hover="true"
+              Striped="true"
+              Bordered="true"
+              Class="devices-table">
+
+        <HeaderContent>
+            <MudTh Class="col-state">Состояние</MudTh>
+            <MudTh Class="col-address">IP-адрес</MudTh>
+            <MudTh Class="col-port">Порт</MudTh>
+            <MudTh Class="col-type">Тип</MudTh>
+            <MudTh Class="col-sid">SID</MudTh>
+            <MudTh Class="col-uuid">UUID</MudTh>
+            <MudTh Class="col-block">Блок</MudTh>
+            <MudTh Class="col-actions">Действия</MudTh>
+        </HeaderContent>
+
+        <RowTemplate Context="row">
+            <MudTd DataLabel="Состояние" Class="col-state">
+                @if (row.IsOnline)
+                {
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Color="Color.Success"
+                             Variant="Variant.Outlined">
+                        Онлайн
+                    </MudChip>
+                }
+                else
+                {
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Color="Color.Error"
+                             Variant="Variant.Outlined">
+                        Офлайн
+                    </MudChip>
+                }
+            </MudTd>
+
+            <MudTd DataLabel="IP-адрес" Class="col-address">
+                @row.Device.Address
+            </MudTd>
+
+            <MudTd DataLabel="Порт" Class="col-port">
+                @row.Device.Port
+            </MudTd>
+
+            <MudTd DataLabel="Тип" Class="col-type">
+                @row.Device.Type
+            </MudTd>
+
+            <MudTd DataLabel="SID" Class="col-sid">
+                <MudText Typo="Typo.body2" Class="uuid">
+                    @row.Device.SystemId.ToString("X8")
+                </MudText>
+            </MudTd>
+
+            <MudTd DataLabel="UUID" Class="col-uuid">
+                <MudText Typo="Typo.body2" Class="uuid device-uuid-cell" title="@row.Device.Uuid">
+                    @row.Device.Uuid
+                </MudText>
+            </MudTd>
+
+            <MudTd DataLabel="Блок" Class="col-block">
+                @row.Device.Block
+            </MudTd>
+
+            <MudTd DataLabel="Действия" Class="col-actions device-actions-cell">
+                <MudStack Row="true"
+                          AlignItems="AlignItems.Center"
+                          Spacing="1"
+                          Class="device-actions">
+
+                    <MudButton Size="Size.Small"
+                               Variant="Variant.Outlined"
+                               Color="Color.Primary"
+                               Class="device-config-button"
+                               Disabled="@(!_canViewConfig || !row.IsOnline)"
+                               title="@(!_canViewConfig ? "Недостаточно прав" : !row.IsOnline ? "Устройство не в сети" : "Открыть конфигурацию")"
+                               OnClick="@(() => OpenConfig(row.Device))">
+                        Конфигурация
+                    </MudButton>
+
+                    <MudButton Size="Size.Small"
+                               Variant="Variant.Outlined"
+                               Color="Color.Secondary"
+                               Class="device-export-button"
+                               Disabled="@(!_canExportConfig)"
+                               title="@(!_canExportConfig ? "Недостаточно прав для экспорта" : "Экспортировать конфигурацию")"
+                               OnClick="@(() => ExportConfig(row.Device))">
+                        Экспорт
+                    </MudButton>
+
+                </MudStack>
+            </MudTd>
+        </RowTemplate>
+
+        <NoRecordsContent>
+            <MudText Class="pa-4" Color="Color.Secondary">
+                @(_running
+                    ? "Устройства не обнаружены."
+                    : "Сетевое ядро ADL не запущено.")
+            </MudText>
+        </NoRecordsContent>
+
+    </MudTable>
+</MudPaper>

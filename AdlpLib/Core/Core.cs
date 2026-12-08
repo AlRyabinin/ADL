@@ -781,34 +781,41 @@ namespace AdlpLib.Core
 		/// <returns></returns>
 		private bool ProcessStatus(SenderInfo Info, Packet.Status.Status Status)
 		{
-			if (IsDeviceInteresting(Info, Status))
-			{
-                var D = Devices.GetDevice(Info.Endpoint, Status.Uuid, Status.Block);
-                if (D != null)
-				{
-					var Changed = D.UpdateDevice(Status);
-					D.MarkActive(Milliseconds);
+            if(IsDeviceInteresting(Info, Status))
+            {
+                var D = Devices.GetDevice(
+                    Info.Endpoint,
+                    Status.Uuid,
+                    Status.Block);
 
-					// Устройство само перечислило себя под другим типом/идентификатором — обновим таблицу
-					if (Changed)
-						OnDeviceTableUpdated();
-				}
-				else
-				{
-					D = new Device(Info.Endpoint, Status, Milliseconds);
-					Devices.AddDevice(D);
+                if(D != null)
+                {
+                    D.UpdateEndpoint(Info.Endpoint);
 
-					OnDeviceTableUpdated();
-				}
+                    var Changed = D.UpdateDevice(Status);
 
-				ProcessDeviceStatus(Info, Status);
-				foreach (var F in Status.Fields)
-				{
-					ProcessDeviceStatus(Info, F);
-				}
-			}
+                    D.MarkActive(Milliseconds);
 
-			return true;
+                    if(Changed)
+                        OnDeviceTableUpdated();
+                }
+                else
+                {
+                    D = new Device(Info.Endpoint, Status, Milliseconds);
+                    Devices.AddDevice(D);
+
+                    OnDeviceTableUpdated();
+                }
+
+                ProcessDeviceStatus(Info, Status);
+
+                foreach(var F in Status.Fields)
+                {
+                    ProcessDeviceStatus(Info, F);
+                }
+            }
+
+            return true;
 		}
 
 		/// <summary>

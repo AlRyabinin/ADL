@@ -1,0 +1,341 @@
+@page "/"
+
+@using ADL.Server.Services
+@using ADL.Server.Authorization
+@using Microsoft.AspNetCore.Authorization
+
+@attribute [Authorize(Policy = AdlPermissions.DevicesView)]
+
+@implements IAsyncDisposable
+
+@inject OverviewService Overview
+@inject AdlRuntimeService Runtime
+
+<PageTitle>ADL Server — Обзор</PageTitle>
+
+<MudStack Spacing="3">
+
+    <MudStack Row="true"
+              AlignItems="AlignItems.Center"
+              Justify="Justify.SpaceBetween">
+
+        <MudText Typo="Typo.h4">
+            Обзор
+        </MudText>
+
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+
+            @if(_runtimeRunning)
+            {
+                <MudChip T="string"
+                         Color="Color.Success"
+                         Size="Size.Small"
+                         Variant="Variant.Outlined">
+                    Сетевое ядро работает
+                </MudChip>
+            }
+            else
+            {
+                <MudChip T="string"
+                         Color="Color.Error"
+                         Size="Size.Small"
+                         Variant="Variant.Outlined">
+                    Сетевое ядро остановлено
+                </MudChip>
+            }
+
+            <MudButton Variant="Variant.Outlined"
+                       StartIcon="@Icons.Material.Filled.Refresh"
+                       OnClick="RefreshDataAsync"
+                       Disabled="_refreshing">
+                Обновить
+            </MudButton>
+
+        </MudStack>
+
+    </MudStack>
+
+    @if(!string.IsNullOrWhiteSpace(Runtime.LastError))
+    {
+        <MudAlert Severity="Severity.Error">
+            @Runtime.LastError
+        </MudAlert>
+    }
+
+    @if(!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudAlert Severity="Severity.Error">
+            @_error
+        </MudAlert>
+    }
+
+    @* Сводная информация *@
+
+    <MudGrid>
+
+        <MudItem xs="12" sm="4">
+            <MudPaper Class="pa-3" Elevation="1">
+                <MudText Typo="Typo.subtitle2"
+                         Color="Color.Secondary">
+                    Всего SID
+                </MudText>
+                <MudText Typo="Typo.h4">
+                    @_sidGroups.Count
+                </MudText>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" sm="4">
+            <MudPaper Class="pa-3" Elevation="1">
+                <MudText Typo="Typo.subtitle2"
+                         Color="Color.Secondary">
+                    Обнаружено устройств
+                </MudText>
+                <MudText Typo="Typo.h4">
+                    @_devices.Count
+                </MudText>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" sm="4">
+            <MudPaper Class="pa-3" Elevation="1">
+                <MudText Typo="Typo.subtitle2"
+                         Color="Color.Secondary">
+                    Онлайн
+                </MudText>
+                <MudText Typo="Typo.h4" Color="Color.Success">
+                    @_devices.Count(x => x.Online)
+                </MudText>
+            </MudPaper>
+        </MudItem>
+
+    </MudGrid>
+
+    <MudStack Row="true"
+              AlignItems="AlignItems.Center"
+              Justify="Justify.SpaceBetween">
+
+        <MudText Typo="Typo.h6">
+            Объекты и устройства
+        </MudText>
+
+    </MudStack>
+
+    @if(_refreshing && _sidGroups.Count == 0)
+    {
+        <MudProgressLinear Indeterminate="true" />
+    }
+    else if(_sidGroups.Count == 0)
+    {
+        <MudPaper Class="pa-4" Elevation="1">
+            <MudText Color="Color.Secondary">
+                Нет SID и обнаруженных устройств.
+            </MudText>
+        </MudPaper>
+    }
+    else
+    {
+        <MudStack Spacing="2">
+
+            @foreach(var sid in _sidGroups)
+            {
+                <MudPaper Class="pa-2" Elevation="1">
+
+                    @* Уровень 1: SID *@
+
+                    <MudExpansionPanels MultiExpansion="true"
+                                        Elevation="0">
+
+                        <MudExpansionPanel>
+
+                            <TitleContent>
+                                <MudStack Row="true"
+                                          AlignItems="AlignItems.Center"
+                                          Spacing="2">
+
+                                    <MudText Typo="Typo.subtitle1"
+                                             Class="font-weight-bold">
+                                        SID @sid.Number
+                                    </MudText>
+
+                                    <MudText Typo="Typo.body2">
+                                        @sid.Name
+                                    </MudText>
+
+                                    <MudSpacer />
+
+                                    <MudChip T="string"
+                                             Size="Size.Small"
+                                             Color="Color.Info"
+                                             Variant="Variant.Outlined">
+                                        @sid.DeviceCount устройств
+                                    </MudChip>
+
+                                    @if(!sid.IsRegistered)
+                                    {
+                                        <MudChip T="string"
+                                                 Size="Size.Small"
+                                                 Color="Color.Warning">
+                                            Нет в справочнике
+                                        </MudChip>
+                                    }
+
+                                </MudStack>
+                            </TitleContent>
+
+                            <ChildContent>
+
+                                @if(!string.IsNullOrWhiteSpace(sid.Comment))
+                                {
+                                    <MudText Typo="Typo.body2"
+                                             Color="Color.Secondary"
+                                             Class="mb-3">
+                                        @sid.Comment
+                                    </MudText>
+                                }
+
+                                @if(sid.Devices.Count == 0)
+                                {
+                                    <MudText Typo="Typo.body2"
+                                             Color="Color.Secondary"
+                                             Class="pa-3">
+                                        В данный момент устройства с этим SID
+                                        не обнаружены.
+                                    </MudText>
+                                }
+                                else
+                                {
+                                    <MudStack Spacing="2">
+
+                                        @* Уровень 2: устройства Runtime *@
+
+                                        @foreach(var device in sid.Devices)
+                                        {
+                                            <MudPaper Outlined="true"
+                                                      Class="pa-2">
+
+                                                <MudExpansionPanels MultiExpansion="true"
+                                                                    Elevation="0">
+
+                                                    <MudExpansionPanel>
+
+                                                        <TitleContent>
+                                                            <MudStack Row="true"
+                                                                      AlignItems="AlignItems.Center"
+                                                                      Spacing="2">
+
+                                                                <MudText Typo="Typo.body1"
+                                                                         Class="font-weight-medium">
+                                                                    @device.Type
+                                                                </MudText>
+
+                                                                <MudText Typo="Typo.caption"
+                                                                         Color="Color.Secondary">
+                                                                    @device.Address:@device.Port
+                                                                </MudText>
+
+                                                                <MudSpacer />
+
+                                                                @if(device.Online)
+                                                                {
+                                                                    <MudChip T="string"
+                                                                             Color="Color.Success"
+                                                                             Size="Size.Small">
+                                                                        Онлайн
+                                                                    </MudChip>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <MudChip T="string"
+                                                                             Color="Color.Error"
+                                                                             Size="Size.Small">
+                                                                        Офлайн
+                                                                    </MudChip>
+                                                                }
+
+                                                            </MudStack>
+                                                        </TitleContent>
+
+                                                        <ChildContent>
+
+                                                            @* Уровень 3: подробности устройства *@
+
+                                                            <MudGrid Class="pa-2">
+
+                                                                <MudItem xs="12" sm="6" md="2">
+                                                                    <MudText Typo="Typo.caption"
+                                                                             Color="Color.Secondary">
+                                                                        Тип устройства
+                                                                    </MudText>
+                                                                    <MudText>
+                                                                        @device.Type
+                                                                    </MudText>
+                                                                </MudItem>
+
+                                                                <MudItem xs="12" sm="6" md="2">
+                                                                    <MudText Typo="Typo.caption"
+                                                                             Color="Color.Secondary">
+                                                                        IP-адрес
+                                                                    </MudText>
+                                                                    <MudText>
+                                                                        @device.Address
+                                                                    </MudText>
+                                                                </MudItem>
+
+                                                                <MudItem xs="12" sm="6" md="2">
+                                                                    <MudText Typo="Typo.caption"
+                                                                             Color="Color.Secondary">
+                                                                        Порт
+                                                                    </MudText>
+                                                                    <MudText>
+                                                                        @device.Port
+                                                                    </MudText>
+                                                                </MudItem>
+
+                                                                <MudItem xs="12" sm="6" md="4">
+                                                                    <MudText Typo="Typo.caption"
+                                                                             Color="Color.Secondary">
+                                                                        UUID
+                                                                    </MudText>
+                                                                    <MudText Class="uuid">
+                                                                        @device.Uuid
+                                                                    </MudText>
+                                                                </MudItem>
+
+                                                                <MudItem xs="12" sm="6" md="2">
+                                                                    <MudText Typo="Typo.caption"
+                                                                             Color="Color.Secondary">
+                                                                        Блок
+                                                                    </MudText>
+                                                                    <MudText>
+                                                                        @device.Block
+                                                                    </MudText>
+                                                                </MudItem>
+
+                                                            </MudGrid>
+
+                                                        </ChildContent>
+
+                                                    </MudExpansionPanel>
+
+                                                </MudExpansionPanels>
+
+                                            </MudPaper>
+                                        }
+
+                                    </MudStack>
+                                }
+
+                            </ChildContent>
+
+                        </MudExpansionPanel>
+
+                    </MudExpansionPanels>
+
+                </MudPaper>
+            }
+
+        </MudStack>
+    }
+
+</MudStack>

@@ -85,11 +85,14 @@ namespace AdlpLib.Core
         /// </summary>
         public void UnbindPort()
         {
-            if (mU != null)
-            {
-                mU.onPacketReceive -= mU_onPacketReceive;
-                mU = null;
-            }
+            if (mU == null)
+                return;
+
+            var socket = mU;
+            mU = null;
+
+            socket.onPacketReceive -= mU_onPacketReceive;
+            socket.Unbind();
         }
 
         /// <summary>

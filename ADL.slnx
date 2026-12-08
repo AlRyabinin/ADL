@@ -2,5 +2,6 @@
   <Project Path="ADLDeviceEmulator/ADLDeviceEmulator.csproj" />
   <Project Path="AdlpDBConfigurator/AdlpDBConfigurator.csproj" />
   <Project Path="AdlpdsConfig/AdlpdsConfig.csproj" />
+  <Project Path="ADL.Server/ADL.Server.csproj" />
   <Project Path="AdlpLib/AdlpLib.csproj" />
 </Solution>

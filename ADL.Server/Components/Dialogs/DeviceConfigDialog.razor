@@ -1,0 +1,962 @@
+@using ADL.Server.Authorization
+@using ADL.Server.Services
+@using AdlpLib.LiveConfig
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.JSInterop
+@using ADL.Server.Components.Dialogs.Identity
+
+@inject AdlRuntimeService Runtime
+@inject PermissionGate PermissionGate
+@inject IDialogService DialogService
+@inject AdlRuntimeService Runtime
+@inject PermissionGate PermissionGate
+@inject IJSRuntime JS
+
+<MudDialog>
+
+    <TitleContent>
+        <MudText Typo="Typo.h6">
+            Конфигурация устройства — @Device.Type
+        </MudText>
+
+        <MudText Typo="Typo.caption" Color="Color.Secondary">
+            @Device.Address:@Device.Port · блок @Device.Block
+        </MudText>
+    </TitleContent>
+
+    <DialogContent>
+
+        @if(!string.IsNullOrWhiteSpace(_importError))
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3">
+                @_importError
+            </MudAlert>
+        }
+
+        @if(!string.IsNullOrWhiteSpace(_importInfo))
+        {
+            <MudAlert Severity="Severity.Info" Class="mb-3">
+                @_importInfo
+            </MudAlert>
+        }
+
+        @if(_importing)
+        {
+            <MudProgressLinear Indeterminate="true" Class="mb-3" />
+        }
+
+        <MudForm ReadOnly="@(!_canEditConfig || _netGate is not null)">
+
+            @if(_loading)
+            {
+                <MudStack AlignItems="AlignItems.Center" Class="pa-6">
+                    <MudProgressCircular Indeterminate="true" />
+                    <MudText>Чтение конфигурации устройства...</MudText>
+                </MudStack>
+            }
+            else if(_exec is not null)
+            {
+                @if(!string.IsNullOrWhiteSpace(_error))
+                {
+                    <MudAlert Severity="Severity.Error" Class="mb-3">
+                        @_error
+                    </MudAlert>
+                }
+
+                <MudNumericField T="int"
+                                 Label="Номер блока"
+                                 @bind-Value="_exec.Block"
+                                 @bind-Value:after="UpdateExecBlock"
+                                 Min="1"
+                                 Max="255"
+                                 Variant="Variant.Outlined"
+                                 Class="mb-3" />
+
+                <MudTabs>
+
+                    <MudTabPanel Text="Каналы">
+
+                        <MudTable Items="_exec.Channels"
+                                  Dense="true"
+                                  Hover="true"
+                                  Bordered="true">
+
+                            <HeaderContent>
+                                <MudTh>Лок.</MudTh>
+                                <MudTh>ADLDC</MudTh>
+                                <MudTh>Имя</MudTh>
+                                <MudTh>Управление</MudTh>
+                                <MudTh>16 бит</MudTh>
+                                <MudTh>Протокол</MudTh>
+                                <MudTh>Вселенная</MudTh>
+                                <MudTh>Patch</MudTh>
+                                <MudTh>Преднакал</MudTh>
+                                <MudTh>Лимит</MudTh>
+                                <MudTh>Кривая</MudTh>
+                                <MudTh>Задержка</MudTh>
+                            </HeaderContent>
+
+                            <RowTemplate Context="channel">
+
+                                <MudTd>@channel.Local</MudTd>
+                                <MudTd>@channel.GlobalIndex</MudTd>
+
+                                <MudTd>
+                                    <MudTextField @bind-Value="channel.Name"
+                                                  Margin="Margin.Dense" />
+                                </MudTd>
+
+                                <MudTd>
+                                    <MudSelect T="string"
+                                               @bind-Value="channel.Control"
+                                               Dense="true">
+
+                                        <MudSelectItem Value="@("adlp")">
+                                            ADLP
+                                        </MudSelectItem>
+
+                                        <MudSelectItem Value="@("dmx")">
+                                            DMX
+                                        </MudSelectItem>
+
+                                    </MudSelect>
+                                </MudTd>
+
+                                <MudTd>
+                                    <MudCheckBox T="bool"
+                                                 @bind-Value="channel.Wide" />
+                                </MudTd>
+
+                                <MudTd>
+                                    <MudSelect T="string"
+                                               @bind-Value="channel.Protocol"
+                                               Dense="true">
+
+                                        <MudSelectItem Value="@("device")">
+                                            Устройство
+                                        </MudSelectItem>
+
+                                        <MudSelectItem Value="@("нет")">
+                                            Нет
+                                        </MudSelectItem>
+
+                                        <MudSelectItem Value="@("dmx")">
+                                            DMX
+                                        </MudSelectItem>
+
+                                        <MudSelectItem Value="@("artnet")">
+                                            Art-Net
+                                        </MudSelectItem>
+
+                                        <MudSelectItem Value="@("sACN")">
+                                            sACN
+                                        </MudSelectItem>
+
+                                    </MudSelect>
+                                </MudTd>
+
+                                <MudTd>
+                                    <MudNumericField T="int"
+                                                     @bind-Value="channel.Universe"
+                                                     Margin="Margin.Dense" />
+                                </MudTd>
+
+                                <MudTd>
+                                    <MudNumericField T="int"
+                                                     @bind-Value="channel.Patch"
+                                                     Margin="Margin.Dense" />
+                                </MudTd>
+
+                                <MudTd>
+                                    <MudNumericField T="int"
+                                                     @bind-Value="channel.Preheat"
+                                                     Margin="Margin.Dense" />
+                                </MudTd>
+
+                                <MudTd>
+                                    <MudNumericField T="int"
+                                                     @bind-Value="channel.Limit"
+                                                     Margin="Margin.Dense" />
+                                </MudTd>
+
+                                <MudTd>
+                                    <MudNumericField T="int"
+                                                     @bind-Value="channel.Curve"
+                                                     Margin="Margin.Dense" />
+                                </MudTd>
+
+                                <MudTd>
+                                    <MudNumericField T="int"
+                                                     @bind-Value="channel.SwitchDelay"
+                                                     Margin="Margin.Dense" />
+                                </MudTd>
+
+                            </RowTemplate>
+                        </MudTable>
+
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="Потоки">
+
+                        <MudTable Items="_exec.Streams"
+                                  Dense="true"
+                                  Hover="true"
+                                  Bordered="true">
+
+                            <HeaderContent>
+                                <MudTh>Индекс</MudTh>
+                                <MudTh>Протокол</MudTh>
+                                <MudTh>Вселенная</MudTh>
+                                <MudTh>Начальный адрес</MudTh>
+                            </HeaderContent>
+
+                            <RowTemplate Context="stream">
+
+                                <MudTd>@stream.Index</MudTd>
+
+                                <MudTd>
+                                    <MudSelect T="string"
+                                               @bind-Value="stream.Protocol"
+                                               Dense="true">
+
+                                        <MudSelectItem Value="@("Нет")">
+                                            Нет
+                                        </MudSelectItem>
+
+                                        <MudSelectItem Value="@("dmx")">
+                                            DMX
+                                        </MudSelectItem>
+
+                                        <MudSelectItem Value="@("artnet")">
+                                            Art-Net
+                                        </MudSelectItem>
+
+                                        <MudSelectItem Value="@("sACN")">
+                                            sACN
+                                        </MudSelectItem>
+
+                                    </MudSelect>
+                                </MudTd>
+
+                                <MudTd>
+                                    <MudNumericField T="int"
+                                                     @bind-Value="stream.Universe"
+                                                     Margin="Margin.Dense" />
+                                </MudTd>
+
+                                <MudTd>
+                                    <MudNumericField T="int"
+                                                     @bind-Value="stream.Address"
+                                                     Margin="Margin.Dense" />
+                                </MudTd>
+
+                            </RowTemplate>
+
+                        </MudTable>
+
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="Параметры">
+
+                        <MudStack Spacing="3">
+
+                            <MudGrid>
+
+                                <MudItem xs="12">
+                                    <DeviceIdentityPanel Device="@Device"
+                                                         Parameters="@_deviceParameters"
+                                                         InitialPkListSid="@_selectedPkListSid"
+                                                         InitialPkListUuid="@_selectedPkListUuid"
+                                                         SelectionChanged="OnIdentitySelectionChanged" />
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudTextField T="string"
+                                                  Label="MAC"
+                                                  @bind-Value="_deviceParameters.Mac"
+                                                  Variant="Variant.Outlined" />
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudTextField T="string"
+                                                  Label="IP"
+                                                  @bind-Value="_deviceParameters.Ip"
+                                                  Variant="Variant.Outlined" />
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudTextField T="string"
+                                                  Label="Маска"
+                                                  @bind-Value="_deviceParameters.Mask"
+                                                  Variant="Variant.Outlined" />
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudTextField T="string"
+                                                  Label="Шлюз"
+                                                  @bind-Value="_deviceParameters.Gateway"
+                                                  Variant="Variant.Outlined" />
+                                </MudItem>
+
+                            </MudGrid>
+
+                            @if(!string.IsNullOrWhiteSpace(_parametersError))
+                            {
+                                <MudAlert Severity="Severity.Error">
+                                    @_parametersError
+                                </MudAlert>
+                            }
+
+                            @if(_parametersLoading || _parametersSaving)
+                            {
+                                <MudProgressLinear Indeterminate="true" />
+                            }
+
+                        </MudStack>
+
+                    </MudTabPanel>
+
+                </MudTabs>
+            }
+            else if(_control is not null)
+            {
+                @if(!string.IsNullOrWhiteSpace(_error))
+                {
+                    <MudAlert Severity="Severity.Error" Class="mb-3">
+                        @_error
+                    </MudAlert>
+                }
+
+                <MudNumericField T="int"
+                                 Label="Номер блока"
+                                 @bind-Value="_control.Block"
+                                 @bind-Value:after="UpdateControlBlock"
+                                 Min="1"
+                                 Max="255"
+                                 Variant="Variant.Outlined"
+                                 Class="mb-3" />
+
+                <MudTabs>
+
+                    <MudTabPanel Text="Каналы">
+
+                        <MudTable Items="_control.Channels"
+                                  Dense="true"
+                                  Hover="true"
+                                  Bordered="true">
+
+                            <HeaderContent>
+                                <MudTh>Лок.</MudTh>
+                                <MudTh>Имя</MudTh>
+                                <MudTh>Тип</MudTh>
+                                <MudTh>Индекс</MudTh>
+                            </HeaderContent>
+
+                            <RowTemplate Context="channel">
+
+                                <MudTd>@channel.Local</MudTd>
+
+                                <MudTd>
+                                    <MudTextField @bind-Value="channel.Name"
+                                                  Margin="Margin.Dense" />
+                                </MudTd>
+
+                                <MudTd>
+                                    <MudSelect T="int"
+                                               @bind-Value="channel.Type"
+                                               Dense="true">
+
+                                        <MudSelectItem Value="0">Нет</MudSelectItem>
+                                        <MudSelectItem Value="1">Канал</MudSelectItem>
+                                        <MudSelectItem Value="2">Группа</MudSelectItem>
+                                        <MudSelectItem Value="3">Картина</MudSelectItem>
+
+                                    </MudSelect>
+                                </MudTd>
+
+                                <MudTd>
+                                    <MudNumericField T="int"
+                                                     @bind-Value="channel.Index"
+                                                     Margin="Margin.Dense" />
+                                </MudTd>
+
+                            </RowTemplate>
+
+                        </MudTable>
+
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="Группы">
+
+                        <MudTable Items="_control.Groups"
+                                  Dense="true"
+                                  Hover="true"
+                                  Bordered="true">
+
+                            <HeaderContent>
+                                <MudTh>Лок.</MudTh>
+                                <MudTh>Индекс</MudTh>
+                                <MudTh>Каналы ADLDC через запятую</MudTh>
+                            </HeaderContent>
+
+                            <RowTemplate Context="group">
+
+                                <MudTd>@group.Local</MudTd>
+
+                                <MudTd>
+                                    <MudNumericField T="int"
+                                                     @bind-Value="group.Index"
+                                                     Margin="Margin.Dense" />
+                                </MudTd>
+
+                                <MudTd>
+                                    <MudTextField @bind-Value="group.ChannelsText"
+                                                  Margin="Margin.Dense" />
+                                </MudTd>
+
+                            </RowTemplate>
+
+                        </MudTable>
+
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="Картины">
+
+                        <MudTable Items="_control.Pictures"
+                                  Dense="true"
+                                  Hover="true"
+                                  Bordered="true">
+
+                            <HeaderContent>
+                                <MudTh>Лок.</MudTh>
+                                <MudTh>Название</MudTh>
+                            </HeaderContent>
+
+                            <RowTemplate Context="picture">
+                                <MudTd>@picture.Local</MudTd>
+
+                                <MudTd>
+                                    <MudTextField @bind-Value="picture.Name"
+                                                  Margin="Margin.Dense" />
+                                </MudTd>
+                            </RowTemplate>
+
+                        </MudTable>
+
+                    </MudTabPanel>
+
+                    @if(LiveDeviceTypes.IsColorPanel(Device.Type))
+                    {
+                        <MudTabPanel Text="Кнопки">
+
+                            <MudTable Items="_control.Buttons"
+                                      Dense="true"
+                                      Hover="true"
+                                      Bordered="true">
+
+                                <HeaderContent>
+                                    <MudTh>Лок.</MudTh>
+                                    <MudTh>Страница</MudTh>
+                                    <MudTh>Канал</MudTh>
+                                    <MudTh>X</MudTh>
+                                    <MudTh>Y</MudTh>
+                                    <MudTh>Иконка</MudTh>
+                                    <MudTh>Цвет</MudTh>
+                                </HeaderContent>
+
+                                <RowTemplate Context="button">
+
+                                    <MudTd>@button.Local</MudTd>
+
+                                    <MudTd>
+                                        <MudNumericField T="int"
+                                                         @bind-Value="button.Page"
+                                                         Margin="Margin.Dense" />
+                                    </MudTd>
+
+                                    <MudTd>
+                                        <MudNumericField T="int"
+                                                         @bind-Value="button.LocalChannel"
+                                                         Margin="Margin.Dense" />
+                                    </MudTd>
+
+                                    <MudTd>
+                                        <MudNumericField T="int"
+                                                         @bind-Value="button.PosX"
+                                                         Margin="Margin.Dense" />
+                                    </MudTd>
+
+                                    <MudTd>
+                                        <MudNumericField T="int"
+                                                         @bind-Value="button.PosY"
+                                                         Margin="Margin.Dense" />
+                                    </MudTd>
+
+                                    <MudTd>
+                                        <MudNumericField T="int"
+                                                         @bind-Value="button.Icon"
+                                                         Margin="Margin.Dense" />
+                                    </MudTd>
+
+                                    <MudTd>
+                                        <MudNumericField T="int"
+                                                         @bind-Value="button.Color"
+                                                         Margin="Margin.Dense" />
+                                    </MudTd>
+
+                                </RowTemplate>
+
+                            </MudTable>
+
+                        </MudTabPanel>
+                    }
+
+                    <MudTabPanel Text="Параметры">
+
+                        <MudGrid>
+
+                            <MudItem xs="12" sm="6">
+                                <MudNumericField T="int"
+                                                 Label="Приоритет"
+                                                 @bind-Value="_control.Priority"
+                                                 Variant="Variant.Outlined" />
+                            </MudItem>
+
+                            <MudItem xs="12" sm="6">
+                                <MudNumericField T="int"
+                                                 Label="Время переключения картин, мс"
+                                                 @bind-Value="_control.PictureSwitchTime"
+                                                 Variant="Variant.Outlined" />
+                            </MudItem>
+
+                            <MudItem xs="12" sm="6">
+                                <MudNumericField T="int"
+                                                 Label="Число страниц"
+                                                 @bind-Value="_control.PageCount"
+                                                 Variant="Variant.Outlined" />
+                            </MudItem>
+
+                            <MudItem xs="12" sm="6">
+                                <MudNumericField T="int"
+                                                 Label="Яркость"
+                                                 @bind-Value="_control.Brightness"
+                                                 Variant="Variant.Outlined" />
+                            </MudItem>
+
+                            <MudItem xs="12" sm="6">
+                                <MudNumericField T="int"
+                                                 Label="Яркость во сне"
+                                                 @bind-Value="_control.BrightnessSleep"
+                                                 Variant="Variant.Outlined" />
+                            </MudItem>
+
+                            <MudItem xs="12" sm="6">
+                                <MudNumericField T="int"
+                                                 Label="Таймаут сна, с"
+                                                 @bind-Value="_control.SleepTimeout"
+                                                 Variant="Variant.Outlined" />
+                            </MudItem>
+
+                            <MudItem xs="12" sm="6">
+                                <MudNumericField T="int"
+                                                 Label="Swap X"
+                                                 @bind-Value="_control.SwapX"
+                                                 Variant="Variant.Outlined" />
+                            </MudItem>
+
+                            <MudItem xs="12" sm="6">
+                                <MudNumericField T="int"
+                                                 Label="Swap Y"
+                                                 @bind-Value="_control.SwapY"
+                                                 Variant="Variant.Outlined" />
+                            </MudItem>
+
+                        </MudGrid>
+
+                        <MudDivider Class="my-3" />
+
+                        <MudGrid>
+
+                            <MudItem xs="12">
+                                <DeviceIdentityPanel Device="@Device"
+                                                     Parameters="@_deviceParameters"
+                                                     InitialPkListSid="@_selectedPkListSid"
+                                                     InitialPkListUuid="@_selectedPkListUuid"
+                                                     SelectionChanged="OnIdentitySelectionChanged" />
+                            </MudItem>
+
+                            <MudItem xs="12" sm="6">
+                                <MudTextField T="string"
+                                              Label="MAC"
+                                              @bind-Value="_deviceParameters.Mac"
+                                              Variant="Variant.Outlined" />
+                            </MudItem>
+
+                            <MudItem xs="12" sm="6">
+                                <MudTextField T="string"
+                                              Label="IP"
+                                              @bind-Value="_deviceParameters.Ip"
+                                              Variant="Variant.Outlined" />
+                            </MudItem>
+
+                            <MudItem xs="12" sm="6">
+                                <MudTextField T="string"
+                                              Label="Маска"
+                                              @bind-Value="_deviceParameters.Mask"
+                                              Variant="Variant.Outlined" />
+                            </MudItem>
+
+                            <MudItem xs="12" sm="6">
+                                <MudTextField T="string"
+                                              Label="Шлюз"
+                                              @bind-Value="_deviceParameters.Gateway"
+                                              Variant="Variant.Outlined" />
+                            </MudItem>
+
+                        </MudGrid>
+
+                    </MudTabPanel>
+
+                </MudTabs>
+            }
+            else if(_netGate is not null)
+            {
+                <MudAlert Severity="Severity.Info" Class="mb-3">
+                    Конфигурация NETGATE загружена из файла.
+                    Сетевое чтение и запись NETGATE в текущей версии ADL.Server
+                    пока не реализованы.
+                </MudAlert>
+
+                <MudNumericField T="int"
+                                 Label="Количество активных конвейеров"
+                                 @bind-Value="_netGate.ConveyorCount"
+                                 Variant="Variant.Outlined" />
+
+                <MudTabs>
+
+                    <MudTabPanel Text="Конвейеры">
+
+                        <MudExpansionPanels MultiExpansion="true">
+
+                            @foreach(var conveyor in _netGate.Conveyors)
+                            {
+                                <MudExpansionPanel Text="@($"Конвейер {conveyor.Local}")">
+
+                                    <MudGrid>
+
+                                        <MudItem xs="12" sm="6" md="3">
+                                            <MudTextField T="string"
+                                                          Label="Источник A — протокол"
+                                                          @bind-Value="conveyor.SourceA.Protocol"
+                                                          Variant="Variant.Outlined" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="6" md="3">
+                                            <MudNumericField T="int"
+                                                             Label="Источник A — Universe"
+                                                             @bind-Value="conveyor.SourceA.Universe"
+                                                             Variant="Variant.Outlined" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="6" md="3">
+                                            <MudTextField T="string"
+                                                          Label="Источник B — протокол"
+                                                          @bind-Value="conveyor.SourceB.Protocol"
+                                                          Variant="Variant.Outlined" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="6" md="3">
+                                            <MudNumericField T="int"
+                                                             Label="Источник B — Universe"
+                                                             @bind-Value="conveyor.SourceB.Universe"
+                                                             Variant="Variant.Outlined" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="6" md="3">
+                                            <MudTextField T="string"
+                                                          Label="Источник C — протокол"
+                                                          @bind-Value="conveyor.SourceC.Protocol"
+                                                          Variant="Variant.Outlined" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="6" md="3">
+                                            <MudNumericField T="int"
+                                                             Label="Источник C — Universe"
+                                                             @bind-Value="conveyor.SourceC.Universe"
+                                                             Variant="Variant.Outlined" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="6" md="3">
+                                            <MudTextField T="string"
+                                                          Label="Назначение — протокол"
+                                                          @bind-Value="conveyor.Destination.Protocol"
+                                                          Variant="Variant.Outlined" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="6" md="3">
+                                            <MudNumericField T="int"
+                                                             Label="Назначение — Universe"
+                                                             @bind-Value="conveyor.Destination.Universe"
+                                                             Variant="Variant.Outlined" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="6">
+                                            <MudNumericField T="int"
+                                                             Label="Выбор источника"
+                                                             @bind-Value="conveyor.SourceSelect"
+                                                             Variant="Variant.Outlined" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="6">
+                                            <MudNumericField T="int"
+                                                             Label="Тип суммирования"
+                                                             @bind-Value="conveyor.SumType"
+                                                             Variant="Variant.Outlined" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="6">
+                                            <MudNumericField T="int"
+                                                             Label="Частота"
+                                                             @bind-Value="conveyor.Frequency"
+                                                             Variant="Variant.Outlined" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="6">
+                                            <MudNumericField T="int"
+                                                             Label="Sum B From"
+                                                             @bind-Value="conveyor.SumBFrom"
+                                                             Variant="Variant.Outlined" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="6">
+                                            <MudNumericField T="int"
+                                                             Label="Sum B To"
+                                                             @bind-Value="conveyor.SumBTo"
+                                                             Variant="Variant.Outlined" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="6">
+                                            <MudNumericField T="int"
+                                                             Label="Sum C From"
+                                                             @bind-Value="conveyor.SumCFrom"
+                                                             Variant="Variant.Outlined" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="6">
+                                            <MudNumericField T="int"
+                                                             Label="Sum C To"
+                                                             @bind-Value="conveyor.SumCTo"
+                                                             Variant="Variant.Outlined" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="4">
+                                            <MudCheckBox T="bool"
+                                                         Label="Доступна запись"
+                                                         @bind-Value="conveyor.Recordable" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="4">
+                                            <MudCheckBox T="bool"
+                                                         Label="Таймаут"
+                                                         @bind-Value="conveyor.Timeouted" />
+                                        </MudItem>
+
+                                        <MudItem xs="12" sm="4">
+                                            <MudCheckBox T="bool"
+                                                         Label="RDM"
+                                                         @bind-Value="conveyor.RdmEnabled" />
+                                        </MudItem>
+
+                                    </MudGrid>
+
+                                </MudExpansionPanel>
+                            }
+
+                        </MudExpansionPanels>
+
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="Каналы">
+
+                        <MudTable Items="_netGate.Channels"
+                                  Dense="true"
+                                  Hover="true"
+                                  Bordered="true">
+
+                            <HeaderContent>
+                                <MudTh>Лок.</MudTh>
+                                <MudTh>Имя</MudTh>
+                                <MudTh>Глобальный индекс</MudTh>
+                            </HeaderContent>
+
+                            <RowTemplate Context="channel">
+
+                                <MudTd>@channel.Local</MudTd>
+                                <MudTd>@channel.Name</MudTd>
+                                <MudTd>@channel.Index</MudTd>
+
+                            </RowTemplate>
+
+                        </MudTable>
+
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="Картины">
+
+                        <MudTable Items="_netGate.Pictures"
+                                  Dense="true"
+                                  Hover="true"
+                                  Bordered="true">
+
+                            <HeaderContent>
+                                <MudTh>Лок.</MudTh>
+                                <MudTh>Картина</MudTh>
+                                <MudTh>Fade In</MudTh>
+                                <MudTh>Fade Out</MudTh>
+                                <MudTh>Mux1</MudTh>
+                                <MudTh>Mux2</MudTh>
+                                <MudTh>Mux3</MudTh>
+                                <MudTh>Mux4</MudTh>
+                            </HeaderContent>
+
+                            <RowTemplate Context="picture">
+
+                                <MudTd>@picture.Local</MudTd>
+                                <MudTd>@picture.Picture</MudTd>
+                                <MudTd>@picture.FadeIn</MudTd>
+                                <MudTd>@picture.FadeOut</MudTd>
+                                <MudTd>@picture.Mux1</MudTd>
+                                <MudTd>@picture.Mux2</MudTd>
+                                <MudTd>@picture.Mux3</MudTd>
+                                <MudTd>@picture.Mux4</MudTd>
+
+                            </RowTemplate>
+
+                        </MudTable>
+
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="Общие параметры">
+
+                        <MudGrid>
+
+                            <MudItem xs="12">
+                                <DeviceIdentityPanel Device="@Device"
+                                                     Parameters="@_deviceParameters"
+                                                     InitialPkListSid="@_selectedPkListSid"
+                                                     InitialPkListUuid="@_selectedPkListUuid"
+                                                     SelectionChanged="OnIdentitySelectionChanged" />
+                            </MudItem>
+
+                            <MudItem xs="12" sm="6">
+                                <MudTextField T="string"
+                                              Label="MAC"
+                                              @bind-Value="_deviceParameters.Mac" />
+                            </MudItem>
+
+                            <MudItem xs="12" sm="6">
+                                <MudTextField T="string"
+                                              Label="IP"
+                                              @bind-Value="_deviceParameters.Ip" />
+                            </MudItem>
+
+                            <MudItem xs="12" sm="6">
+                                <MudTextField T="string"
+                                              Label="Маска"
+                                              @bind-Value="_deviceParameters.Mask" />
+                            </MudItem>
+
+                            <MudItem xs="12" sm="6">
+                                <MudTextField T="string"
+                                              Label="Шлюз"
+                                              @bind-Value="_deviceParameters.Gateway" />
+                            </MudItem>
+
+                        </MudGrid>
+
+                    </MudTabPanel>
+                </MudTabs>
+            }
+            else if(!string.IsNullOrWhiteSpace(_error))
+            {
+                <MudAlert Severity="Severity.Error">
+                    @_error
+                </MudAlert>
+            }
+
+        </MudForm>
+
+    </DialogContent>
+
+    <DialogActions>
+
+        <MudStack Row="true"
+                  AlignItems="AlignItems.Center"
+                  Spacing="2"
+                  Class="w-100 flex-wrap">
+
+            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                @if(!_canEditConfig)
+                {
+                    <text>Режим просмотра</text>
+                }
+                else if(!_canWriteConfig)
+                {
+                    <text>Редактирование разрешено, запись запрещена</text>
+                }
+            </MudText>
+
+            <MudSpacer />
+
+            @if(_canImportConfig)
+            {
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Secondary"
+                           StartIcon="@Icons.Material.Filled.UploadFile"
+                           OnClick="OpenImportPicker"
+                           Disabled="@(_loading || _saving || _importing)">
+                    Импорт конфигурации
+                </MudButton>
+
+                <InputFile id="device-config-file-input"
+                           OnChange="ImportConfigurationAsync"
+                           accept="@GetImportAcceptAttribute()"
+                           style="display:none" />
+            }
+
+            @* Закрытие диалога *@
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Default"
+                       OnClick="Close">
+                Закрыть
+            </MudButton>
+
+            @* Запись конфигурации на устройство *@
+            @if(_canEditConfig && _canWriteConfig &&
+                 (_exec is not null || _control is not null))
+            {
+                <MudButton Color="Color.Primary"
+                           Variant="Variant.Filled"
+                           StartIcon="@Icons.Material.Filled.Save"
+                           OnClick="Save"
+                           Disabled="@(_loading || _saving || _importing)">
+
+                    @if(_saving)
+                    {
+                        <MudProgressCircular Size="Size.Small"
+                                             Indeterminate="true"
+                                             Class="mr-2" />
+                    }
+                    else
+                    {
+                        <text>Записать на устройство</text>
+                    }
+
+                </MudButton>
+            }
+
+        </MudStack>
+
+    </DialogActions>
+
+</MudDialog>

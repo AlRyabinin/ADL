@@ -1,0 +1,104 @@
+@inherits LayoutComponentBase
+
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Routing
+
+<MudLayout>
+
+    <AuthorizeView>
+        <Authorized Context="auth">
+
+            <MudAppBar Elevation="1" Color="Color.Primary">
+
+                <MudIcon Icon="@Icons.Material.Filled.Memory"
+                         Class="mr-3" />
+
+                <MudText Typo="Typo.h6">
+                    ADL Server
+                </MudText>
+
+                <MudSpacer />
+
+                <MudText Typo="Typo.body2" Class="mr-3">
+                    @(auth.User.FindFirst("FIO")?.Value
+                        ?? auth.User.Identity?.Name)
+                </MudText>
+
+                <form method="post"
+                      action="/account/logout"
+                      class="d-flex align-center">
+
+                    <AntiforgeryToken />
+
+                    <MudButton ButtonType="ButtonType.Submit"
+                               Variant="Variant.Text"
+                               Color="Color.Inherit">
+                        Выйти
+                    </MudButton>
+
+                </form>
+
+            </MudAppBar>
+
+            <MudDrawer Open="true"
+                       ClipMode="DrawerClipMode.Always"
+                       Elevation="1">
+
+                <MudNavMenu>
+
+                    <AuthorizeView Policy="@AdlPermissions.DevicesView">
+                        <Authorized>
+                            <MudNavLink Href="/"
+                                        Match="NavLinkMatch.All"
+                                        Icon="@Icons.Material.Filled.Dashboard">
+                                Обзор
+                            </MudNavLink>
+
+                            <MudNavLink Href="/devices"
+                                        Icon="@Icons.Material.Filled.Devices">
+                                Устройства
+                            </MudNavLink>
+                        </Authorized>
+                    </AuthorizeView>
+
+                    <AuthorizeView Policy="@AdlPermissions.DatabaseSettingsManage">
+                        <Authorized>
+                            <MudNavLink Href="/settings"
+                                        Icon="@Icons.Material.Filled.Settings">
+                                Настройки
+                            </MudNavLink>
+                        </Authorized>
+                    </AuthorizeView>
+
+                    <AuthorizeView Policy="@AdlPermissions.UsersView">
+                        <Authorized>
+                            <MudNavLink Href="/users"
+                                        Icon="@Icons.Material.Filled.ManageAccounts">
+                                Пользователи
+                            </MudNavLink>
+                        </Authorized>
+                    </AuthorizeView>
+
+                    <AuthorizeView Policy="@AdlPermissions.ServerNetworkManage">
+                        <Authorized>
+                            <MudNavLink Href="/network"
+                                        Match="NavLinkMatch.Prefix"
+                                        Icon="@Icons.Material.Filled.SettingsEthernet">
+                                Сеть
+                            </MudNavLink>
+                        </Authorized>
+                    </AuthorizeView>
+
+                </MudNavMenu>
+
+            </MudDrawer>
+
+        </Authorized>
+    </AuthorizeView>
+
+    <MudMainContent Class="pa-4">
+        @Body
+    </MudMainContent>
+
+</MudLayout>

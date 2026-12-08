@@ -1637,16 +1637,6 @@ namespace AdlpLib.Configuration.Application
             return false;
         }
 
-        public async Task<int> GetTaypeDeviceIdAsync(string configType, CancellationToken ct = default)
-        {
-            await using var db = CreateDbContext();
-
-            return await TryResolveTypeDeviceIdAsync(db, configType, ct)
-                .ConfigureAwait(false)
-                ?? throw new InvalidOperationException(
-                    $"Для типа '{configType}' нет соответствия в taypeDevices.");
-        }
-
         private static bool IsMulticastAddress(string address)
         {
             if(!System.Net.IPAddress.TryParse(address, out var ip) ||
@@ -2104,6 +2094,226 @@ namespace AdlpLib.Configuration.Application
             }
 
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// Возвращает идентификатор типа устройства из справочника taypeDevices.
+        /// </summary>
+        public async Task<int> GetTaypeDeviceIdAsync(string configType, CancellationToken ct = default)
+        {
+            if(!SupportsListUuid)
+            {
+                throw new NotSupportedException(
+                    "Справочник taypeDevices доступен только в MySQL.");
+            }
+
+            if(string.IsNullOrWhiteSpace(configType))
+            {
+                throw new ArgumentException(
+                    "Не указан тип конфигурации устройства.",
+                    nameof(configType));
+            }
+
+            await using var db = CreateDbContext();
+
+            var typeId = await TryResolveTypeDeviceIdAsync(
+                db,
+                configType.Trim(),
+                ct).ConfigureAwait(false);
+
+            return typeId ?? throw new InvalidOperationException(
+                $"Для типа конфигурации '{configType}' " +
+                "не найдено соответствие в таблице taypeDevices.");
+        }
+
+        /// <summary>
+        /// Сохраняет выбранные SID и UUID в записи устройства.
+        /// Проверяет существование UUID, его связь с SID и тип устройства.
+        /// </summary>
+        public async Task<long> SaveDeviceIdentityReferencesAsync(
+            string configType,
+            string deviceName,
+            int block,
+            string pkListSid,
+            string pkListUuid,
+            string? mac,
+            string? ip,
+            string? mask,
+            string? gateway,
+            CancellationToken ct = default)
+        {
+            if(!SupportsListUuid)
+                throw new NotSupportedException(
+                    "Сохранение ссылок SID/UUID доступно только для MySQL.");
+
+            configType = configType.Trim().ToUpperInvariant();
+            deviceName = deviceName.Trim();
+            pkListSid = pkListSid.Trim();
+            pkListUuid = pkListUuid.Trim();
+
+            if(string.IsNullOrWhiteSpace(pkListSid))
+                throw new ArgumentException("Не выбран SID.");
+
+            if(string.IsNullOrWhiteSpace(pkListUuid))
+                throw new ArgumentException("Не выбран UUID.");
+
+            if(block < 1 || block > 255)
+                throw new ArgumentOutOfRangeException(nameof(block));
+
+            await using var db = CreateDbContext();
+
+            await PrepareConnectionAsync(db, ct).ConfigureAwait(false);
+
+            await using var tx = await db.Database
+                .BeginTransactionAsync(ct)
+                .ConfigureAwait(false);
+
+            try
+            {
+                // Проверяем SID.
+                if(!await db.ListSids.AnyAsync(
+                        x => x.PkListSid == pkListSid, ct))
+                {
+                    throw new InvalidOperationException(
+                        $"SID '{pkListSid}' отсутствует в listSID.");
+                }
+
+                // Проверяем тип устройства.
+                int typeId = await TryResolveTypeDeviceIdAsync(
+                    db, configType, ct).ConfigureAwait(false)
+                    ?? throw new InvalidOperationException(
+                        $"Для типа '{configType}' нет соответствия в taypeDevices.");
+
+                // Проверяем UUID и его связь с SID.
+                var uuid = await db.ListUuids
+                    .AsNoTracking()
+                    .SingleOrDefaultAsync(
+                        x => x.PkListUuid == pkListUuid, ct)
+                    .ConfigureAwait(false)
+                    ?? throw new InvalidOperationException(
+                        $"UUID '{pkListUuid}' отсутствует в listUUID.");
+
+                if(!string.Equals(
+                        uuid.FkListSid.Trim(),
+                        pkListSid,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException(
+                        "Выбранный UUID относится к другому SID.");
+                }
+
+                if(uuid.FkTypeDevices != typeId)
+                {
+                    throw new InvalidOperationException(
+                        "Тип выбранного UUID не соответствует типу устройства.");
+                }
+
+                // Ищем существующую запись по UUID и номеру блока.
+                var matches = await db.Devices
+                    .Where(x =>
+                        x.PkListUuid == pkListUuid &&
+                        x.Block == block &&
+                        x.ConfigType == configType)
+                    .Take(2)
+                    .ToListAsync(ct)
+                    .ConfigureAwait(false);
+
+                if(matches.Count > 1)
+                    throw new InvalidOperationException(
+                        "Найдено несколько записей устройства с этим UUID и блоком.");
+
+                DeviceEntity? device = matches.SingleOrDefault();
+
+                // Если UUID ещё не привязан к записи, ищем по MAC.
+                if(device == null && !string.IsNullOrWhiteSpace(mac))
+                {
+                    matches = await db.Devices
+                        .Where(x =>
+                            x.Mac == mac.Trim() &&
+                            x.Block == block &&
+                            x.ConfigType == configType)
+                        .Take(2)
+                        .ToListAsync(ct)
+                        .ConfigureAwait(false);
+
+                    if(matches.Count > 1)
+                        throw new InvalidOperationException(
+                            "Найдено несколько устройств с указанным MAC и блоком.");
+
+                    device = matches.SingleOrDefault();
+                }
+
+                // Последний вариант поиска — IP.
+                if(device == null && !string.IsNullOrWhiteSpace(ip))
+                {
+                    matches = await db.Devices
+                        .Where(x =>
+                            x.Ip == ip.Trim() &&
+                            x.Block == block &&
+                            x.ConfigType == configType)
+                        .Take(2)
+                        .ToListAsync(ct)
+                        .ConfigureAwait(false);
+
+                    if(matches.Count > 1)
+                        throw new InvalidOperationException(
+                            "Найдено несколько устройств с указанным IP и блоком.");
+
+                    device = matches.SingleOrDefault();
+                }
+
+                // Если записи нет, создаём новую.
+                if(device == null)
+                {
+                    device = new DeviceEntity
+                    {
+                        Name = deviceName,
+                        DeviceType = deviceName,
+                        ConfigType = configType,
+                        Block = block,
+                        Mac = mac?.Trim() ?? string.Empty,
+                        Ip = ip?.Trim() ?? string.Empty,
+                        Mask = mask?.Trim() ?? string.Empty,
+                        Gateway = gateway?.Trim() ?? string.Empty
+                    };
+
+                    db.Devices.Add(device);
+                }
+
+                // Обновляем ссылки на справочники.
+                device.PkListSid = pkListSid;
+                device.PkListUuid = pkListUuid;
+
+                device.ConfigType = configType;
+                device.DeviceType = deviceName;
+                device.Block = block;
+
+                if(!string.IsNullOrWhiteSpace(mac))
+                    device.Mac = mac.Trim();
+
+                if(!string.IsNullOrWhiteSpace(ip))
+                    device.Ip = ip.Trim();
+
+                if(!string.IsNullOrWhiteSpace(mask))
+                    device.Mask = mask.Trim();
+
+                if(!string.IsNullOrWhiteSpace(gateway))
+                    device.Gateway = gateway.Trim();
+
+                if(string.IsNullOrWhiteSpace(device.Name))
+                    device.Name = deviceName;
+
+                await db.SaveChangesAsync(ct).ConfigureAwait(false);
+                await tx.CommitAsync(ct).ConfigureAwait(false);
+
+                return device.Id;
+            }
+            catch
+            {
+                await tx.RollbackAsync(CancellationToken.None)
+                    .ConfigureAwait(false);
+                throw;
+            }
         }
     }
 }

@@ -16,6 +16,8 @@ public sealed class AdlpDbContext : DbContext
             LogLevel.Information);
     }
 
+    public DbSet<UserEntity> Users => Set<UserEntity>();
+    public DbSet<UserPermissionEntity> UserPermissions => Set<UserPermissionEntity>();
     public DbSet<DeviceEntity> Devices => Set<DeviceEntity>();
     public DbSet<ListSidEntity> ListSids => Set<ListSidEntity>();
     public DbSet<ObjectEntity> Objects => Set<ObjectEntity>();
@@ -51,7 +53,114 @@ public sealed class AdlpDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ConfigureModel(modelBuilder);
+
+        var isMySql = Database.ProviderName?.Contains("MySql") == true;
+
+        ConfigureUsers(modelBuilder, isMySql);
+
         base.OnModelCreating(modelBuilder);
+    }
+
+    /// <summary>
+    /// Настройка таблиц пользователей и их разрешений. 
+    /// </summary>
+    private static void ConfigureUsers(
+        ModelBuilder modelBuilder,
+        bool isMySql)
+    {
+        var dateTimeType = isMySql ? "datetime" : "TEXT";
+
+        modelBuilder.Entity<UserEntity>(entity =>
+        {
+            entity.ToTable("Users");
+
+            entity.HasKey(x => x.Id);
+
+            var id = entity.Property(x => x.Id)
+                .ValueGeneratedOnAdd();
+
+            if(isMySql)
+                id.HasColumnType("int unsigned");
+            else
+                id.HasConversion<long>().HasColumnType("INTEGER");
+
+            entity.Property(x => x.Login)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.HasIndex(x => x.Login)
+                .IsUnique()
+                .HasDatabaseName("UX_Users_Login");
+
+            entity.Property(x => x.PasswordHash)
+                .HasMaxLength(500)
+                .IsRequired();
+
+            entity.Property(x => x.FIO)
+                .HasMaxLength(255)
+                .IsRequired();
+
+            entity.Property(x => x.CreatedAt)
+                .HasColumnType(dateTimeType)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .ValueGeneratedOnAdd();
+
+            var updatedAt = entity.Property(x => x.UpdatedAt)
+                .HasColumnType(dateTimeType);
+
+            if(isMySql)
+            {
+                updatedAt
+                    .HasDefaultValueSql(
+                        "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP")
+                    .ValueGeneratedOnAddOrUpdate();
+            }
+            else
+            {
+                updatedAt.HasDefaultValueSql("CURRENT_TIMESTAMP");
+            }
+        });
+
+        modelBuilder.Entity<UserPermissionEntity>(entity =>
+        {
+            entity.ToTable("UserPermissions");
+
+            entity.HasKey(x => x.Id);
+
+            var id = entity.Property(x => x.Id)
+                .ValueGeneratedOnAdd();
+
+            if(isMySql)
+                id.HasColumnType("int unsigned");
+            else
+                id.HasConversion<long>().HasColumnType("INTEGER");
+
+            var userId = entity.Property(x => x.UserId)
+                .IsRequired();
+
+            if(isMySql)
+                userId.HasColumnType("int unsigned");
+            else
+                userId.HasConversion<long>().HasColumnType("INTEGER");
+
+            entity.Property(x => x.PermissionCode)
+                .HasMaxLength(150)
+                .IsRequired();
+
+            entity.HasIndex(x => new
+            {
+                x.UserId,
+                x.PermissionCode
+            })
+                .IsUnique()
+                .HasDatabaseName(
+                    "UX_UserPermissions_UserId_PermissionCode");
+
+            entity.HasOne(x => x.User)
+                .WithMany(x => x.Permissions)
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
     }
 
     internal static void ConfigureModel(ModelBuilder modelBuilder)

@@ -1,0 +1,154 @@
+﻿@using ADL.Server.Authorization
+@using ADL.Server.Services
+
+@inject PermissionGate PermissionGate
+@inject UserService UserService
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+
+            @if(!string.IsNullOrWhiteSpace(_error))
+            {
+                <MudAlert Severity="Severity.Error" Dense="true">
+                    @_error
+                </MudAlert>
+            }
+
+            <MudGrid>
+                <MudItem xs="12" sm="6">
+                    <MudTextField T="string"
+                                  Label="Логин"
+                                  @bind-Value="_login"
+                                  Variant="Variant.Outlined"
+                                  Required="true"
+                                  MaxLength="100"
+                                  Disabled="@(IsEditing ? !CanEditUser : !CanCreate)" />
+                </MudItem>
+
+                <MudItem xs="12" sm="6">
+                    <MudTextField T="string"
+                                  Label="ФИО"
+                                  @bind-Value="_fio"
+                                  Variant="Variant.Outlined"
+                                  Required="true"
+                                  MaxLength="255"
+                                  Disabled="@(IsEditing ? !CanEditUser : !CanCreate)" />
+                </MudItem>
+
+                @if(!IsEditing || CanResetPassword)
+                {
+                    <MudItem xs="12">
+                        <MudTextField T="string"
+                                      Label="Пароль"
+                                      @bind-Value="_password"
+                                      InputType="InputType.Password"
+                                      Variant="Variant.Outlined"
+                                      Required="@(!IsEditing)"
+                                      Disabled="@(IsEditing ? !CanResetPassword : !CanCreate)"
+                                      HelperText="@(IsEditing
+                                          ? "Оставьте пустым, чтобы не менять пароль."
+                                          : "Минимум 8 символов.")" />
+                    </MudItem>
+                }
+            </MudGrid>
+
+            @if(CanManagePermissions)
+            {
+                <MudDivider />
+
+                <MudStack Row="true"
+                          AlignItems="AlignItems.Center"
+                          Justify="Justify.SpaceBetween">
+
+                    <MudText Typo="Typo.h6">
+                        Права доступа
+                    </MudText>
+
+                    <MudStack Row="true" Spacing="1">
+                        <MudButton Size="Size.Small"
+                                   Variant="Variant.Text"
+                                   OnClick="SelectAll"
+                                   Disabled="_saving">
+                            Выбрать все
+                        </MudButton>
+
+                        <MudButton Size="Size.Small"
+                                   Variant="Variant.Text"
+                                   Color="Color.Error"
+                                   OnClick="ClearAll"
+                                   Disabled="_saving">
+                            Снять все
+                        </MudButton>
+                    </MudStack>
+                </MudStack>
+
+                <MudText Typo="Typo.caption"
+                         Color="Color.Secondary">
+                    Выбрано разрешений: @_selectedPermissions.Count
+                    из @AdlPermissions.All.Count
+                </MudText>
+
+                <MudGrid>
+                    @foreach(var group in PermissionGroups)
+                    {
+                        <MudItem xs="12" md="6">
+                            <MudPaper Outlined="true" Class="pa-3">
+
+                                <MudText Typo="Typo.subtitle1"
+                                         Class="mb-2">
+                                    @group.Key
+                                </MudText>
+
+                                <MudStack Spacing="1">
+                                    @foreach(var permission in group)
+                                    {
+                                        <MudTooltip Text="@permission.Description">
+                                            <MudCheckBox T="bool"
+                                                         Value="@_selectedPermissions.Contains(permission.Code)"
+                                                         ValueChanged="@(value => SetPermission(permission.Code, value))"
+                                                         Label="@permission.Name"
+                                                         Color="Color.Primary"
+                                                         Disabled="_saving" />
+                                        </MudTooltip>
+                                    }
+                                </MudStack>
+
+                            </MudPaper>
+                        </MudItem>
+                    }
+                </MudGrid>
+            }
+            else if(!IsEditing)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true">
+                    У вас нет разрешения на назначение прав.
+                    Новый пользователь будет создан без разрешений.
+                </MudAlert>
+            }
+
+        </MudStack>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Cancel"
+                   Disabled="_saving">
+            Отмена
+        </MudButton>
+
+        <MudButton Color="Color.Primary"
+                   Variant="Variant.Filled"
+                   OnClick="Save"
+                   Disabled="@(_saving || !CanSave)">
+
+            @if(_saving)
+            {
+                <MudProgressCircular Size="Size.Small"
+                                     Indeterminate="true"
+                                     Class="mr-2" />
+            }
+
+            Сохранить
+        </MudButton>
+    </DialogActions>
+</MudDialog>

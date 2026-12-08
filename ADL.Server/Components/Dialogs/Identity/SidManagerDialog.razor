@@ -1,0 +1,61 @@
+@using AdlpLib.Persistence.Entities
+@using MudBlazor
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Справочник SID</MudText>
+    </TitleContent>
+
+    <DialogContent>
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <MudAlert Severity="@_severity" Dense="true" Class="mb-3">@_message</MudAlert>
+        }
+
+        @if (_canManage)
+        {
+            <MudPaper Outlined="true" Class="pa-3 mb-3">
+                <MudText Typo="Typo.subtitle2" Class="mb-2">Создать SID</MudText>
+                <MudTextField T="string" Label="Название SID" @bind-Value="_name" MaxLength="64" Variant="Variant.Outlined" />
+                <MudTextField T="string" Label="Комментарий" @bind-Value="_comment" MaxLength="255" Variant="Variant.Outlined" Class="mt-2" />
+                <MudStack Row="true" Justify="Justify.FlexEnd" Class="mt-2">
+                    <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="CreateAsync" Disabled="@(_saving || string.IsNullOrWhiteSpace(_name) || string.IsNullOrWhiteSpace(_comment))">
+                        @if (_saving)
+                        {
+                            <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                        }
+                        Создать
+                    </MudButton>
+                </MudStack>
+            </MudPaper>
+        }
+
+        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Записей: @_items.Count</MudText>
+            <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Refresh" OnClick="ReloadAsync" Disabled="@_saving">
+                Обновить
+            </MudButton>
+        </MudStack>
+
+        <MudTable Items="@_items" Dense="true" Hover="true" Bordered="true">
+            <HeaderContent>
+                <MudTh>Название</MudTh>
+                <MudTh>SID</MudTh>
+                <MudTh>Комментарий</MudTh>
+            </HeaderContent>
+            <RowTemplate Context="item">
+                <MudTd>@item.NameObjSid</MudTd>
+                <MudTd><MudText Typo="Typo.body2" Class="text-nowrap">@item.PkListSid</MudText></MudTd>
+                <MudTd>@item.Comment</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="pa-3">Записей SID нет.</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </DialogContent>
+
+    <DialogActions>
+        <MudSpacer />
+        <MudButton Variant="Variant.Outlined" OnClick="Cancel">Закрыть</MudButton>
+    </DialogActions>
+</MudDialog>

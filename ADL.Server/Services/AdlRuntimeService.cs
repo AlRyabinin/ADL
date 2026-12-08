@@ -1,0 +1,764 @@
+﻿using Adl.Server.Services.Network;
+using AdlpLib.Backup;
+using AdlpLib.Core;
+using AdlpLib.Core.Packet.Config;
+using AdlpLib.Devices;
+using AdlpLib.LiveConfig;
+using System.Globalization;
+using System.Net;
+using System.Text;
+
+namespace ADL.Server.Services;
+
+/// <summary>
+/// Содержит настройки сетевого протокола ADL.
+/// </summary>
+public sealed class AdlNetworkOptions
+{
+    /// <summary>
+    /// IPv4-адрес сетевого интерфейса.
+    /// 0.0.0.0 означает автоматический режим.
+    /// </summary>
+    public string Ip { get; set; } = "0.0.0.0";
+
+    /// <summary>
+    /// Номер блока ADL.
+    /// </summary>
+    public int Block { get; set; } = 1;
+
+    /// <summary>
+    /// Определяет, должен ли запускаться сетевой протокол ADL.
+    /// </summary>
+    public bool Enabled { get; set; } = true;
+}
+
+public sealed class DeviceParameters
+{
+    public string Sid { get; set; } = "";
+    public string Uuid { get; set; } = "";
+    public string Mac { get; set; } = "";
+    public string Ip { get; set; } = "";
+    public string Mask { get; set; } = "";
+    public string Gateway { get; set; } = "";
+}
+
+/// <summary>
+/// Снимок состояния устройства для веб-интерфейса.
+/// </summary>
+public sealed class DeviceSnapshot
+{
+    /// <summary>IP-адрес устройства.</summary>
+    public string Address { get; init; } = string.Empty;
+
+    /// <summary>UDP-порт устройства.</summary>
+    public int Port { get; init; }
+
+    /// <summary>Тип устройства.</summary>
+    public string Type { get; init; } = string.Empty;
+
+    /// <summary>UUID устройства.</summary>
+    public Guid Uuid { get; init; }
+
+    /// <summary>Системный идентификатор SID.</summary>
+    public uint SystemId { get; init; }
+
+    /// <summary>Номер блока.</summary>
+    public int Block { get; init; }
+
+    /// <summary>Количество каналов.</summary>
+    public int Channels { get; init; }
+
+    /// <summary>Время последней активности в миллисекундах от запуска ядра.</summary>
+    public long LastActivity { get; init; }
+
+    /// <summary>Время с момента последней активности в миллисекундах.</summary>
+    public long InactiveFor { get; init; }
+
+    /// <summary>Устройство присутствует в реестре ядра.</summary>
+    public bool Online { get; init; }
+}
+
+/// <summary>
+/// Управляет сетевым ядром ADL в течение всего времени работы веб-сервера.
+/// Создаёт единственный экземпляр Configurator для всего приложения.
+/// </summary>
+public sealed class AdlRuntimeService : IHostedService, IDisposable
+{
+    private readonly NetworkSettingsStore _settingsStore;
+    private readonly ILogger<AdlRuntimeService> _logger;
+    private readonly IConfiguration _configuration;
+    private readonly object _sync = new();
+    private readonly SemaphoreSlim _networkSettingsLock = new(1, 1);
+    private Configurator? _configurator;
+    private BackupCfgModule? _backup;
+    private LiveConfigModule? _live;
+    private bool _started;
+    private string _activeIp = "0.0.0.0";
+
+    public string ActiveIp
+    {
+        get
+        {
+            lock(_sync)
+                return _activeIp;
+        }
+    }
+    public string? LastError { get; private set; }
+
+    public AdlRuntimeService(ILogger<AdlRuntimeService> logger, IConfiguration configuration, NetworkSettingsStore settingsStore)
+    {
+        _logger = logger;
+        _configuration = configuration;
+        _settingsStore = settingsStore;
+    }
+
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        // Защита от повторного вызова StartAsync при ошибочной повторной регистрации службы.
+        lock(_sync)
+        {
+            if(_started)
+            {
+                _logger.LogWarning(
+                    "ADL protocol runtime is already running on {Address}; duplicate start was ignored.",
+                    _activeIp);
+                return;
+            }
+        }
+
+        var enabled = _configuration.GetValue("AdlNetwork:Enabled", true);
+
+        if(!enabled)
+        {
+            _logger.LogInformation(
+                "ADL network runtime is disabled by configuration.");
+
+            return;
+        }
+
+        var block = Math.Clamp(
+            _configuration.GetValue("AdlNetwork:Block", 1),
+            0,
+            255);
+
+        var savedSettings = await _settingsStore.LoadAsync(cancellationToken);
+
+        string ipText;
+
+        if(!string.IsNullOrWhiteSpace(savedSettings.IPv4Address))
+        {
+            ipText = savedSettings.IPv4Address;
+            _logger.LogInformation(
+                "Using saved ADL network address: {Address}",
+                ipText);
+        }
+        else
+        {
+            ipText = _configuration["AdlNetwork:Ip"] ?? "0.0.0.0";
+        }
+
+        if(!IPAddress.TryParse(ipText, out var ip) ||
+           ip.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
+        {
+            LastError = $"Некорректный IPv4-адрес: {ipText}";
+            _logger.LogError("{Error}", LastError);
+            return;
+        }
+
+        StartRuntime(ip, block);
+    }
+
+    private bool StartRuntime(IPAddress ip, int block)
+    {
+        Configurator? configurator = null;
+
+        try
+        {
+            var network = new Network.NetworkInterface(
+                ip,
+                IPAddress.Any,
+                ip.Equals(IPAddress.Any) ? "Automatic" : ip.ToString());
+
+            var net = new Net(network);
+
+            var rawGuid = new byte[16];
+            var nameBytes = Encoding.UTF8.GetBytes("ADLWEB");
+            Array.Copy(nameBytes, rawGuid, nameBytes.Length);
+            rawGuid[15] = 1;
+
+            configurator = new Configurator(net, new Guid(rawGuid));
+
+            var backup = new BackupCfgModule();
+            var live = new LiveConfigModule();
+
+            configurator.AddModule(backup);
+            configurator.AddModule(live);
+            configurator.SetBlock(block);
+
+            if(!configurator.Init())
+            {
+                configurator.Uninit();
+
+                LastError =
+                    $"Не удалось запустить протокол ADL на интерфейсе {ip}: UDP-порты заняты или недоступны.";
+
+                return false;
+            }
+
+            lock(_sync)
+            {
+                _configurator = configurator;
+                _backup = backup;
+                _live = live;
+                _activeIp = ip.ToString();
+                _started = true;
+                LastError = null;
+            }
+
+            _logger.LogInformation(
+                "ADL protocol runtime started on interface {Address}, block {Block}.",
+                ip,
+                block);
+
+            return true;
+        }
+        catch(Exception ex)
+        {
+            configurator?.Uninit();
+
+            LastError = ex.GetBaseException().Message;
+            _logger.LogError(ex, "ADL protocol runtime could not be started.");
+
+            return false;
+        }
+    }
+
+    private void StopRuntime()
+    {
+        lock(_sync)
+        {
+            if(_configurator != null)
+            {
+                _configurator.Uninit();
+                _configurator = null;
+            }
+
+            _backup = null;
+            _live = null;
+            _started = false;
+        }
+    }
+
+    public async Task<bool> ApplyNetworkSettingsAsync(
+        NetworkSettings settings,
+        CancellationToken cancellationToken = default)
+    {
+        await _networkSettingsLock.WaitAsync(cancellationToken);
+
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if(settings == null || string.IsNullOrWhiteSpace(settings.IPv4Address))
+            {
+                LastError = "Не указан IPv4-адрес сетевого интерфейса.";
+                return false;
+            }
+
+            if(!IPAddress.TryParse(settings.IPv4Address, out var ip) ||
+               ip.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
+            {
+                LastError = "Некорректный IPv4-адрес.";
+                return false;
+            }
+
+            bool wasRunning;
+            string previousIp;
+
+            lock(_sync)
+            {
+                wasRunning = _started;
+                previousIp = _activeIp;
+            }
+
+            var block = Math.Clamp(
+                _configuration.GetValue("AdlNetwork:Block", 1),
+                0,
+                255);
+
+            // Сначала освобождаем старые UDP-сокеты, затем запускаем выбранный интерфейс.
+            StopRuntime();
+
+            if(!StartRuntime(ip, block))
+            {
+                var requestedError = LastError ??
+                    $"Не удалось запустить протокол ADL на интерфейсе {ip}.";
+
+                // При неудачном переключении возвращаем прежний рабочий интерфейс.
+                if(wasRunning && IPAddress.TryParse(previousIp, out var previousAddress))
+                {
+                    if(StartRuntime(previousAddress, block))
+                    {
+                        LastError = $"{requestedError} Предыдущий интерфейс {previousIp} восстановлен.";
+                        _logger.LogWarning(
+                            "Could not switch ADL runtime to {RequestedAddress}; restored {PreviousAddress}.",
+                            ip,
+                            previousIp);
+                    }
+                    else
+                    {
+                        var restoreError = LastError ?? "Неизвестная ошибка восстановления.";
+                        LastError = $"{requestedError} Не удалось восстановить предыдущий интерфейс {previousIp}: {restoreError}";
+                    }
+                }
+                else
+                {
+                    LastError = requestedError;
+                }
+
+                return false;
+            }
+
+            await _settingsStore.SaveAsync(settings, cancellationToken);
+            return true;
+        }
+        finally
+        {
+            _networkSettingsLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Возвращает список обнаруженных устройств ADL.
+    /// </summary>
+    public IReadOnlyList<DeviceSnapshot> GetDevices()
+    {
+        lock(_sync)
+        {
+            if(_configurator == null)
+                return Array.Empty<DeviceSnapshot>();
+
+            var now = _configurator.Milliseconds;
+
+            return _configurator.GetDevices()
+                .Select(d => new DeviceSnapshot
+                {
+                    Address = d.Endpoint.Address.ToString(),
+                    Port = d.Endpoint.Port,
+                    Type = d.Name,
+                    Uuid = d.Uuid,
+                    SystemId = d.SystemId,
+                    Block = d.Block,
+                    Channels = d.Channels,
+                    LastActivity = d.LastActivity,
+                    InactiveFor = Math.Max(0, now - d.LastActivity),
+                    Online = true
+                })
+                .OrderBy(d => d.Address)
+                .ThenBy(d => d.Block)
+                .ToList();
+        }
+    }
+
+    /// <summary>Finds the live protocol device represented by the web UI snapshot.</summary>
+    private Device? FindDevice(string address, int port)
+    {
+        lock(_sync)
+        {
+            if(!_started || _configurator is null)
+                return null;
+
+            return _configurator.GetDevices().FirstOrDefault(d =>
+                d.Endpoint is not null &&
+                string.Equals(d.Endpoint.Address.ToString(), address, StringComparison.OrdinalIgnoreCase) &&
+                d.Endpoint.Port == port);
+        }
+    }
+
+    public async Task<(LiveExecConfig? Config, string? Error)> ReadExecConfigAsync(
+        string address, int port, int channelCount, int streamCount = 2,
+        CancellationToken cancellationToken = default)
+    {
+        var device = FindDevice(address, port);
+        LiveConfigModule? live;
+        lock(_sync) live = _started ? _live : null;
+
+        if(device is null || live is null)
+            return (null, "Устройство или сетевое ядро больше недоступно.");
+
+        var config = new LiveExecConfig { Block = device.Block };
+        var completion = new TaskCompletionSource<(LiveExecConfig?, string?)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool sent = live.ReadParameters(device.Endpoint!,
+            LiveConfigCodec.BuildExecReadItems(channelCount, streamCount),
+            (fields, ok) =>
+            {
+                if(!ok)
+                {
+                    completion.TrySetResult((null, "Устройство не ответило на запрос конфигурации."));
+                    return;
+                }
+
+                try
+                {
+                    LiveConfigCodec.ApplyExecResponse(config, fields);
+                    completion.TrySetResult((config, null));
+                }
+                catch(Exception ex)
+                {
+                    completion.TrySetResult((null, ex.GetBaseException().Message));
+                }
+            });
+
+        if(!sent)
+            return (null, "Не удалось отправить запрос конфигурации.");
+
+        try { return await completion.Task.WaitAsync(TimeSpan.FromSeconds(20), cancellationToken); }
+        catch(TimeoutException) { return (null, "Истекло время ожидания ответа устройства."); }
+    }
+
+    public async Task<(LiveControlConfig? Config, string? Error)> ReadControlConfigAsync(
+        string address, int port, CancellationToken cancellationToken = default)
+    {
+        var device = FindDevice(address, port);
+        LiveConfigModule? live;
+        lock(_sync) live = _started ? _live : null;
+
+        if(device is null || live is null)
+            return (null, "Устройство или сетевое ядро больше недоступно.");
+
+        var config = new LiveControlConfig { Block = device.Block > 0 ? device.Block : 1 };
+        bool color = LiveDeviceTypes.IsColorPanel(device.Name ?? "");
+        var completion = new TaskCompletionSource<(LiveControlConfig?, string?)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool sent = live.ReadParametersSequential(device.Endpoint!,
+            LiveConfigCodec.BuildControlReadItems(
+                LiveConfigDefaults.ControlChannels,
+                LiveConfigDefaults.ControlGroups,
+                LiveConfigDefaults.ControlPictures,
+                color),
+            (fields, ok) =>
+            {
+                if(!ok)
+                {
+                    completion.TrySetResult((null, "Устройство не ответило на запрос конфигурации."));
+                    return;
+                }
+
+                try
+                {
+                    LiveConfigCodec.ApplyControlResponse(config, fields);
+                    completion.TrySetResult((config, null));
+                }
+                catch(Exception ex)
+                {
+                    completion.TrySetResult((null, ex.GetBaseException().Message));
+                }
+            });
+
+        if(!sent)
+            return (null, "Не удалось отправить запрос конфигурации.");
+
+        try { return await completion.Task.WaitAsync(TimeSpan.FromSeconds(45), cancellationToken); }
+        catch(TimeoutException) { return (null, "Истекло время ожидания ответа устройства."); }
+    }
+
+    public async Task<(bool Success, string? Error)> WriteExecConfigAsync(
+        string address, int port, LiveExecConfig config, CancellationToken cancellationToken = default)
+    {
+        var device = FindDevice(address, port);
+        LiveConfigModule? live;
+        lock(_sync) live = _started ? _live : null;
+        if(device is null || live is null)
+            return (false, "Устройство или сетевое ядро больше недоступно.");
+
+        var completion = new TaskCompletionSource<(bool, string?)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool sent = live.WriteParameters(device.Endpoint!, LiveConfigCodec.BuildExecWriteFields(config),
+            (_, ok) => completion.TrySetResult(ok
+                ? (true, null)
+                : (false, "Устройство отклонило запись конфигурации.")));
+        if(!sent) return (false, "Не удалось отправить конфигурацию.");
+        try { return await completion.Task.WaitAsync(TimeSpan.FromSeconds(45), cancellationToken); }
+        catch(TimeoutException) { return (false, "Истекло время ожидания подтверждения записи."); }
+    }
+
+    public async Task<(bool Success, string? Error)> WriteControlConfigAsync(
+        string address, int port, LiveControlConfig config, CancellationToken cancellationToken = default)
+    {
+        var device = FindDevice(address, port);
+        LiveConfigModule? live;
+        lock(_sync) live = _started ? _live : null;
+        if(device is null || live is null)
+            return (false, "Устройство или сетевое ядро больше недоступно.");
+
+        bool color = LiveDeviceTypes.IsColorPanel(device.Name ?? "");
+        var completion = new TaskCompletionSource<(bool, string?)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool sent = live.WriteParameters(device.Endpoint!, LiveConfigCodec.BuildControlWriteFields(config, color),
+            (_, ok) => completion.TrySetResult(ok
+                ? (true, null)
+                : (false, "Устройство отклонило запись конфигурации.")));
+        if(!sent) return (false, "Не удалось отправить конфигурацию.");
+        try { return await completion.Task.WaitAsync(TimeSpan.FromSeconds(60), cancellationToken); }
+        catch(TimeoutException) { return (false, "Истекло время ожидания подтверждения записи."); }
+    }
+
+    public int OnlineDevices
+    {
+        get { lock(_sync) return _started && _configurator is not null ? _configurator.OnlineDevices : 0; }
+    }
+
+    public bool IsRunning { get { lock(_sync) return _started; } }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        StopRuntime();
+
+        _logger.LogInformation("ADL protocol runtime stopped.");
+
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        StopAsync(CancellationToken.None).GetAwaiter().GetResult();
+    }
+
+    public async Task<(DeviceParameters? Parameters, string? Error)> ReadDeviceParametersAsync(string address, int port, CancellationToken cancellationToken = default)
+    {
+        var device = FindDevice(address, port);
+
+        Configurator? configurator;
+        lock(_sync)
+            configurator = _started ? _configurator : null;
+
+        if(device?.Endpoint is null || configurator is null)
+            return (null, "Устройство или сетевое ядро больше недоступно.");
+
+        var ids = new[]
+        {
+        ParamCode.DeviceSystemId,
+        ParamCode.DeviceUUID,
+        ParamCode.DeviceNetMAC,
+        ParamCode.DeviceNetIP,
+        ParamCode.DeviceNetMask,
+        ParamCode.DeviceNetGateway
+    }
+        .Select(p => new ParamDataId(
+            ObjectCode.PARAM_OBJECT_DEVICE, 0, 0, p))
+        .ToArray();
+
+        var completion = new TaskCompletionSource<(DeviceParameters?, string?)>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        int transaction;
+
+        try
+        {
+            transaction = configurator.Config.GetParameters(
+                device.Endpoint,
+                ids,
+                (fields, ok) =>
+                {
+                    if(!ok || fields == null)
+                    {
+                        completion.TrySetResult((null,
+                            "Устройство не ответило на запрос параметров."));
+                        return;
+                    }
+
+                    try
+                    {
+                        var result = new DeviceParameters();
+
+                        foreach(var field in fields)
+                        {
+                            var value = field.Value;
+                            if(value == null)
+                                continue;
+
+                            switch(field.Id.Param)
+                            {
+                                case ParamCode.DeviceSystemId:
+                                    if(value.DataType == ParamDataType.PARAM_DATA_TYPE_U32)
+                                        result.Sid = value.GetU32Value().ToString("X8");
+                                    break;
+
+                                case ParamCode.DeviceUUID:
+                                    var uuidBytes = value.Value;
+                                    if(uuidBytes is { Length: >= 16 })
+                                        result.Uuid = new Guid(uuidBytes.AsSpan(0, 16)).ToString();
+                                    break;
+
+                                case ParamCode.DeviceNetMAC:
+                                    var macBytes = value.Value;
+                                    if(macBytes is { Length: >= 6 })
+                                        result.Mac = string.Join(":",
+                                            macBytes.Take(6).Select(b => b.ToString("X2")));
+                                    break;
+
+                                case ParamCode.DeviceNetIP:
+                                    if(value.DataType == ParamDataType.PARAM_DATA_TYPE_U32)
+                                        result.Ip = U32ToIp(value.GetU32Value());
+                                    break;
+
+                                case ParamCode.DeviceNetMask:
+                                    if(value.DataType == ParamDataType.PARAM_DATA_TYPE_U32)
+                                        result.Mask = U32ToIp(value.GetU32Value());
+                                    break;
+
+                                case ParamCode.DeviceNetGateway:
+                                    if(value.DataType == ParamDataType.PARAM_DATA_TYPE_U32)
+                                        result.Gateway = U32ToIp(value.GetU32Value());
+                                    break;
+                            }
+                        }
+
+                        // Если параметры идентичности не прочитались,
+                        // используем значения из объявления устройства.
+                        if(string.IsNullOrWhiteSpace(result.Sid))
+                            result.Sid = device.SystemId.ToString("X8");
+
+                        if(string.IsNullOrWhiteSpace(result.Uuid) &&
+                           device.Uuid != Guid.Empty)
+                            result.Uuid = device.Uuid.ToString();
+
+                        completion.TrySetResult((result, null));
+                    }
+                    catch(Exception ex)
+                    {
+                        completion.TrySetResult((null, ex.GetBaseException().Message));
+                    }
+                });
+        }
+        catch(Exception ex)
+        {
+            return (null, ex.GetBaseException().Message);
+        }
+
+        if(transaction < 0)
+            return (null, "Не удалось отправить запрос параметров.");
+
+        try
+        {
+            return await completion.Task.WaitAsync(
+                TimeSpan.FromSeconds(20), cancellationToken);
+        }
+        catch(TimeoutException)
+        {
+            return (null, "Истекло время ожидания ответа устройства.");
+        }
+    }
+
+    public (bool Success, string? Error) WriteDeviceParameters(
+    string address,
+    int port,
+    DeviceParameters parameters)
+    {
+        var device = FindDevice(address, port);
+
+        Configurator? configurator;
+        lock(_sync)
+            configurator = _started ? _configurator : null;
+
+        if(device?.Endpoint is null || configurator is null)
+            return (false, "Устройство или сетевое ядро больше недоступно.");
+
+        try
+        {
+            if(!uint.TryParse(parameters.Sid, NumberStyles.HexNumber,
+                CultureInfo.InvariantCulture, out uint sid))
+                throw new ArgumentException($"Некорректный SID: {parameters.Sid}");
+
+            if(!Guid.TryParse(parameters.Uuid, out var uuid))
+                throw new ArgumentException($"Некорректный UUID: {parameters.Uuid}");
+
+            var fields = new List<ParamDataField>
+        {
+            new(
+                new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0,
+                    ParamCode.DeviceSystemId),
+                new ParamDataValue(sid)),
+
+            new(
+                new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0,
+                    ParamCode.DeviceUUID),
+                new ParamDataValue(
+                    ParamDataType.PARAM_DATA_TYPE_RAW,
+                    uuid.ToByteArray())),
+
+            new(
+                new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0,
+                    ParamCode.DeviceNetMAC),
+                new ParamDataValue(
+                    ParamDataType.PARAM_DATA_TYPE_RAW,
+                    ParseMac(parameters.Mac))),
+
+            new(
+                new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0,
+                    ParamCode.DeviceNetIP),
+                new ParamDataValue(IpToU32(parameters.Ip))),
+
+            new(
+                new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0,
+                    ParamCode.DeviceNetMask),
+                new ParamDataValue(IpToU32(parameters.Mask)))
+        };
+
+            if(!string.IsNullOrWhiteSpace(parameters.Gateway))
+            {
+                fields.Add(new ParamDataField(
+                    new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0,
+                        ParamCode.DeviceNetGateway),
+                    new ParamDataValue(IpToU32(parameters.Gateway))));
+            }
+
+            int transaction = configurator.Config.SetParameters(device.Endpoint, fields.ToArray());
+
+            if(transaction < 0)
+            {
+                return (
+                    false,
+                    "Не удалось отправить параметры устройства."
+                );
+            }
+
+            return (true, null);
+
+            return (true, null);
+        }
+        catch(Exception ex)
+        {
+            return (false, ex.GetBaseException().Message);
+        }
+    }
+
+    private static string U32ToIp(uint value)
+    {
+        return $"{(value >> 24) & 0xFF}.{(value >> 16) & 0xFF}.{(value >> 8) & 0xFF}.{value & 0xFF}";
+    }
+
+    private static uint IpToU32(string value)
+    {
+        if(!IPAddress.TryParse(value, out var ip) ||
+           ip.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
+            throw new ArgumentException($"Некорректный IPv4-адрес: {value}");
+
+        var bytes = ip.GetAddressBytes();
+
+        return (uint)bytes[0] << 24 |
+               (uint)bytes[1] << 16 |
+               (uint)bytes[2] << 8 |
+               bytes[3];
+    }
+
+    private static byte[] ParseMac(string value)
+    {
+        var parts = value.Split(':', '-', '.');
+
+        if(parts.Length != 6 ||
+           parts.Any(p => p.Length != 2 ||
+                          !byte.TryParse(p, NumberStyles.HexNumber, null, out _)))
+            throw new ArgumentException($"Некорректный MAC-адрес: {value}");
+
+        return parts.Select(p => byte.Parse(p, NumberStyles.HexNumber)).ToArray();
+    }
+}
+

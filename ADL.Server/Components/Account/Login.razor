@@ -1,0 +1,78 @@
+﻿@page "/login"
+@layout AuthLayout
+
+@attribute [AllowAnonymous]
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+
+<MudContainer MaxWidth="MaxWidth.Small"
+              Class="d-flex align-center justify-center"
+              Style="min-height: 85vh">
+
+    <MudPaper Elevation="4" Class="pa-6" Width="100%">
+
+        <MudText Typo="Typo.h4"
+                 Align="Align.Center"
+                 GutterBottom="true">
+            ADL Server
+        </MudText>
+
+        <MudText Typo="Typo.subtitle2"
+                 Align="Align.Center"
+                 Color="Color.Secondary"
+                 Class="mb-5">
+            Авторизация пользователя
+        </MudText>
+
+        @if(Error == "1")
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-4">
+                Неверный логин или пароль.
+            </MudAlert>
+        }
+
+        @if(LoggedOut == "1")
+        {
+            <MudAlert Severity="Severity.Success" Class="mb-4">
+                Вы вышли из системы.
+            </MudAlert>
+        }
+
+        <form method="post" action="/account/login">
+
+            <AntiforgeryToken />
+
+            <input type="hidden"
+                   name="returnUrl"
+                   value="@SafeReturnUrl" />
+
+            <MudTextField T="string"
+                          Label="Логин"
+                          Name="login"
+                          Variant="Variant.Outlined"
+                          FullWidth="true"
+                          Required="true"
+                          InputType="InputType.Text"
+                          Class="mb-3" />
+
+            <MudTextField T="string"
+                          Label="Пароль"
+                          Name="password"
+                          Variant="Variant.Outlined"
+                          FullWidth="true"
+                          Required="true"
+                          InputType="InputType.Password"
+                          Class="mb-4" />
+
+            <MudButton ButtonType="ButtonType.Submit"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true">
+                Войти
+            </MudButton>
+
+        </form>
+
+    </MudPaper>
+</MudContainer>

@@ -15,7 +15,10 @@ namespace AdlpLib.Core
         /// <summary>
         /// Список устройств
         /// </summary>
-        private List<Device> Devices = new List<Device>();
+        private readonly List<Device> Devices = new List<Device>();
+
+        // UDP receive and protocol worker threads can access the device registry concurrently.
+        private readonly object SyncRoot = new object();
 
         /// <summary>
         /// Получить устройство по адресу
@@ -24,35 +27,44 @@ namespace AdlpLib.Core
         /// <returns></returns>
         public Device GetDevice(IPEndPoint Endpoint)
         {
-            foreach(var D in Devices)
+            lock (SyncRoot)
             {
-                if (D.CheckAddress(Endpoint))
-                    return D;
+                foreach(var D in Devices)
+                {
+                    if (D.CheckAddress(Endpoint))
+                        return D;
+                }
+                return null;
             }
-
-            return null;
         }
 
+        /// <summary>
+        /// Получить устройство по UUID и номеру блока.
+        /// Если UUID изменился, выполняется дополнительный поиск по адресу.
+        /// </summary>
+        /// <param name="endpoint">Адрес и порт отправителя.</param>
+        /// <param name="uuid">UUID устройства.</param>
+        /// <param name="block">Номер блока.</param>
+        /// <returns>Найденное устройство или null.</returns>
         public Device GetDevice(IPEndPoint endpoint, Guid uuid, int block)
         {
-            if(uuid != Guid.Empty)
+            lock(SyncRoot)
             {
-                var device = Devices.FirstOrDefault(d =>
-                    d.Uuid == uuid &&
-                    d.Block == block);
+                if(uuid != Guid.Empty)
+                {
+                    // Основной поиск: UUID и номер блока.
+                    var device = Devices.FirstOrDefault(
+                        d => d.Uuid == uuid && d.Block == block);
 
-                if(device != null)
-                    return device;
+                    if(device != null)
+                        return device;
+                }
 
-                return Devices.FirstOrDefault(d =>
-                    d.Uuid == Guid.Empty &&
-                    d.Block == block &&
-                    d.CheckAddress(endpoint));
+                // Резервный поиск: адрес, порт и номер блока.
+                // Позволяет обнаружить устройство после смены UUID.
+                return Devices.FirstOrDefault(
+                    d => d.Block == block && d.CheckAddress(endpoint));
             }
-
-            return Devices.FirstOrDefault(d =>
-                d.CheckAddress(endpoint) &&
-                d.Block == block);
         }
 
         /// <summary>
@@ -63,18 +75,20 @@ namespace AdlpLib.Core
         /// <returns></returns>
         public Device GetDevice(string name, int block)
         {
-            foreach (var D in Devices)
+            lock (SyncRoot)
             {
-                if ((D.Name == name) && (D.Block == block))
-                    return D;
+                foreach (var D in Devices)
+                {
+                    if ((D.Name == name) && (D.Block == block))
+                        return D;
+                }
+                return null;
             }
-
-            return null;
         }
 
-        public Device[] GetDevices() => Devices.ToArray();
+        public Device[] GetDevices() { lock (SyncRoot) return Devices.ToArray(); }
 
-        public int OnlineDevices => Devices.Count;
+        public int OnlineDevices { get { lock (SyncRoot) return Devices.Count; } }
 
         /// <summary>
         /// Добавить устройство
@@ -82,7 +96,8 @@ namespace AdlpLib.Core
         /// <param name="D"></param>
         public void AddDevice(Device D)
         {
-            Devices.Add(D);
+            lock (SyncRoot)
+                Devices.Add(D);
         }
 
         /// <summary>
@@ -91,18 +106,20 @@ namespace AdlpLib.Core
         /// <returns>true, если таблица изменилась</returns>
         public bool Update(long Time)
         {
-            var Temp = new List<Device>();
-
-            foreach(var D in Devices)
+            lock (SyncRoot)
             {
-                if (D.IsTimeouted(Time))
-                    Temp.Add(D);
+                var Temp = new List<Device>();
+                foreach(var D in Devices)
+                {
+                    if (D.IsTimeouted(Time))
+                        Temp.Add(D);
+                }
+
+                foreach (var D in Temp)
+                    Devices.Remove(D);
+
+                return Temp.Count > 0;
             }
-
-            foreach (var D in Temp)
-                Devices.Remove(D);
-
-            return Temp.Count > 0;
         }
     }
 }
