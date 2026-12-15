@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+﻿using AdlpLib.Configuration.Application;
 using System.Text.RegularExpressions;
 
 namespace AdlpdsConfig.Controls;
@@ -128,13 +128,9 @@ public partial class fDeviceIdentityDialog : Form
 
     private void button1_Click(object sender, EventArgs e)
     {
-        string randomSid = Convert.ToHexString(RandomNumberGenerator.GetBytes(3));
-        string md5Sid = Convert.ToHexString(MD5.HashData(
-            System.Text.Encoding.UTF8.GetBytes(randomSid)))[..2];
-
-        tbSid.Text = md5Sid + randomSid;
-
-        tbSidName.Text = $"SID {md5Sid + randomSid}";
+        string sid = DeviceIdentityGenerator.GenerateSid();
+        tbSid.Text = sid;
+        tbSidName.Text = $"SID {sid}";
     }
 
     private void button1_Click_1(object sender, EventArgs e)
@@ -159,17 +155,10 @@ public partial class fDeviceIdentityDialog : Form
 
     private static string GenerateUUID(string sn, int deviceTypeId)
     {
-        string source = $"{sn.Trim().ToUpperInvariant()}|{deviceTypeId}";
+        return DeviceIdentityGenerator.GenerateUuid(sn, deviceTypeId);
+    }
+}
 
-        byte[] hash = SHA256.HashData(
-            System.Text.Encoding.UTF8.GetBytes(source));
 
-        byte[] uuidBytes = hash[..16];
-
-        // UUID версии 8 (пользовательский алгоритм на SHA-256).
-        uuidBytes[7] = (byte)((uuidBytes[7] & 0x0F) | 0x80);
-        uuidBytes[8] = (byte)((uuidBytes[8] & 0x3F) | 0x80);
-
-        return new Guid(uuidBytes).ToString("D").ToUpperInvariant();
     }
 }
