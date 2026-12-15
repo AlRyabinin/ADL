@@ -129,11 +129,8 @@ $RequiredLinuxFiles = @(
     (Join-Path -Path $LinuxServerDir -ChildPath 'Scripts/run-adl-server.sh'),
     (Join-Path -Path $LinuxServerDir -ChildPath 'Scripts/run-adl-server-session.sh'),
     (Join-Path -Path $LinuxServerDir -ChildPath 'Scripts/open-adl-server-terminal.sh'),
-    (Join-Path -Path $LinuxServerDir -ChildPath 'Documentation/README-Linux.txt'),
-    (Join-Path -Path $LinuxServerDir -ChildPath 'Documentation/INSTALLATION-GUIDE-GUI-RU.txt'),
-    (Join-Path -Path $LinuxServerDir -ChildPath 'Documentation/INSTALLATION-GUIDE-GUI-RU.pdf'),
-    (Join-Path -Path $LinuxServerDir -ChildPath 'README_RU.txt'),
-    (Join-Path -Path $Root -ChildPath 'README-START-HERE-RU.txt')
+    (Join-Path -Path $LinuxServerDir -ChildPath 'README.md'),
+    (Join-Path -Path $LinuxServerDir -ChildPath 'Documentation/INSTALLATION-GUIDE-RU.md')
 )
 foreach ($File in $RequiredLinuxFiles) {
     if (-not (Test-Path -LiteralPath $File)) {
@@ -183,7 +180,7 @@ if (-not (Test-Path -LiteralPath (Join-Path -Path $ContentDir -ChildPath 'appset
     Stop-Build 'Published appsettings.json was not found.'
 }
 
-Write-Host '[4/5] Copying GUI installer and Linux runtime files...'
+Write-Host '[4/5] Copying GUI installer, runtime files and Markdown documentation...'
 $SetupCopies = @(
     @{ Source = 'Scripts/install-adl-gui.sh'; Destination = 'install-adl-gui.sh' },
     @{ Source = 'Scripts/install-adl-gui-root.sh'; Destination = 'install-adl-gui-root.sh' },
@@ -191,34 +188,17 @@ $SetupCopies = @(
     @{ Source = 'Scripts/install-adl-server.sh'; Destination = 'install-adl-server.sh' },
     @{ Source = 'Scripts/run-adl-server.sh'; Destination = 'run-adl-server.sh' },
     @{ Source = 'Scripts/run-adl-server-session.sh'; Destination = 'run-adl-server-session.sh' },
-    @{ Source = 'Scripts/open-adl-server-terminal.sh'; Destination = 'open-adl-server-terminal.sh' },
-    @{ Source = 'Documentation/README-Linux.txt'; Destination = 'README-Linux.txt' },
-    @{ Source = 'Documentation/INSTALLATION-GUIDE-GUI-RU.txt'; Destination = 'INSTALLATION-GUIDE-RU.txt' },
-    @{ Source = 'Documentation/INSTALLATION-GUIDE-GUI-RU.pdf'; Destination = 'INSTALLATION-GUIDE-RU.pdf' },
-    @{ Source = 'README_RU.txt'; Destination = 'README_RU.txt' }
+    @{ Source = 'Scripts/open-adl-server-terminal.sh'; Destination = 'open-adl-server-terminal.sh' }
 )
 foreach ($Item in $SetupCopies) {
     Copy-Item -LiteralPath (Join-Path -Path $LinuxServerDir -ChildPath $Item.Source) `
         -Destination (Join-Path -Path $SetupDir -ChildPath $Item.Destination) -Force
 }
-Copy-Item -LiteralPath $LauncherSource `
-    -Destination (Join-Path -Path $OutputDir -ChildPath $LauncherPackageName) -Force
-Copy-Item -LiteralPath (Join-Path -Path $Root -ChildPath 'README-START-HERE-RU.txt') `
-    -Destination (Join-Path -Path $OutputDir -ChildPath 'README-START-HERE-RU.txt') -Force
 
-# Keep documentation in sync with the ASCII launcher filename in the package.
-$Utf8NoBom = [System.Text.UTF8Encoding]::new($false)
-$TextFilesToUpdate = @(
-    (Join-Path -Path $OutputDir -ChildPath 'README-START-HERE-RU.txt'),
-    (Join-Path -Path $SetupDir -ChildPath 'README-Linux.txt'),
-    (Join-Path -Path $SetupDir -ChildPath 'README_RU.txt'),
-    (Join-Path -Path $SetupDir -ChildPath 'INSTALLATION-GUIDE-RU.txt')
-)
-foreach ($TextFile in $TextFilesToUpdate) {
-    $text = [System.IO.File]::ReadAllText($TextFile, [System.Text.Encoding]::UTF8)
-    $text = $text.Replace('Установить-ADL.desktop', $LauncherPackageName).Replace('install-adl.desktop', $LauncherPackageName)
-    [System.IO.File]::WriteAllText($TextFile, $text, $Utf8NoBom)
-}
+Copy-Item -LiteralPath (Join-Path -Path $LinuxServerDir -ChildPath 'README.md') `
+    -Destination (Join-Path -Path $OutputDir -ChildPath 'README.md') -Force
+Copy-Item -LiteralPath (Join-Path -Path $LinuxServerDir -ChildPath 'Documentation/INSTALLATION-GUIDE-RU.md') `
+    -Destination (Join-Path -Path $SetupDir -ChildPath 'INSTALLATION-GUIDE-RU.md') -Force
 
 Write-Host '[5/5] Creating ZIP with Linux executable permissions...'
 New-ReleaseZip -SourceDirectory $OutputDir -DestinationZip $ZipPath

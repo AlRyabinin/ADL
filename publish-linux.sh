@@ -29,11 +29,8 @@ REQUIRED_FILES=(
     "$LINUX_SERVER_DIR/Scripts/run-adl-server.sh"
     "$LINUX_SERVER_DIR/Scripts/run-adl-server-session.sh"
     "$LINUX_SERVER_DIR/Scripts/open-adl-server-terminal.sh"
-    "$LINUX_SERVER_DIR/Documentation/README-Linux.txt"
-    "$LINUX_SERVER_DIR/Documentation/INSTALLATION-GUIDE-GUI-RU.txt"
-    "$LINUX_SERVER_DIR/Documentation/INSTALLATION-GUIDE-GUI-RU.pdf"
-    "$LINUX_SERVER_DIR/README_RU.txt"
-    "$ROOT/README-START-HERE-RU.txt"
+    "$LINUX_SERVER_DIR/README.md"
+    "$LINUX_SERVER_DIR/Documentation/INSTALLATION-GUIDE-RU.md"
 )
 for file in "${REQUIRED_FILES[@]}"; do
     [[ -f "$file" ]] || fail "Не найден обязательный файл: $file"
@@ -67,9 +64,9 @@ rm -f "$CONTENT_DIR/database-settings.json"
 [[ -f "$CONTENT_DIR/appsettings.json" ]] || fail "В публикации отсутствует appsettings.json"
 [[ -f "$CONTENT_DIR/wwwroot/_content/MudBlazor/MudBlazor.min.css" ]] || fail "Не найден статический ресурс MudBlazor"
 
-log "Копирование графического установщика и runtime-скриптов"
+log "Копирование графического установщика, runtime-скриптов и Markdown-документации"
 install -m 0755 "$LINUX_SERVER_DIR/Launcher/install-adl" "$OUTPUT_DIR/install-adl"
-install -m 0644 "$ROOT/README-START-HERE-RU.txt" "$OUTPUT_DIR/README-START-HERE-RU.txt"
+install -m 0644 "$LINUX_SERVER_DIR/README.md" "$OUTPUT_DIR/README.md"
 
 install -m 0755 "$LINUX_SERVER_DIR/Scripts/install-adl-gui.sh" "$SETUP_DIR/install-adl-gui.sh"
 install -m 0755 "$LINUX_SERVER_DIR/Scripts/install-adl-gui-root.sh" "$SETUP_DIR/install-adl-gui-root.sh"
@@ -78,10 +75,7 @@ install -m 0755 "$LINUX_SERVER_DIR/Scripts/install-adl-server.sh" "$SETUP_DIR/in
 install -m 0755 "$LINUX_SERVER_DIR/Scripts/run-adl-server.sh" "$SETUP_DIR/run-adl-server.sh"
 install -m 0755 "$LINUX_SERVER_DIR/Scripts/run-adl-server-session.sh" "$SETUP_DIR/run-adl-server-session.sh"
 install -m 0755 "$LINUX_SERVER_DIR/Scripts/open-adl-server-terminal.sh" "$SETUP_DIR/open-adl-server-terminal.sh"
-install -m 0644 "$LINUX_SERVER_DIR/Documentation/README-Linux.txt" "$SETUP_DIR/README-Linux.txt"
-install -m 0644 "$LINUX_SERVER_DIR/Documentation/INSTALLATION-GUIDE-GUI-RU.txt" "$SETUP_DIR/INSTALLATION-GUIDE-RU.txt"
-install -m 0644 "$LINUX_SERVER_DIR/Documentation/INSTALLATION-GUIDE-GUI-RU.pdf" "$SETUP_DIR/INSTALLATION-GUIDE-RU.pdf"
-install -m 0644 "$LINUX_SERVER_DIR/README_RU.txt" "$SETUP_DIR/README_RU.txt"
+install -m 0644 "$LINUX_SERVER_DIR/Documentation/INSTALLATION-GUIDE-RU.md" "$SETUP_DIR/INSTALLATION-GUIDE-RU.md"
 
 log "Публикация завершена"
 printf 'Каталог: %s\n' "$OUTPUT_DIR"
