@@ -900,6 +900,21 @@ namespace AdlpLib.Persistence.Migrations
                 table: "Users",
                 column: "Login",
                 unique: true);
+
+            // Stable base device types for new installations. Their IDs are intentionally
+            // fixed because the ADL UUID generator incorporates PKtaypeDevices.
+            migrationBuilder.InsertData(
+                table: "taypeDevices",
+                columns: new[] { "PKtaypeDevices", "Name", "idtxtDCon_txt_name", "Brend", "typeCodeUnit", "regWebUser" },
+                values: new object[,]
+                {
+                    { 1, "IKB24", 10000, "ADL", "00", "ADL.Server" },
+                    { 2, "PU24", 10000, "ADL", "02", "ADL.Server" },
+                    { 3, "PU24C", 10000, "ADL", "02", "ADL.Server" },
+                    { 4, "PU6", 10000, "ADL", "00", "ADL.Server" },
+                    { 5, "DC96", 10000, "ADL", "00", "ADL.Server" },
+                    { 6, "NET GATE", 10000, "ADL", "00", "ADL.Server" }
+                });
         }
 
         /// <inheritdoc />
