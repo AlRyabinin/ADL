@@ -188,7 +188,7 @@ namespace AdlpLib.Configuration.Application
         private async Task PrepareConnectionAsync(AdlpDbContext db, CancellationToken ct)
         {
             await db.Database.OpenConnectionAsync(ct).ConfigureAwait(false);
-            string userName = Environment.UserName;
+            string userName = GetDatabaseAuditUser();
 
             if(_dbType == DatabaseType.SQLite)
             {
@@ -335,65 +335,94 @@ namespace AdlpLib.Configuration.Application
         }
 
         /// <summary>
-        /// Создаёт запись listUUID для (SID, SN, тип). PKlistUUID, NumBlock и regWebUser выдаёт триггер БД.
+        /// Создаёт запись listUUID для пары SID, серийного номера и типа устройства.
+        /// UUID, номер блока, порт и аудит-поля формируются приложением, а не триггерами MySQL.
         /// </summary>
-        public async Task<ListUuidEntity> CreateListUuidAsync(string sid, string configType, string sn, CancellationToken ct = default)
+        public async Task<ListUuidEntity> CreateListUuidAsync(
+            string sid,
+            string configType,
+            string sn,
+            CancellationToken ct = default)
         {
             if(!SupportsListUuid)
                 throw new NotSupportedException("Создание UUID поддерживается только в MySQL.");
 
-            sid = sid?.Trim() ?? string.Empty;
-            sn = sn?.Trim() ?? string.Empty;
+            sid = sid?.Trim().ToUpperInvariant() ?? string.Empty;
+            sn = sn?.Trim().ToUpperInvariant() ?? string.Empty;
 
-            if(sid.Length == 0)
-                throw new ArgumentException("Не выбран SID.");
-            if(sn.Length == 0)
-                throw new ArgumentException("Не указан SN.");
-            if(sn.Length > 32)
-                throw new ArgumentException("SN не должен превышать 32 символа.");
+            if(sid.Length != 8 || !sid.All(Uri.IsHexDigit))
+                throw new ArgumentException("SID должен состоять из 8 шестнадцатеричных символов.", nameof(sid));
+
+            if(sn.Length == 0 || sn.Length > 32)
+                throw new ArgumentException("SN должен содержать от 1 до 32 символов.", nameof(sn));
 
             await using var db = CreateDbContext();
             await PrepareConnectionAsync(db, ct).ConfigureAwait(false);
-            await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
 
+            // GET_LOCK сериализует распределение NumBlock и port даже при нескольких
+            // одновременно работающих экземплярах ADL.Server.
+            await AcquireListUuidAllocationLockAsync(db, ct).ConfigureAwait(false);
             try
             {
-                int typeId = await TryResolveTypeDeviceIdAsync(db, configType, ct).ConfigureAwait(false)
-                    ?? throw new InvalidOperationException(
-                        $"Для типа '{configType}' нет соответствия в taypeDevices.");
+                await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+                try
+                {
+                    int typeId = await TryResolveTypeDeviceIdAsync(db, configType, ct).ConfigureAwait(false)
+                        ?? throw new InvalidOperationException(
+                            $"Для типа '{configType}' нет соответствия в taypeDevices.");
 
-                if(!await db.ListSids.AnyAsync(x => x.PkListSid == sid, ct).ConfigureAwait(false))
-                    throw new InvalidOperationException($"SID '{sid}' отсутствует в listSID.");
+                    if(!await db.ListSids.AnyAsync(x => x.PkListSid == sid, ct).ConfigureAwait(false))
+                        throw new InvalidOperationException($"SID '{sid}' отсутствует в listSID.");
 
-                if(await FindListUuidCoreAsync(db, sid, sn, typeId, ct).ConfigureAwait(false) != null)
-                    throw new InvalidOperationException(
-                        $"Запись с SN '{sn}' для этого SID и типа устройства уже существует.");
+                    if(await FindListUuidCoreAsync(db, sid, sn, typeId, ct).ConfigureAwait(false) != null)
+                        throw new InvalidOperationException(
+                            $"Запись с SN '{sn}' для этого SID и типа устройства уже существует.");
 
-                await db.Database.ExecuteSqlRawAsync(
-                    @"SET @BDConfigADLDCon_regWebUser =
-                        COALESCE(@BDConfigADLDCon_regWebUser, @app_user, USER());",
-                    ct).ConfigureAwait(false);
+                    string uuid = DeviceIdentityGenerator.GenerateUuid(sn, typeId);
 
-                await db.Database.ExecuteSqlInterpolatedAsync(
-                    $@"INSERT INTO `listUUID`
-                        (`SN`, `FKlistSID`, `FKtaypeDevices`, `idtxtDCon`)
-                       VALUES
-                        ({sn}, {sid}, {typeId}, {10000});",
-                    ct).ConfigureAwait(false);
+                    var uuidCollision = await db.ListUuids.AsNoTracking()
+                        .SingleOrDefaultAsync(x => x.PkListUuid == uuid, ct)
+                        .ConfigureAwait(false);
 
-                string key = await FindListUuidCoreAsync(db, sid, sn, typeId, ct).ConfigureAwait(false)
-                    ?? throw new InvalidOperationException(
-                        "Запись listUUID создана, но PKlistUUID не найден.");
+                    if(uuidCollision != null)
+                        throw new InvalidOperationException(
+                            $"UUID '{uuid}' уже зарегистрирован для другого SID или SN. " +
+                            "Проверьте справочник listUUID.");
 
-                await tx.CommitAsync(ct).ConfigureAwait(false);
+                    int nextBlock = await GetNextBlockAsync(db, sid, typeId, ct).ConfigureAwait(false);
+                    int nextPort = await GetNextDevicePortAsync(db, sn, ct).ConfigureAwait(false);
+                    DateTime now = DateTime.UtcNow;
 
-                return await db.ListUuids.AsNoTracking()
-                    .SingleAsync(x => x.PkListUuid == key, ct).ConfigureAwait(false);
+                    var entity = new ListUuidEntity
+                    {
+                        PkListUuid = uuid,
+                        Sn = sn,
+                        FkListSid = sid,
+                        FkTypeDevices = typeId,
+                        NumBlock = nextBlock,
+                        IdTxtDCon = 10000,
+                        Port = nextPort,
+                        RegWebUser = GetDatabaseAuditUser(),
+                        DateRec = now
+                    };
+
+                    db.ListUuids.Add(entity);
+                    await db.SaveChangesAsync(ct).ConfigureAwait(false);
+                    await tx.CommitAsync(ct).ConfigureAwait(false);
+
+                    return await db.ListUuids.AsNoTracking()
+                        .SingleAsync(x => x.PkListUuid == uuid, ct)
+                        .ConfigureAwait(false);
+                }
+                catch
+                {
+                    await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                    throw;
+                }
             }
-            catch
+            finally
             {
-                await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
-                throw;
+                await ReleaseListUuidAllocationLockAsync(db).ConfigureAwait(false);
             }
         }
 
@@ -421,9 +450,9 @@ namespace AdlpLib.Configuration.Application
         }
 
         /// <summary>
-        /// Добавляет в БД SID и/или UUID, считанные с устройства, если их там нет.
-        /// Ключи (PKlistSID, PKlistUUID) передаются явно. Если триггер БД подменяет ключ своим,
-        /// всё откатывается и выбрасывается InvalidOperationException.
+        /// Регистрирует SID и UUID, считанные с физического устройства.
+        /// Переданные устройством идентификаторы сохраняются без повторной генерации.
+        /// Номер блока, порт и аудит-поля рассчитываются приложением.
         /// </summary>
         /// <returns>(SID добавлен, UUID добавлен)</returns>
         public async Task<(bool SidCreated, bool UuidCreated)> RegisterDeviceIdentityAsync(
@@ -438,84 +467,122 @@ namespace AdlpLib.Configuration.Application
             if(!SupportsListUuid)
                 throw new NotSupportedException("Добавление SID и UUID поддерживается только в MySQL.");
 
-            sid = sid?.Trim() ?? string.Empty;
-            pkListUuid = string.IsNullOrWhiteSpace(pkListUuid) ? null : pkListUuid.Trim();
+            sid = sid?.Trim().ToUpperInvariant() ?? string.Empty;
+            pkListUuid = string.IsNullOrWhiteSpace(pkListUuid) ? null : pkListUuid.Trim().ToUpperInvariant();
             sidName = sidName?.Trim() ?? string.Empty;
-            sn = sn?.Trim() ?? string.Empty;
+            sn = sn?.Trim().ToUpperInvariant() ?? string.Empty;
             comment ??= string.Empty;
 
-            if(sid.Length != 8)
-                throw new ArgumentException($"SID должен состоять из 8 символов: '{sid}'.");
+            if(sid.Length != 8 || !sid.All(Uri.IsHexDigit))
+                throw new ArgumentException("SID должен состоять из 8 шестнадцатеричных символов.", nameof(sid));
+
             if(sidName.Length == 0 || sidName.Length > 64)
-                throw new ArgumentException("Название SID должно быть от 1 до 64 символов.");
+                throw new ArgumentException("Название SID должно быть от 1 до 64 символов.", nameof(sidName));
+
             if(comment.Length > 255)
-                comment = comment.Substring(0, 255);
-            if(pkListUuid != null && (sn.Length == 0 || sn.Length > 32))
-                throw new ArgumentException("SN должен быть от 1 до 32 символов.");
+                comment = comment[..255];
+
+            string? normalizedUuid = null;
+            if(pkListUuid != null)
+            {
+                if(!Guid.TryParse(pkListUuid, out Guid parsedUuid) || parsedUuid == Guid.Empty)
+                    throw new ArgumentException("UUID устройства имеет неверный формат.", nameof(pkListUuid));
+
+                normalizedUuid = parsedUuid.ToString("D").ToUpperInvariant();
+
+                if(sn.Length == 0 || sn.Length > 32)
+                    throw new ArgumentException("SN должен содержать от 1 до 32 символов.", nameof(sn));
+            }
 
             await using var db = CreateDbContext();
             await PrepareConnectionAsync(db, ct).ConfigureAwait(false);
-            await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
 
+            await AcquireListUuidAllocationLockAsync(db, ct).ConfigureAwait(false);
             try
             {
-                await db.Database.ExecuteSqlRawAsync(
-                    @"SET @BDConfigADLDCon_regWebUser =
-                        COALESCE(@BDConfigADLDCon_regWebUser, @app_user, USER());",
-                    ct).ConfigureAwait(false);
-
-                bool sidCreated = false;
-                if(!await db.ListSids.AnyAsync(x => x.PkListSid == sid, ct).ConfigureAwait(false))
+                await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+                try
                 {
-                    await db.Database.ExecuteSqlInterpolatedAsync(
-                        $@"INSERT INTO `listSID`
-                            (`PKlistSID`, `NameObjSID`, `idtxtDCon`, `comment`)
-                           VALUES
-                            ({sid}, {sidName}, {10000}, {comment});",
-                        ct).ConfigureAwait(false);
+                    DateTime now = DateTime.UtcNow;
+                    string auditUser = GetDatabaseAuditUser();
 
+                    bool sidCreated = false;
                     if(!await db.ListSids.AnyAsync(x => x.PkListSid == sid, ct).ConfigureAwait(false))
-                        throw new InvalidOperationException(
-                            $"БД присвоила SID самостоятельно, а не '{sid}'. " +
-                            "Добавить SID с устройства как есть не удалось, изменения отменены.");
+                    {
+                        db.ListSids.Add(new ListSidEntity
+                        {
+                            PkListSid = sid,
+                            NameObjSid = sidName,
+                            IdTxtDCon = 10000,
+                            Comment = comment,
+                            RegWebUser = auditUser,
+                            DateRec = now
+                        });
 
-                    sidCreated = true;
+                        sidCreated = true;
+                    }
+
+                    bool uuidCreated = false;
+                    if(normalizedUuid != null)
+                    {
+                        int typeId = await TryResolveTypeDeviceIdAsync(db, configType, ct).ConfigureAwait(false)
+                            ?? throw new InvalidOperationException(
+                                $"Для типа '{configType}' нет соответствия в taypeDevices.");
+
+                        var existingUuid = await db.ListUuids.AsNoTracking()
+                            .SingleOrDefaultAsync(x => x.PkListUuid == normalizedUuid, ct)
+                            .ConfigureAwait(false);
+
+                        if(existingUuid != null)
+                        {
+                            bool sameIdentity =
+                                string.Equals(existingUuid.FkListSid.Trim(), sid, StringComparison.OrdinalIgnoreCase) &&
+                                existingUuid.FkTypeDevices == typeId &&
+                                string.Equals(existingUuid.Sn?.Trim(), sn, StringComparison.OrdinalIgnoreCase);
+
+                            if(!sameIdentity)
+                                throw new InvalidOperationException(
+                                    $"UUID '{normalizedUuid}' уже зарегистрирован с другими SID, SN или типом устройства.");
+                        }
+                        else
+                        {
+                            if(await FindListUuidCoreAsync(db, sid, sn, typeId, ct).ConfigureAwait(false) != null)
+                                throw new InvalidOperationException(
+                                    $"Для SID {sid} и этого типа уже есть запись с SN '{sn}' и другим UUID.");
+
+                            int nextBlock = await GetNextBlockAsync(db, sid, typeId, ct).ConfigureAwait(false);
+                            int nextPort = await GetNextDevicePortAsync(db, sn, ct).ConfigureAwait(false);
+
+                            db.ListUuids.Add(new ListUuidEntity
+                            {
+                                PkListUuid = normalizedUuid,
+                                Sn = sn,
+                                FkListSid = sid,
+                                FkTypeDevices = typeId,
+                                NumBlock = nextBlock,
+                                IdTxtDCon = 10000,
+                                Port = nextPort,
+                                RegWebUser = auditUser,
+                                DateRec = now
+                            });
+
+                            uuidCreated = true;
+                        }
+                    }
+
+                    await db.SaveChangesAsync(ct).ConfigureAwait(false);
+                    await tx.CommitAsync(ct).ConfigureAwait(false);
+                    return (sidCreated, uuidCreated);
                 }
-
-                bool uuidCreated = false;
-                if(pkListUuid != null &&
-                   !await db.ListUuids.AnyAsync(x => x.PkListUuid == pkListUuid, ct).ConfigureAwait(false))
+                catch
                 {
-                    int typeId = await TryResolveTypeDeviceIdAsync(db, configType, ct).ConfigureAwait(false)
-                        ?? throw new InvalidOperationException(
-                            $"Для типа '{configType}' нет соответствия в taypeDevices.");
-
-                    if(await FindListUuidCoreAsync(db, sid, sn, typeId, ct).ConfigureAwait(false) != null)
-                        throw new InvalidOperationException(
-                            $"Для SID {sid} и этого типа уже есть запись с SN '{sn}' и другим UUID.");
-
-                    await db.Database.ExecuteSqlInterpolatedAsync(
-                        $@"INSERT INTO `listUUID`
-                            (`PKlistUUID`, `SN`, `FKlistSID`, `FKtaypeDevices`, `idtxtDCon`)
-                           VALUES
-                            ({pkListUuid}, {sn}, {sid}, {typeId}, {10000});",
-                        ct).ConfigureAwait(false);
-
-                    if(!await db.ListUuids.AnyAsync(x => x.PkListUuid == pkListUuid, ct).ConfigureAwait(false))
-                        throw new InvalidOperationException(
-                            $"БД присвоила UUID самостоятельно, а не '{pkListUuid}'. " +
-                            "Добавить UUID с устройства как есть не удалось, изменения отменены.");
-
-                    uuidCreated = true;
+                    await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                    throw;
                 }
-
-                await tx.CommitAsync(ct).ConfigureAwait(false);
-                return (sidCreated, uuidCreated);
             }
-            catch
+            finally
             {
-                await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
-                throw;
+                await ReleaseListUuidAllocationLockAsync(db).ConfigureAwait(false);
             }
         }
 
@@ -574,6 +641,108 @@ namespace AdlpLib.Configuration.Application
             return keys.Count == 1
                 ? keys[0].ToString().ToUpperInvariant()
                 : null;
+        }
+
+        /// <summary>
+        /// Блокирует создание записей listUUID на уровне MySQL-сессии.
+        /// Глобальная блокировка нужна для атомарного распределения номера блока и порта.
+        /// </summary>
+        private const string ListUuidAllocationLockName = "ADL_LISTUUID_ALLOCATION_V1";
+
+        private const int FirstDevicePort = 20000;
+
+        // The old SQL function is unavailable. 20000 and descending allocation
+        // are confirmed by the old trigger comment; 1024 is the new implementation's
+        // non-privileged lower bound.
+        private const int MinimumDevicePort = 1024;
+
+        private static async Task AcquireListUuidAllocationLockAsync(
+            AdlpDbContext db,
+            CancellationToken ct)
+        {
+            await using var command = db.Database.GetDbConnection().CreateCommand();
+            command.CommandText = "SELECT GET_LOCK(@lockName, 30);";
+
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = "@lockName";
+            parameter.Value = ListUuidAllocationLockName;
+            command.Parameters.Add(parameter);
+
+            object? result = await command.ExecuteScalarAsync(ct).ConfigureAwait(false);
+            if(result == null || result == DBNull.Value || Convert.ToInt32(result) != 1)
+                throw new TimeoutException(
+                    "Не удалось получить блокировку распределения идентификаторов listUUID за 30 секунд.");
+        }
+
+        /// <summary>Освобождает глобальную блокировку распределения listUUID.</summary>
+        private static async Task ReleaseListUuidAllocationLockAsync(AdlpDbContext db)
+        {
+            try
+            {
+                await using var command = db.Database.GetDbConnection().CreateCommand();
+                command.CommandText = "SELECT RELEASE_LOCK(@lockName);";
+
+                var parameter = command.CreateParameter();
+                parameter.ParameterName = "@lockName";
+                parameter.Value = ListUuidAllocationLockName;
+                command.Parameters.Add(parameter);
+
+                await command.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+            catch
+            {
+                // При закрытии соединения MySQL автоматически освобождает принадлежащую ему блокировку.
+            }
+        }
+
+        /// <summary>Возвращает следующий номер блока для SID и типа устройства.</summary>
+        private static async Task<int> GetNextBlockAsync(
+            AdlpDbContext db,
+            string sid,
+            int typeId,
+            CancellationToken ct)
+        {
+            int? maxBlock = await db.ListUuids.AsNoTracking()
+                .Where(x => x.FkListSid == sid && x.FkTypeDevices == typeId)
+                .MaxAsync(x => (int?)x.NumBlock, ct)
+                .ConfigureAwait(false);
+
+            return (maxBlock ?? 0) + 1;
+        }
+
+        /// <summary>
+        /// Выбирает первый свободный порт для SN: начинает с 20000 и движется вниз.
+        /// Нижняя граница 1024 — правило новой реализации, а не восстановленная часть
+        /// недоступной старой SQL-функции. Освободившиеся порты используются повторно.
+        /// </summary>
+        private static async Task<int> GetNextDevicePortAsync(
+            AdlpDbContext db,
+            string sn,
+            CancellationToken ct)
+        {
+            var usedPorts = await db.ListUuids.AsNoTracking()
+                .Where(x => x.Sn == sn && x.Port.HasValue)
+                .Select(x => x.Port.Value)
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+
+            var used = usedPorts.ToHashSet();
+
+            for(int port = FirstDevicePort; port >= MinimumDevicePort; port--)
+            {
+                if(!used.Contains(port))
+                    return port;
+            }
+
+            throw new InvalidOperationException(
+                $"Для физического устройства SN '{sn}' закончились свободные порты в диапазоне {MinimumDevicePort}–{FirstDevicePort}.");
+        }
+
+        /// <summary>Имя ОС-пользователя, используемое в аудит-полях старой схемы ADL.</summary>
+        private static string GetDatabaseAuditUser()
+        {
+            string userName = Environment.UserName.Trim();
+            return userName.Length <= 50 ? userName : userName[..50];
         }
 
         /// <summary>
@@ -1059,83 +1228,65 @@ namespace AdlpLib.Configuration.Application
             return dto;
         }
 
-        public async Task<ListSidEntity> CreateListSidAsync(string nameObjSid, string comment, CancellationToken ct = default)
+        /// <summary>
+        /// Создаёт SID в формате старого триггера MySQL:
+        /// шесть случайных HEX-символов и два контрольных символа MD5.
+        /// </summary>
+        public async Task<ListSidEntity> CreateListSidAsync(
+            string nameObjSid,
+            string comment,
+            CancellationToken ct = default)
         {
             if(_dbType != DatabaseType.MySQL)
-                throw new NotSupportedException(
-                    "Создание SID поддерживается только в MySQL.");
+                throw new NotSupportedException("Создание SID поддерживается только в MySQL.");
 
-            if(string.IsNullOrWhiteSpace(nameObjSid))
-                throw new ArgumentException("Укажите название SID.");
-
-            if(nameObjSid.Trim().Length > 64)
-                throw new ArgumentException(
-                    "Название не должно превышать 64 символа.");
+            nameObjSid = nameObjSid?.Trim() ?? string.Empty;
+            if(nameObjSid.Length == 0 || nameObjSid.Length > 64)
+                throw new ArgumentException("Название SID должно содержать от 1 до 64 символов.", nameof(nameObjSid));
 
             comment ??= string.Empty;
-
             if(comment.Length > 255)
-                throw new ArgumentException(
-                    "Комментарий не должен превышать 255 символов.");
-
-            string temporaryComment =
-                $"__ADL_CREATE_{Guid.NewGuid():N}";
+                throw new ArgumentException("Комментарий не должен превышать 255 символов.", nameof(comment));
 
             await using var db = CreateDbContext();
+            await PrepareConnectionAsync(db, ct).ConfigureAwait(false);
 
-            await PrepareConnectionAsync(db, ct);
-
-            await using var tx =
-                await db.Database.BeginTransactionAsync(ct);
-
-            try
+            // 24 случайных бита делают коллизии крайне маловероятными.
+            // Проверка перед INSERT позволяет выдать понятную ошибку вместо повторного ключа.
+            string generatedKey = string.Empty;
+            for(int attempt = 0; attempt < 10; attempt++)
             {
-                await db.Database.ExecuteSqlRawAsync(
-                    @"SET @BDConfigADLDCon_regWebUser =
-                COALESCE(
-                    @BDConfigADLDCon_regWebUser,
-                    @app_user,
-                    USER()
-                );",
-                    ct);
+                string candidate = DeviceIdentityGenerator.GenerateSid();
+                bool exists = await db.ListSids.AsNoTracking()
+                    .AnyAsync(x => x.PkListSid == candidate, ct)
+                    .ConfigureAwait(false);
 
-                await db.Database.ExecuteSqlInterpolatedAsync(
-                    $@"INSERT INTO `listSID`
-                (`NameObjSID`, `idtxtDCon`, `comment`)
-              VALUES (
-                {nameObjSid.Trim()},
-                {10000},
-                {temporaryComment}
-              );",
-                    ct);
-
-                string generatedKey = await db.Database
-                    .SqlQueryRaw<string>(
-                        @"SELECT `PKlistSID` AS `Value`
-                  FROM `listSID`
-                  WHERE `comment` = {0}",
-                        temporaryComment)
-                    .SingleAsync(ct);
-
-                await db.Database.ExecuteSqlInterpolatedAsync(
-                    $@"UPDATE `listSID`
-               SET `comment` = {comment}
-               WHERE `PKlistSID` = {generatedKey};",
-                    ct);
-
-                await tx.CommitAsync(ct);
-
-                return await db.ListSids
-                    .AsNoTracking()
-                    .SingleAsync(
-                        x => x.PkListSid == generatedKey,
-                        ct);
+                if(!exists)
+                {
+                    generatedKey = candidate;
+                    break;
+                }
             }
-            catch
+
+            if(generatedKey.Length == 0)
+                throw new InvalidOperationException("Не удалось сгенерировать уникальный SID после 10 попыток.");
+
+            var entity = new ListSidEntity
             {
-                await tx.RollbackAsync(CancellationToken.None);
-                throw;
-            }
+                PkListSid = generatedKey,
+                NameObjSid = nameObjSid,
+                IdTxtDCon = 10000,
+                Comment = comment,
+                RegWebUser = GetDatabaseAuditUser(),
+                DateRec = DateTime.UtcNow
+            };
+
+            db.ListSids.Add(entity);
+            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+
+            return await db.ListSids.AsNoTracking()
+                .SingleAsync(x => x.PkListSid == generatedKey, ct)
+                .ConfigureAwait(false);
         }
 
         public async Task<List<ListSidEntity>> GetListSidsAsync(CancellationToken ct = default)

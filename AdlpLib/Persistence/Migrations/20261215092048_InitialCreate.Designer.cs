@@ -411,12 +411,13 @@ namespace AdlpLib.Persistence.Migrations
                         .HasColumnName("comment");
 
                     b.Property<DateTime?>("DateRec")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetime")
                         .HasColumnName("DateRec");
 
                     b.Property<DateTime>("DateRecOn")
                         .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("timestamp")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP")
                         .HasColumnName("DateRecOn");
 
                     MySqlPropertyBuilderExtensions.UseMySqlComputedColumn(b.Property<DateTime>("DateRecOn"));
@@ -426,7 +427,6 @@ namespace AdlpLib.Persistence.Migrations
                         .HasColumnName("idtxtDCon");
 
                     b.Property<string>("NameObjSid")
-                        .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("varchar(64)")
                         .HasColumnName("NameObjSID");
@@ -463,12 +463,13 @@ namespace AdlpLib.Persistence.Migrations
                         .HasColumnName("comment");
 
                     b.Property<DateTime?>("DateRec")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetime")
                         .HasColumnName("DateRec");
 
                     b.Property<DateTime>("DateRecOn")
                         .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("timestamp")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP")
                         .HasColumnName("DateRecOn");
 
                     MySqlPropertyBuilderExtensions.UseMySqlComputedColumn(b.Property<DateTime>("DateRecOn"));
@@ -520,6 +521,14 @@ namespace AdlpLib.Persistence.Migrations
                         .HasColumnName("SN");
 
                     b.HasKey("PkListUuid");
+
+                    b.HasIndex("FkListSid", "FkTypeDevices", "NumBlock")
+                        .IsUnique()
+                        .HasDatabaseName("UK_listUUID");
+
+                    b.HasIndex("Sn", "Port")
+                        .IsUnique()
+                        .HasDatabaseName("UX_listUUID_SN_Port");
 
                     b.ToTable("listUUID", (string)null);
                 });
@@ -756,15 +765,13 @@ namespace AdlpLib.Persistence.Migrations
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime?>("DateRec")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetime")
                         .HasColumnName("DateRec");
-
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<DateTime?>("DateRec"));
 
                     b.Property<DateTime>("DateRecOn")
                         .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("timestamp")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP")
                         .HasColumnName("DateRecOn");
 
                     MySqlPropertyBuilderExtensions.UseMySqlComputedColumn(b.Property<DateTime>("DateRecOn"));
@@ -1088,12 +1095,13 @@ namespace AdlpLib.Persistence.Migrations
                         .HasColumnName("Brend");
 
                     b.Property<DateTime?>("DateRec")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetime")
                         .HasColumnName("DateRec");
 
                     b.Property<DateTime>("DateRecOn")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("timestamp")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP")
                         .HasColumnName("DateRecOn");
 
                     MySqlPropertyBuilderExtensions.UseMySqlComputedColumn(b.Property<DateTime>("DateRecOn"));

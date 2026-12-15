@@ -1,7 +1,6 @@
+using AdlpLib.Configuration.Application;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace ADL.Server.Components.Dialogs.Identity;
@@ -51,15 +50,13 @@ public partial class IdentityRegistrationDialog
         _uuid = (Uuid ?? string.Empty).Trim().ToUpperInvariant();
     }
 
-    /// <summary>Генерирует 8-значный SID по алгоритму WinForms: 1 байт MD5 + 3 случайных байта.</summary>
+    /// <summary>Генерирует SID в формате триггера listSID: 3 случайных байта и 1 байт MD5.</summary>
     private void GenerateSid()
     {
         if (!CanCreateSid || SidInDb)
             return;
 
-        string randomSid = Convert.ToHexString(RandomNumberGenerator.GetBytes(3));
-        string md5Sid = Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(randomSid)))[..2];
-        _sid = md5Sid + randomSid;
+        _sid = DeviceIdentityGenerator.GenerateSid();
         _sidName = $"SID {_sid}";
         _error = null;
     }
@@ -76,15 +73,7 @@ public partial class IdentityRegistrationDialog
             return;
         }
 
-        string source = $"{_sn.Trim().ToUpperInvariant()}|{DeviceTypeId}";
-        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(source));
-        byte[] uuidBytes = hash[..16];
-
-        // Тот же вариант UUID версии 8, что используется в fDeviceIdentityDialog.
-        uuidBytes[7] = (byte)((uuidBytes[7] & 0x0F) | 0x80);
-        uuidBytes[8] = (byte)((uuidBytes[8] & 0x3F) | 0x80);
-
-        _uuid = new Guid(uuidBytes).ToString("D").ToUpperInvariant();
+        _uuid = DeviceIdentityGenerator.GenerateUuid(_sn, DeviceTypeId);
         _error = null;
     }
 
