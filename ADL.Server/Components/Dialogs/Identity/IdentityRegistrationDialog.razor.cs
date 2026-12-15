@@ -1,7 +1,6 @@
+using AdlpLib.Configuration.Application;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace ADL.Server.Components.Dialogs.Identity;
@@ -57,9 +56,7 @@ public partial class IdentityRegistrationDialog
         if (!CanCreateSid || SidInDb)
             return;
 
-        string randomSid = Convert.ToHexString(RandomNumberGenerator.GetBytes(3));
-        string md5Sid = Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(randomSid)))[..2];
-        _sid = md5Sid + randomSid;
+        _sid = DeviceIdentityGenerator.GenerateSid();
         _sidName = $"SID {_sid}";
         _error = null;
     }
@@ -76,15 +73,10 @@ public partial class IdentityRegistrationDialog
             return;
         }
 
-        string source = $"{_sn.Trim().ToUpperInvariant()}|{DeviceTypeId}";
-        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(source));
-        byte[] uuidBytes = hash[..16];
+        _uuid = DeviceIdentityGenerator.GenerateUuid(_sn, DeviceTypeId); 
+        _error = null;
+    }
 
-        // Тот же вариант UUID версии 8, что используется в fDeviceIdentityDialog.
-        uuidBytes[7] = (byte)((uuidBytes[7] & 0x0F) | 0x80);
-        uuidBytes[8] = (byte)((uuidBytes[8] & 0x3F) | 0x80);
-
-        _uuid = new Guid(uuidBytes).ToString("D").ToUpperInvariant();
         _error = null;
     }
 
