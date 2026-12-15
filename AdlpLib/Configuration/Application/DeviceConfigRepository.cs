@@ -391,7 +391,7 @@ namespace AdlpLib.Configuration.Application
 
                     int nextBlock = await GetNextBlockAsync(db, sid, typeId, ct).ConfigureAwait(false);
                     int nextPort = await GetNextDevicePortAsync(db, sn, ct).ConfigureAwait(false);
-                    DateTime now = DateTime.Now;
+                    DateTime now = DateTime.UtcNow;
 
                     var entity = new ListUuidEntity
                     {
@@ -503,7 +503,7 @@ namespace AdlpLib.Configuration.Application
                 await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
                 try
                 {
-                    DateTime now = DateTime.Now;
+                    DateTime now = DateTime.UtcNow;
                     string auditUser = GetDatabaseAuditUser();
 
                     bool sidCreated = false;
@@ -714,7 +714,7 @@ namespace AdlpLib.Configuration.Application
         {
             var usedPorts = await db.ListUuids.AsNoTracking()
                 .Where(x => x.Sn == sn && x.Port.HasValue)
-                .Select(x => x.Port!.Value)
+                .Select(x => x.Port.Value)
                 .ToListAsync(ct)
                 .ConfigureAwait(false);
 
@@ -1270,7 +1270,7 @@ namespace AdlpLib.Configuration.Application
                 IdTxtDCon = 10000,
                 Comment = comment,
                 RegWebUser = GetDatabaseAuditUser(),
-                DateRec = DateTime.Now
+                DateRec = DateTime.UtcNow
             };
 
             db.ListSids.Add(entity);
