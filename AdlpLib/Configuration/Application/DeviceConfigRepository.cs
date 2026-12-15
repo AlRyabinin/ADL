@@ -2060,7 +2060,11 @@ namespace AdlpLib.Configuration.Application
             await using var db = CreateDbContext();
 
             sb.AppendLine($"Provider: {db.Database.ProviderName}");
-            sb.AppendLine($"Migration assembly: {typeof(AdlpDbContext).Assembly.Location}");
+
+            var migrationAssembly = typeof(AdlpDbContext).Assembly;
+
+            sb.AppendLine($"Migration assembly: {migrationAssembly.GetName().Name}");
+            sb.AppendLine($"Application directory: {AppContext.BaseDirectory}");
 
             try
             {

@@ -19,6 +19,7 @@ namespace AdlpdsConfig.Controls.Devices.NetGate
         private readonly DeviceConfigRepository _repository;
 
         /// <summary>Редактируемое устройство.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public NetGateConfigDto CurrentDevice { get; set; }
 
         private BindingList<NetGateConveyorCfg> _conveyors = new();

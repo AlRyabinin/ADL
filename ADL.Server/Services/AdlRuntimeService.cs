@@ -721,8 +721,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
             }
 
             return (true, null);
-
-            return (true, null);
         }
         catch(Exception ex)
         {

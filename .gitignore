@@ -361,3 +361,20 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# ADL temporary build files
+.build-temp/
+
+# Ubuntu installation image
+/LinuxServer/Media/*.iso
+
+# ADL Linux temporary builds and generated packages
+.build-temp/
+/release/
+/LinuxServer/Media/*.iso
+
+# Local database credentials (never commit passwords)
+**/database-settings.json
+
+# Backups of pre-baseline EF Core migrations
+/.migration-archive/

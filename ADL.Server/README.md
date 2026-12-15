@@ -4,8 +4,8 @@
 
 ## Требования
 
-- .NET 8 SDK или Runtime (в зависимости от способа запуска)
-- Windows x64 или Linux x64/ARM64
+- .NET 10 SDK или Runtime (в зависимости от способа запуска)
+- Windows x64 или Linux x64 (первая Linux-публикация)
 - Сетевой доступ сервера к устройствам ADL
 
 ## Запуск из исходников
@@ -31,32 +31,67 @@ Self-contained для Windows x64:
 dotnet publish ADL.Server.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish/win-x64
 ```
 
-Self-contained для Linux x64:
+Self-contained для Linux x64 с подготовкой комплекта, включая systemd и установочный скрипт:
 
 ```bash
-dotnet publish ADL.Server.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -o publish/linux-x64
+./publish-linux.sh
 ```
 
-Self-contained для Linux ARM64:
+На Windows можно выполнить `publish-linux.ps1` из PowerShell. Для установки сформированного пакета на Ubuntu используется `Setup/install-adl-server.sh`.
+
+Для ручной публикации:
 
 ```bash
-dotnet publish ADL.Server.csproj -c Release -r linux-arm64 --self-contained true -p:PublishSingleFile=true -o publish/linux-arm64
+dotnet publish ADL.Server.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/linux-x64
 ```
+
+## Платформа и СУБД
+
+Для нового Linux-сервера целевая конфигурация — Ubuntu Desktop 26.04 LTS x86_64, .NET 10 LTS и MySQL Community Server 8.4 LTS. MySQL устанавливается отдельно от ADL Server и слушает только `127.0.0.1:3306`.
+
+Для EF Core 10 используется `Microting.EntityFrameworkCore.MySql`. WinForms-приложения остаются Windows-only и не входят в Linux-публикацию.
+
+## Постоянные данные
+
+Файлы, которые должны сохраняться при обновлении приложения, хранятся отдельно от каталога публикации:
+
+- Windows: `%ProgramData%\ADL` (обычно `C:\ProgramData\ADL`).
+- Linux: `/var/lib/adl`.
+- Для разработки: `ADL.Server/data`.
+
+Структура каталога данных:
+
+```text
+ADL/
+├── Configuration/       # database-settings.json
+├── Database/            # adl.db при использовании SQLite
+├── Network/             # networksettings.json
+├── Logs/
+└── Backups/
+```
+
+Корневой каталог можно переопределить переменной окружения `ADL_DATA_PATH`. Например, на Windows:
+
+```powershell
+$env:ADL_DATA_PATH = 'D:\ADL-Data'
+```
+
+При первом запуске существующие `database-settings.json`, `data/networksettings.json` и непустая `data/adl.db` копируются из старой структуры в новый каталог данных, если целевые файлы ещё не существуют. Исходные файлы не удаляются.
 
 ## Конфигурация
 
-Параметры находятся в `appsettings.json`. Их также можно переопределять переменными окружения ASP.NET Core, например:
+Параметры веб-сервера находятся в `appsettings.json`. Их можно переопределять переменными окружения ASP.NET Core, например:
 
 ```bash
 ASPNETCORE_URLS=http://0.0.0.0:5080
 AdlNetwork__Ip=0.0.0.0
 AdlNetwork__Block=1
 AdlNetwork__Enabled=true
-Database__Provider=SQLite
 ```
 
-Для MySQL задайте `Database__Provider=MySQL` и `ConnectionStrings__Adl`.
-SQLite по умолчанию хранится в каталоге `data/adl.db`.
+Настройки базы данных находятся вне каталога публикации в `Configuration/database-settings.json`. Для первоначальной настройки скопируйте опубликованный `database-settings.example.json` в каталог данных как `Configuration/database-settings.json`, затем задайте параметры MySQL и замените `CHANGE_ME` на пароль отдельного пользователя БД. В шаблоне включено применение EF Core migrations при запуске. Не храните заполненный `database-settings.json` в публикуемом комплекте или системе контроля версий.
+
+SQLite по умолчанию хранится в `Database/adl.db` внутри корневого каталога постоянных данных. Относительные пути в настройках БД также отсчитываются от этого каталога.
 
 ## Сетевые требования
 

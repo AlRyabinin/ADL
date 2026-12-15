@@ -1,31 +1,18 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
 
-	<PropertyGroup>
-		<TargetFramework>net8.0</TargetFramework>
-	</PropertyGroup>
-
-	<ItemGroup>
-		<Folder Include="Core\Extensions\" />
-	</ItemGroup>
-
-	<ItemGroup>
-  <PackageReference Include="Microsoft.Data.Sqlite"
-                    Version="8.0.32" />
-
-  <PackageReference Include="MySql.Data"
-                    Version="26.7.0" />
-
-  <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite"
-                    Version="8.0.32" />
-
-  <PackageReference Include="Microsoft.EntityFrameworkCore.Design"
-                    Version="8.0.32">
-    <PrivateAssets>all</PrivateAssets>
-    <IncludeAssets>compile; runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-  </PackageReference>
-
-  <PackageReference Include="Pomelo.EntityFrameworkCore.MySql"
-                    Version="8.0.3" />
-</ItemGroup>
-
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <PackageReference Include="MySql.Data" Version="26.7.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>compile; runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microting.EntityFrameworkCore.MySql" Version="10.0.14" />
+  </ItemGroup>
 </Project>

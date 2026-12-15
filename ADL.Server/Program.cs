@@ -2,20 +2,57 @@
 using ADL.Server.Authorization;
 using ADL.Server.Components;
 using ADL.Server.Endpoints;
+using ADL.Server.Infrastructure;
 using ADL.Server.Services;
 using AdlpLib.Configuration.Application;
 using AdlpLib.Persistence;
 using AdlpLib.Persistence.Entities;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microting.EntityFrameworkCore.MySql.Infrastructure;
 using MudBlazor.Services;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Text;
+
+if(DeviceConsoleViewer.TryRun(args))
+    return;
 
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
-var builder = WebApplication.CreateBuilder(args);
+var executableDirectory = AppContext.BaseDirectory;
+
+var publishedServerDirectory = Path.Combine(
+    executableDirectory,
+    "Projects",
+    "ADL.Server");
+
+var contentRoot = Directory.Exists(publishedServerDirectory)
+    ? publishedServerDirectory
+    : Directory.GetCurrentDirectory();
+
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = contentRoot,
+    WebRootPath = "wwwroot"
+});
+
+var dataPaths = AdlDataPaths.Create(
+    builder.Environment.ContentRootPath,
+    builder.Environment.EnvironmentName);
+
+builder.Services.AddSingleton(dataPaths);
+
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+if(builder.Environment.IsDevelopment())
+    builder.Logging.AddDebug();
 
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddMudServices();
@@ -26,13 +63,23 @@ builder.Services.AddSignalR(options =>
     options.KeepAliveInterval = TimeSpan.FromSeconds(15);
 });
 
-builder.Configuration.AddJsonFile("database-settings.json", optional: true, reloadOnChange: false);
-
-var dbProvider = builder.Configuration["Database:Provider"] ?? "SQLite";
-var connectionString = builder.Configuration.GetConnectionString("Adl");
-if (string.Equals(dbProvider, "MySQL", StringComparison.OrdinalIgnoreCase))
+if(!File.Exists(dataPaths.DatabaseSettingsFilePath))
 {
-    if (string.IsNullOrWhiteSpace(connectionString))
+    throw new FileNotFoundException(
+        $"Не найден файл настроек БД. Создайте его на основе database-settings.example.json: {dataPaths.DatabaseSettingsFilePath}",
+        dataPaths.DatabaseSettingsFilePath);
+}
+
+builder.Configuration.AddJsonFile(
+    dataPaths.DatabaseSettingsFilePath,
+    optional: false,
+    reloadOnChange: false);
+
+var dbProvider = builder.Configuration["Database:Provider"] ?? "MySQL";
+var connectionString = builder.Configuration.GetConnectionString("Adl");
+if(string.Equals(dbProvider, "MySQL", StringComparison.OrdinalIgnoreCase))
+{
+    if(string.IsNullOrWhiteSpace(connectionString))
         throw new InvalidOperationException("ConnectionStrings:Adl is required when Database:Provider=MySQL.");
     builder.Services.AddDbContextFactory<AdlpDbContext>(options =>
     {
@@ -41,15 +88,26 @@ if (string.Equals(dbProvider, "MySQL", StringComparison.OrdinalIgnoreCase))
             GuidFormat = MySqlConnector.MySqlGuidFormat.None
         };
         options.UseMySql(csb.ConnectionString,
-            new MySqlServerVersion(new Version(8, 0, 36)),
+            new MySqlServerVersion(new Version(8, 4, 0)),
             mysql => mysql.MigrationsAssembly(typeof(AdlpDbContext).Assembly.FullName));
     });
 }
 else
 {
-    var dataDirectory = Path.Combine(builder.Environment.ContentRootPath, "data");
-    Directory.CreateDirectory(dataDirectory);
-    connectionString ??= $"Data Source={Path.Combine(dataDirectory, "adl.db")};Foreign Keys=True";
+    var sqliteConnection = string.IsNullOrWhiteSpace(connectionString)
+        ? new SqliteConnectionStringBuilder
+        {
+            DataSource = dataPaths.SqliteDatabaseFilePath,
+            ForeignKeys = true
+        }
+        : new SqliteConnectionStringBuilder(connectionString);
+
+    if(!string.Equals(sqliteConnection.DataSource, ":memory:", StringComparison.OrdinalIgnoreCase))
+        sqliteConnection.DataSource = dataPaths.ResolvePath(sqliteConnection.DataSource);
+
+    sqliteConnection.ForeignKeys = true;
+    connectionString = sqliteConnection.ConnectionString;
+
     builder.Services.AddDbContextFactory<AdlpDbContext>(options =>
         options.UseSqlite(connectionString,
             sqlite => sqlite.MigrationsAssembly(typeof(AdlpDbContext).Assembly.FullName)));
@@ -81,7 +139,10 @@ builder.Services.AddSingleton<AdlRuntimeService>();
 
 builder.Services.AddHostedService(provider => provider.GetRequiredService<AdlRuntimeService>());
 
-builder.Services.AddHostedService<ConsoleCommandService>();
+builder.Services.AddSingleton<ConsoleCommandService>();
+
+builder.Services.AddHostedService(provider =>
+    provider.GetRequiredService<ConsoleCommandService>());
 
 builder.Services
     .AddAuthentication(
@@ -126,7 +187,43 @@ builder.Services.AddAntiforgery();
 
 var app = builder.Build();
 
-if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
+var consoleService = app.Services
+    .GetRequiredService<ConsoleCommandService>();
+
+app.Lifetime.ApplicationStarted.Register(() =>
+{
+    var addresses = app.Services
+        .GetRequiredService<IServer>()
+        .Features
+        .Get<IServerAddressesFeature>()?
+        .Addresses;
+
+    var serverAddresses = (addresses ?? Array.Empty<string>())
+        .Select(address =>
+        {
+            var uri = new Uri(address);
+
+            if(uri.Host == "0.0.0.0" ||
+                uri.Host == "[::]" ||
+                uri.Host == "::")
+            {
+                return NetworkInterface.GetAllNetworkInterfaces()
+                    .Where(n => n.OperationalStatus == OperationalStatus.Up)
+                    .Where(n => n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+                    .SelectMany(n => n.GetIPProperties().UnicastAddresses)
+                    .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork)
+                    .Select(a => a.Address.ToString());
+            }
+
+            return new[] { address };
+        })
+        .SelectMany(x => x)
+        .Distinct()
+        .ToArray();
+
+    consoleService.ServerAddresses = serverAddresses;
+});
+if(app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
 {
     await using var scope = app.Services.CreateAsyncScope();
     var dbFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<AdlpDbContext>>();
@@ -134,26 +231,24 @@ if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
     await AdlpDatabaseInitializer.ApplyPendingMigrationsAsync(db);
 }
 
-if (!app.Environment.IsDevelopment())
+if(!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+if(app.Configuration.GetValue<bool>("HttpsRedirection:Enabled"))
+    app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
 
-// HTTP-обработчики входа и выхода.
 app.MapAuthenticationEndpoints();
 
-// Blazor.
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
-// API.
 app.MapGet(
     "/health",
     () => Results.Ok(new { status = "ok", service = "ADL.Server" }));

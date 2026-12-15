@@ -1,4 +1,5 @@
-﻿using ADL.Server.Authorization;
+using Microsoft.Extensions.Configuration;
+using ADL.Server.Authorization;
 using Microsoft.Data.Sqlite;
 using MudBlazor;
 using MySqlConnector;
@@ -16,7 +17,7 @@ namespace ADL.Server.Components.Pages
         private string _user = "";
         private string _password = "";
 
-        private string _sqlitePath = "data/adl.db";
+        private string _sqlitePath = "";
 
         private bool _showPassword;
         private bool _testing;
@@ -47,6 +48,7 @@ namespace ADL.Server.Components.Pages
             else
             {
                 var connectionString = Configuration.GetConnectionString("Adl");
+                _sqlitePath = DataPaths.SqliteDatabaseFilePath;
 
                 if(!string.IsNullOrWhiteSpace(connectionString))
                 {
@@ -128,7 +130,8 @@ namespace ADL.Server.Components.Pages
                 {
                     Database = new
                     {
-                        Provider = _provider
+                        Provider = _provider,
+                        ApplyMigrationsOnStartup = Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup")
                     },
                     ConnectionStrings = new
                     {
@@ -136,15 +139,15 @@ namespace ADL.Server.Components.Pages
                     }
                 };
 
-                var path = Path.Combine(
-                    Environment.ContentRootPath,
-                    "database-settings.json");
+                var path = DataPaths.DatabaseSettingsFilePath;
 
                 var json = JsonSerializer.Serialize(
                     settings,
                     new JsonSerializerOptions { WriteIndented = true });
 
-                await File.WriteAllTextAsync(path, json);
+                var temporaryPath = path + ".tmp";
+                await File.WriteAllTextAsync(temporaryPath, json);
+                File.Move(temporaryPath, path, overwrite: true);
 
                 _message = "Настройки сохранены. Перезапустите ADL Server.";
                 _messageSeverity = Severity.Success;
@@ -178,7 +181,7 @@ namespace ADL.Server.Components.Pages
             var path = _sqlitePath.Trim();
 
             if(!Path.IsPathRooted(path))
-                path = Path.Combine(Environment.ContentRootPath, path);
+                path = DataPaths.ResolvePath(path);
 
             var directory = Path.GetDirectoryName(path);
 

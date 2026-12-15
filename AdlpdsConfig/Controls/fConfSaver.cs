@@ -29,15 +29,19 @@ namespace AdlpdsConfig.Controls
         private readonly DeviceConfigRepository? _repo;
 
         /// <summary>SID, выбранный в списке при открытии формы (например, уже назначенный устройству).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string? InitialPkListSid { get; set; }
 
         /// <summary>listUUID, выбранный в списке при открытии формы (например, из загруженного файла).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string? InitialPkListUuid { get; set; }
 
         private bool UuidSupported => _repo?.SupportsListUuid == true;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Device CurrentDevice { get; set; }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string Mac { get; set; }
 
         private BindingList<LiveChannelCfg> ExecChannels = new();

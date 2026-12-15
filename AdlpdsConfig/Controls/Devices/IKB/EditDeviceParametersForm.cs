@@ -16,6 +16,7 @@ namespace AdlpdsConfig.Controls.Devices
 {
     public partial class EditDeviceParametersForm : Form
     {
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public DeviceConfigDtoBase CurrentDevice { get; set; }
 
         private BindingList<LiveChannelCfg> ExecChannels = new();

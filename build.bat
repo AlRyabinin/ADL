@@ -10,6 +10,7 @@ set "TEMP=%ROOT%build_temp"
 set "CONFIG=%ROOT%AdlpdsConfig\AdlpdsConfig.csproj"
 set "DB=%ROOT%AdlpDBConfigurator\AdlpDBConfigurator.csproj"
 set "EMULATOR=%ROOT%ADLDeviceEmulator\ADLDeviceEmulator.csproj"
+set "SERVER=%ROOT%ADL.Server\ADL.Server.csproj"
 
 echo ==========================================
 echo          ADL RELEASE BUILDER
@@ -37,18 +38,25 @@ if not exist "%EMULATOR%" (
     goto failed
 )
 
+if not exist "%SERVER%" (
+    echo ERROR: ADL.Server.csproj not found.
+    goto failed
+)
+
 echo Cleaning previous build...
 if exist "%OUT%" rmdir /s /q "%OUT%"
 if exist "%TEMP%" rmdir /s /q "%TEMP%"
 
 mkdir "%OUT%"
 mkdir "%TEMP%"
+
 mkdir "%OUT%\Projects\Configurator\Libraries"
 mkdir "%OUT%\Projects\DBConfigurator\Libraries"
 mkdir "%OUT%\Projects\ADLDeviceEmulator\Libraries"
+mkdir "%OUT%\Projects\ADL.Server"
 
 echo.
-echo [1/3] Publishing Configurator...
+echo [1/4] Publishing Configurator...
 
 dotnet publish "%CONFIG%" ^
  -c Release ^
@@ -76,7 +84,7 @@ for %%F in ("%TEMP%\Configurator\*") do (
 )
 
 echo.
-echo [2/3] Publishing DBConfigurator...
+echo [2/4] Publishing DBConfigurator...
 
 dotnet publish "%DB%" ^
  -c Release ^
@@ -104,7 +112,7 @@ for %%F in ("%TEMP%\DBConfigurator\*") do (
 )
 
 echo.
-echo [3/3] Publishing ADLDeviceEmulator...
+echo [3/4] Publishing ADLDeviceEmulator...
 
 dotnet publish "%EMULATOR%" ^
  -c Release ^
@@ -129,6 +137,50 @@ for %%F in ("%TEMP%\ADLDeviceEmulator\*") do (
             copy /y "%%F" "%OUT%\Projects\ADLDeviceEmulator\Libraries\" >nul
         )
     )
+)
+
+echo.
+echo [4/4] Publishing ADL.Server...
+
+dotnet publish "%SERVER%" ^
+ -c Release ^
+ -r win-x64 ^
+ --self-contained true ^
+ -p:PublishSingleFile=true ^
+ -p:IncludeNativeLibrariesForSelfExtract=true ^
+ -o "%TEMP%\Server"
+
+if errorlevel 1 goto failed
+
+echo.
+echo Copying ADL.Server executable to release root...
+
+if not exist "%TEMP%\Server\ADL.Server.exe" (
+    echo ERROR: ADL.Server.exe not found.
+    goto failed
+)
+
+copy /y "%TEMP%\Server\ADL.Server.exe" "%OUT%\ADL.Server.exe" >nul
+if errorlevel 1 goto failed
+
+echo.
+echo Checking published wwwroot...
+
+if not exist "%TEMP%\Server\wwwroot" (
+    echo ERROR: wwwroot was not generated during publish.
+    goto failed
+)
+
+dir "%TEMP%\Server\wwwroot"
+
+echo.
+echo Copying remaining ADL.Server files...
+
+robocopy "%TEMP%\Server" "%OUT%\Projects\ADL.Server" /E /XF ADL.Server.exe /R:2 /W:2
+
+if errorlevel 8 (
+    echo ERROR: Failed to copy ADL.Server publish files.
+    goto failed
 )
 
 echo.

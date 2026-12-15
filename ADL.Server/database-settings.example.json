@@ -1,0 +1,9 @@
+{
+  "Database": {
+    "Provider": "MySQL",
+    "ApplyMigrationsOnStartup": true
+  },
+  "ConnectionStrings": {
+    "Adl": "Server=127.0.0.1;Port=3306;Database=adl_server_db;User ID=adl_server_user;Password=CHANGE_ME;GuidFormat=None;"
+  }
+}

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace AdlpLib.Persistence;
@@ -9,7 +9,7 @@ internal static class AdlpSchemaSql
     public static IReadOnlyList<string> ForProvider(string provider) => provider switch
     {
         "Microsoft.EntityFrameworkCore.Sqlite" => Sqlite,
-        "Pomelo.EntityFrameworkCore.MySql" => MySql,
+        "Microting.EntityFrameworkCore.MySql" => MySql,
         _ => throw new NotSupportedException($"Provider '{provider}' is not supported.")
     };
 

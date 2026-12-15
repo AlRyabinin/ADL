@@ -1,0 +1,20 @@
+АДАПТАЦИЯ ADL SERVER ДЛЯ LINUX — ПЕРВЫЙ ЭТАП
+=============================================
+
+Изменения в этой поставке:
+- ADL.Server и AdlpLib переведены на .NET 10.
+- EF Core обновлён до 10.0.16.
+- MySQL EF Core provider заменён на Microting.EntityFrameworkCore.MySql 10.0.14; ActiveProvider в миграциях обновлён.
+- MySQL ServerVersion задан как 8.4.0.
+- DeviceConsoleViewer поддерживает запуск отдельного окна терминала в графической сессии Linux.
+- Логи приложения направляются в stdout/stderr для journald.
+- HTTPS redirect управляется параметром HttpsRedirection:Enabled; первоначально выключен для LAN HTTP.
+- Добавлены publish-linux.sh / publish-linux.ps1, скрипт install-adl-server.sh и systemd unit template.
+- Подготовительный MySQL-скрипт записывает внешнюю конфигурацию в /var/lib/adl/Configuration/database-settings.json.
+
+ВАЖНО:
+1. WinForms-программы остаются Windows-only и используют net10.0-windows. В них включён EnableWindowsTargeting для возможности cross-targeting из Linux SDK.
+2. В Linux публикуется только ADL.Server, не WinForms конфигуратор и эмулятор.
+3. Не проверялась реальная работа UDP-стека на Linux и все device operations. Это обязательный следующий этап на тестовом стенде.
+4. Необходимо собрать проект под .NET SDK 10, проверить EF migrations на свежей MySQL 8.4 БД и smoke-test статических MudBlazor ресурсов.
+5. Первый этап не переводит старые WinForms приложения на Linux GUI.

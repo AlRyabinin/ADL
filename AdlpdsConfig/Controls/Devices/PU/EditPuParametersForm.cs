@@ -17,6 +17,7 @@ namespace AdlpdsConfig.Controls.Devices
     {
         private readonly DeviceConfigRepository _repository;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public PuConfigDtoBase CurrentDevice { get; set; }
 
         private BindingList<LiveControlChannelCfg> _puChannels;

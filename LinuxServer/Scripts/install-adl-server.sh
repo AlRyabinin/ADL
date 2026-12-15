@@ -1,0 +1,198 @@
+#!/usr/bin/env bash
+# Устанавливает ADL Server и пользовательские ярлыки запуска.
+# ADL Server работает в интерактивном терминале; systemd-служба ADL не создаётся.
+# MySQL остаётся системной службой.
+set -Eeuo pipefail
+
+readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly PACKAGE_DIR="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
+readonly APP_DIR="/opt/adl"
+readonly DATA_DIR="/var/lib/adl"
+readonly SETTINGS_FILE="${DATA_DIR}/Configuration/database-settings.json"
+readonly SERVICE_NAME="adl-server"
+
+INSTALL_USER_ARG=""
+AUTOSTART_ARG="prompt"
+
+fail() { printf '\nОШИБКА: %s\n' "$*" >&2; exit 1; }
+log() { printf '\n[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"; }
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --install-user)
+            [[ $# -ge 2 ]] || fail "Не задан пользователь после --install-user."
+            INSTALL_USER_ARG="$2"
+            shift 2
+            ;;
+        --autostart)
+            [[ $# -ge 2 ]] || fail "Не задан параметр после --autostart."
+            AUTOSTART_ARG="$2"
+            [[ "$AUTOSTART_ARG" =~ ^(yes|no|preserve|prompt)$ ]] || fail "Допустимые значения --autostart: yes, no, preserve, prompt."
+            shift 2
+            ;;
+        -h|--help)
+            printf 'Использование: install-adl-server.sh [--install-user USER] [--autostart yes|no|preserve]\n'
+            exit 0
+            ;;
+        *) fail "Неизвестный параметр: $1" ;;
+    esac
+done
+
+[[ "$EUID" -eq 0 ]] || fail "Установщик должен выполняться с правами администратора."
+
+if [[ -n "$INSTALL_USER_ARG" ]]; then
+    readonly INSTALL_USER="$INSTALL_USER_ARG"
+elif [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != "root" ]]; then
+    readonly INSTALL_USER="$SUDO_USER"
+else
+    fail "Не удалось определить обычного пользователя Ubuntu."
+fi
+
+id "$INSTALL_USER" >/dev/null 2>&1 || fail "Пользователь Ubuntu '${INSTALL_USER}' не найден."
+readonly INSTALL_UID="$(id -u "$INSTALL_USER")"
+readonly INSTALL_GROUP="$(id -gn "$INSTALL_USER")"
+readonly USER_HOME="$(getent passwd "$INSTALL_USER" | cut -d: -f6)"
+[[ -n "$USER_HOME" && -d "$USER_HOME" ]] || fail "Не удалось определить домашний каталог пользователя ${INSTALL_USER}."
+
+[[ -f "${PACKAGE_DIR}/ADL.Server" ]] || fail "Не найден исполняемый файл: ${PACKAGE_DIR}/ADL.Server"
+[[ -d "${PACKAGE_DIR}/Projects/ADL.Server/wwwroot" ]] || fail "Не найден каталог wwwroot в пакете."
+[[ -f "${PACKAGE_DIR}/Projects/ADL.Server/wwwroot/_content/MudBlazor/MudBlazor.min.css" ]] || fail "В пакете отсутствует CSS MudBlazor."
+[[ -s "$SETTINGS_FILE" ]] || fail "Нет конфигурации MySQL: ${SETTINGS_FILE}. Сначала выполни установку MySQL."
+[[ "$(stat -c '%U' "$SETTINGS_FILE")" == "$INSTALL_USER" ]] || fail "Файл настроек БД принадлежит не пользователю ${INSTALL_USER}."
+
+python3 -m json.tool "$SETTINGS_FILE" >/dev/null || fail "Файл настроек MySQL содержит некорректный JSON."
+systemctl is-active --quiet mysql || fail "MySQL не запущен. Проверь состояние службы MySQL."
+
+# Нельзя заменять исполняемые файлы, пока интерактивный экземпляр ADL работает.
+if [[ -e "${DATA_DIR}/adl-server.lock" ]] && command -v flock >/dev/null 2>&1; then
+    flock --nonblock "${DATA_DIR}/adl-server.lock" -c true ||
+        fail "ADL Server сейчас запущен. Закрой окно терминала ADL (команда shutdown или Ctrl+C) и повтори установку/обновление."
+fi
+
+# Отключаем прежнюю службу ADL, если она была установлена старой версией.
+if [[ -f "/etc/systemd/system/${SERVICE_NAME}.service" ]]; then
+    log "Отключение прежней systemd-службы ADL Server"
+    systemctl disable --now "$SERVICE_NAME" 2>/dev/null || true
+    rm -f "/etc/systemd/system/${SERVICE_NAME}.service"
+    systemctl daemon-reload
+    systemctl reset-failed "$SERVICE_NAME" 2>/dev/null || true
+fi
+
+log "Установка файлов ADL Server в ${APP_DIR}"
+install -d -o root -g root -m 0755 "$APP_DIR"
+install -m 0755 "${PACKAGE_DIR}/ADL.Server" "${APP_DIR}/ADL.Server"
+
+# Заменяется только каталог опубликованных веб-файлов, пользовательские данные не затрагиваются.
+rm -rf "${APP_DIR}/Projects/ADL.Server"
+install -d -o root -g root -m 0755 "${APP_DIR}/Projects"
+cp -a "${PACKAGE_DIR}/Projects/ADL.Server" "${APP_DIR}/Projects/"
+
+for script in run-adl-server.sh run-adl-server-session.sh open-adl-server-terminal.sh; do
+    [[ -f "${SCRIPT_DIR}/${script}" ]] || fail "Не найден вспомогательный скрипт ${script}."
+    install -m 0755 "${SCRIPT_DIR}/${script}" "${APP_DIR}/${script}"
+done
+
+chown -R root:root "$APP_DIR"
+find "${APP_DIR}/Projects" -type d -exec chmod 0755 {} +
+find "${APP_DIR}/Projects" -type f -exec chmod 0644 {} +
+chmod 0755 "${APP_DIR}/ADL.Server" \
+    "${APP_DIR}/run-adl-server.sh" \
+    "${APP_DIR}/run-adl-server-session.sh" \
+    "${APP_DIR}/open-adl-server-terminal.sh"
+
+log "Настройка постоянных данных для ${INSTALL_USER}"
+install -d -o "$INSTALL_USER" -g "$INSTALL_GROUP" -m 0750 "$DATA_DIR"
+for directory in Configuration Database Network Logs Backups; do
+    install -d -o "$INSTALL_USER" -g "$INSTALL_GROUP" -m 0750 "${DATA_DIR}/${directory}"
+done
+chown -R "${INSTALL_USER}:${INSTALL_GROUP}" "$DATA_DIR"
+chmod 0750 "$DATA_DIR" "${DATA_DIR}/Configuration" "${DATA_DIR}/Database" \
+    "${DATA_DIR}/Network" "${DATA_DIR}/Logs" "${DATA_DIR}/Backups"
+chown "${INSTALL_USER}:${INSTALL_GROUP}" "$SETTINGS_FILE"
+chmod 0600 "$SETTINGS_FILE"
+
+log "Создание команд запуска"
+ln -sfn "${APP_DIR}/run-adl-server.sh" /usr/local/bin/adl-server
+ln -sfn "${APP_DIR}/open-adl-server-terminal.sh" /usr/local/bin/adl-server-window
+
+# Ярлык в меню приложений GNOME.
+APPLICATIONS_DIR="${USER_HOME}/.local/share/applications"
+APPLICATION_FILE="${APPLICATIONS_DIR}/adl-server.desktop"
+install -d -o "$INSTALL_USER" -g "$INSTALL_GROUP" -m 0755 "$APPLICATIONS_DIR"
+cat > "$APPLICATION_FILE" <<'DESKTOP'
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=ADL Server
+Comment=Запуск ADL Server в интерактивном терминале
+Exec=/opt/adl/open-adl-server-terminal.sh
+Icon=utilities-terminal
+Terminal=false
+Categories=System;Network;
+StartupNotify=true
+DESKTOP
+chown "$INSTALL_USER:$INSTALL_GROUP" "$APPLICATION_FILE"
+chmod 0644 "$APPLICATION_FILE"
+
+# Ярлык на рабочем столе. GNOME может дополнительно запросить «Разрешить запуск».
+DESKTOP_DIR=""
+if command -v xdg-user-dir >/dev/null 2>&1; then
+    DESKTOP_DIR="$(runuser -u "$INSTALL_USER" -- env HOME="$USER_HOME" xdg-user-dir DESKTOP 2>/dev/null || true)"
+fi
+[[ -n "$DESKTOP_DIR" ]] || DESKTOP_DIR="${USER_HOME}/Desktop"
+install -d -o "$INSTALL_USER" -g "$INSTALL_GROUP" -m 0755 "$DESKTOP_DIR"
+DESKTOP_SHORTCUT="${DESKTOP_DIR}/ADL Server.desktop"
+install -m 0644 -o "$INSTALL_USER" -g "$INSTALL_GROUP" "$APPLICATION_FILE" "$DESKTOP_SHORTCUT"
+chmod 0755 "$DESKTOP_SHORTCUT"
+
+# Автозапуск только открывает отдельное окно терминала после входа в GNOME.
+# Сам ADL по-прежнему не является системной службой.
+AUTOSTART_DIR="${USER_HOME}/.config/autostart"
+AUTOSTART_FILE="${AUTOSTART_DIR}/adl-server.desktop"
+install -d -o "$INSTALL_USER" -g "$INSTALL_GROUP" -m 0755 "$AUTOSTART_DIR"
+
+if [[ "$AUTOSTART_ARG" == "prompt" ]]; then
+    [[ -t 0 ]] || fail "Для запуска без терминала укажи --autostart yes или --autostart no."
+    printf '\nАвтоматически открывать терминал ADL после входа в Ubuntu?\n'
+    read -r -p "Автозапуск терминала? [Y/n]: " AUTOSTART_ANSWER
+    if [[ -z "$AUTOSTART_ANSWER" || "$AUTOSTART_ANSWER" =~ ^[YyДд]$ ]]; then
+        AUTOSTART_ARG="yes"
+    else
+        AUTOSTART_ARG="no"
+    fi
+fi
+
+if [[ "$AUTOSTART_ARG" == "yes" ]]; then
+    cat > "$AUTOSTART_FILE" <<'DESKTOP'
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=ADL Server Console
+Comment=Запуск ADL Server после входа в Ubuntu
+Exec=/opt/adl/open-adl-server-terminal.sh
+Terminal=false
+X-GNOME-Autostart-enabled=true
+DESKTOP
+    chown "$INSTALL_USER:$INSTALL_GROUP" "$AUTOSTART_FILE"
+    chmod 0644 "$AUTOSTART_FILE"
+elif [[ "$AUTOSTART_ARG" == "no" ]]; then
+    rm -f "$AUTOSTART_FILE"
+fi
+
+# Попытка пометить ярлык рабочего стола как доверенный в активной сессии GNOME.
+if command -v gio >/dev/null 2>&1 && [[ -S "/run/user/${INSTALL_UID}/bus" ]]; then
+    runuser -u "$INSTALL_USER" -- env \
+        HOME="$USER_HOME" \
+        XDG_RUNTIME_DIR="/run/user/${INSTALL_UID}" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/${INSTALL_UID}/bus" \
+        gio set "$DESKTOP_SHORTCUT" metadata::trusted true >/dev/null 2>&1 || true
+fi
+
+log "Установка завершена"
+printf '\nADL Server установлен без systemd-службы.\n'
+printf 'Запуск в терминале: adl-server\n'
+printf 'Открыть отдельное окно: adl-server-window\n'
+printf 'Ярлык рабочего стола: %s\n' "$DESKTOP_SHORTCUT"
+printf 'Веб-интерфейс: http://<IP-СЕРВЕРА>:5080\n'
+printf 'Постоянные данные: %s\n' "$DATA_DIR"
+printf 'MySQL продолжает работать как системная служба.\n'

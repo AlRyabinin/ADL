@@ -1,10 +1,10 @@
-using System;
+﻿using System;
 using System.IO;
 using AdlpLib.Configuration.Application;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
-using Pomelo.EntityFrameworkCore.MySql.Infrastructure;
+using Microting.EntityFrameworkCore.MySql.Infrastructure;
 
 namespace AdlpLib.Persistence;
 
@@ -28,7 +28,7 @@ public static class AdlpDbContextFactory
                 {
                     GuidFormat = MySqlConnector.MySqlGuidFormat.None
                 };
-                options.UseMySql(csb.ConnectionString, new MySqlServerVersion(new Version(8, 0, 0)),
+                options.UseMySql(csb.ConnectionString, new MySqlServerVersion(new Version(8, 4, 0)),
                     x => x.MigrationsAssembly(typeof(AdlpDbContext).Assembly.FullName));
                 break;
             default:
@@ -42,11 +42,16 @@ public sealed class AdlpDesignTimeDbContextFactory : IDesignTimeDbContextFactory
 {
     public AdlpDbContext CreateDbContext(string[] args)
     {
-        var provider = Environment.GetEnvironmentVariable("ADLP_DB_PROVIDER") ?? "SQLite";
+        var provider = Environment.GetEnvironmentVariable("ADLP_DB_PROVIDER") ?? "MySQL";
         var connectionString = Environment.GetEnvironmentVariable("ADLP_CONNECTION_STRING");
         if (string.Equals(provider, "MySQL", StringComparison.OrdinalIgnoreCase))
         {
-            connectionString ??= "Server=localhost;Port=3306;Database=adlp;User=root;Password=;AllowUserVariables=True";
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new InvalidOperationException(
+                    "Для EF Core design-time работы с MySQL задайте переменную окружения ADLP_CONNECTION_STRING.");
+            }
+
             return AdlpDbContextFactory.Create(connectionString, DatabaseType.MySQL);
         }
         var databasePath = Environment.GetEnvironmentVariable("ADLP_SQLITE_PATH")

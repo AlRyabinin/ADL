@@ -1,4 +1,4 @@
-using AdlpLib.Persistence.Entities;
+﻿using AdlpLib.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -52,10 +52,9 @@ public sealed class AdlpDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        ConfigureModel(modelBuilder);
-
         var isMySql = Database.ProviderName?.Contains("MySql") == true;
 
+        ConfigureModel(modelBuilder, isMySql);
         ConfigureUsers(modelBuilder, isMySql);
 
         base.OnModelCreating(modelBuilder);
@@ -163,11 +162,11 @@ public sealed class AdlpDbContext : DbContext
         });
     }
 
-    internal static void ConfigureModel(ModelBuilder modelBuilder)
+    internal static void ConfigureModel(ModelBuilder modelBuilder, bool isMySql)
     {
         modelBuilder.Entity<ListSidEntity>(entity =>
         {
-            entity.ToTable("listSID", table => table.ExcludeFromMigrations());
+            entity.ToTable("listSID");
 
             entity.HasKey(x => x.PkListSid);
 
@@ -213,28 +212,57 @@ public sealed class AdlpDbContext : DbContext
 
         modelBuilder.Entity<ObjectEntity>(entity =>
         {
-            entity.ToTable("Object", table => table.ExcludeFromMigrations());
+            entity.ToTable("Object");
+
             entity.HasKey(x => x.Id);
-            entity.Property(x => x.Id).ValueGeneratedOnAdd();
-            entity.Property(x => x.Name).HasColumnName("name").HasMaxLength(255).IsRequired();
-            entity.Property(x => x.RegWebUser).HasColumnName("regWebUser").HasMaxLength(50)
-                  .ValueGeneratedOnAddOrUpdate();
-            entity.Property(x => x.DateRec).HasColumnName("DateRec").ValueGeneratedOnAdd();
-            entity.Property(x => x.DateRecOn).HasColumnName("DateRecOn").ValueGeneratedOnAddOrUpdate();
+
+            entity.Property(x => x.Id)
+                .ValueGeneratedOnAdd();
+
+            entity.Property(x => x.Name)
+                .HasColumnName("name")
+                .HasMaxLength(255)
+                .IsRequired();
+
+            entity.Property(x => x.RegWebUser)
+                .HasColumnName("regWebUser")
+                .HasMaxLength(50)
+                .IsRequired();
+
+            var dateRec = entity.Property(x => x.DateRec)
+                .HasColumnName("DateRec")
+                .IsRequired(false);
+
+            if(isMySql)
+            {
+                dateRec
+                    .HasColumnType("datetime(6)")
+                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
+            }
+            else
+            {
+                dateRec.HasColumnType("TEXT");
+            }
+
+            entity.Property(x => x.DateRecOn)
+                .HasColumnName("DateRecOn")
+                .ValueGeneratedOnAddOrUpdate();
         });
 
         modelBuilder.Entity<ListUuidEntity>(entity =>
         {
-            entity.ToTable("listUUID", table => table.ExcludeFromMigrations());
+            entity.ToTable("listUUID");
 
             entity.HasKey(x => x.PkListUuid);
 
-            entity.Property(x => x.PkListUuid)
+            var pkListUuid = entity.Property(x => x.PkListUuid)
                 .HasColumnName("PKlistUUID")
                 .HasMaxLength(36)
                 .IsFixedLength()
-                .UseCollation("utf8_general_ci")
                 .IsRequired();
+
+            if(isMySql)
+                pkListUuid.UseCollation("utf8_general_ci");
 
             entity.Property(x => x.Sn)
                 .HasColumnName("SN")
@@ -327,7 +355,14 @@ public sealed class AdlpDbContext : DbContext
             entity.Property(e => e.CreatedBy).HasMaxLength(100);
             entity.Property(e => e.UpdatedBy).HasMaxLength(100);
             entity.HasIndex(e => new { e.PkListUuid, e.Block }).IsUnique();
-            entity.Property(x => x.PkListUuid).HasColumnName("PKlistUUID").HasMaxLength(36).IsFixedLength().UseCollation("utf8_general_ci").IsRequired(false);
+            var pkListUuid = entity.Property(x => x.PkListUuid)
+                .HasColumnName("PKlistUUID")
+                .HasMaxLength(36)
+                .IsFixedLength()
+                .IsRequired(false);
+
+            if(isMySql)
+                pkListUuid.UseCollation("utf8_general_ci");
             entity.HasOne(x => x.UuidRecord).WithMany().HasForeignKey(x => x.PkListUuid).OnDelete(DeleteBehavior.Restrict);
             entity.Property(x => x.PkListSid).HasColumnName("PKlistSID").HasColumnType("char(8)").HasMaxLength(8).IsFixedLength();
             entity.HasOne(x => x.SidRecord).WithMany().HasForeignKey(x => x.PkListSid).OnDelete(DeleteBehavior.Restrict);
@@ -335,8 +370,7 @@ public sealed class AdlpDbContext : DbContext
 
         modelBuilder.Entity<TaypeDeviceEntity>(entity =>
         {
-            entity.ToTable("taypeDevices",
-                table => table.ExcludeFromMigrations());
+            entity.ToTable("taypeDevices");
 
             entity.HasKey(x => x.PkTaypeDevices);
 
@@ -353,10 +387,12 @@ public sealed class AdlpDbContext : DbContext
                 .HasColumnName("idtxtDCon_txt_name")
                 .IsRequired();
 
-            entity.Property(x => x.Brend)
+            var brend = entity.Property(x => x.Brend)
                 .HasColumnName("Brend")
-                .HasColumnType("enum('etc','ADL')")
                 .HasDefaultValue("ADL");
+
+            if(isMySql)
+                brend.HasColumnType("enum('etc','ADL')");
 
             entity.Property(x => x.TypeCodeUnit)
                 .HasColumnName("typeCodeUnit")

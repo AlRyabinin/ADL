@@ -20,6 +20,7 @@ namespace AdlpdsConfig.Controls.Devices
     {
         public DeviceConfigDtoBase CreatedDevice { get; private set; }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string SelectedType { get; set; }
 
         public CreateDeviceForm()

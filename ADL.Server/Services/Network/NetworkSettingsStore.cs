@@ -1,5 +1,6 @@
 ﻿
 using System.Text.Json;
+using ADL.Server.Infrastructure;
 
 namespace Adl.Server.Services.Network;
 
@@ -19,27 +20,13 @@ public sealed class NetworkSettingsStore
     /// <summary>
     /// Создаёт хранилище настроек.
     /// </summary>
-    public NetworkSettingsStore(IWebHostEnvironment environment)
+    public NetworkSettingsStore(AdlDataPaths dataPaths)
     {
-        var directory = Path.Combine(
-            environment.ContentRootPath,
-            "data");
+        _filePath = dataPaths.NetworkSettingsFilePath;
 
-        Directory.CreateDirectory(directory);
-
-        _filePath = Path.Combine(
-            directory,
-            "networksettings.json");
-
-        // Переносим файл из старой папки Data, если сервер ранее работал на Linux.
-        // В Linux имена Data и data различаются регистром, в Windows — нет.
-        var legacyFilePath = Path.Combine(
-            environment.ContentRootPath,
-            "Data",
-            "networksettings.json");
-
-        if(!File.Exists(_filePath) && File.Exists(legacyFilePath))
-            File.Copy(legacyFilePath, _filePath);
+        var directory = Path.GetDirectoryName(_filePath);
+        if(!string.IsNullOrWhiteSpace(directory))
+            Directory.CreateDirectory(directory);
     }
 
     /// <summary>

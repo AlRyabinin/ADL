@@ -1,9 +1,9 @@
-@page "/settings"
+﻿@page "/settings"
 
 @using ADL.Server.Authorization
 
 @inject IConfiguration Configuration
-@inject IWebHostEnvironment Environment
+@inject ADL.Server.Infrastructure.AdlDataPaths DataPaths
 @inject PermissionGate PermissionGate
 
 @attribute [Authorize(Policy = AdlPermissions.DatabaseSettingsManage)]
@@ -65,7 +65,7 @@
                           @bind-Value="_sqlitePath"
                           Variant="Variant.Outlined"
                           Required="true"
-                          HelperText="Например: data/adl.db" />
+                          HelperText="Относительный путь считается от каталога постоянных данных ADL." />
         }
 
         <MudDivider />

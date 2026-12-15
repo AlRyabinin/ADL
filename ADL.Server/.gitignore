@@ -6,3 +6,6 @@ logs/
 *.db
 *.db-shm
 *.db-wal
+
+# Contains database credentials; keep outside source control.
+database-settings.json
