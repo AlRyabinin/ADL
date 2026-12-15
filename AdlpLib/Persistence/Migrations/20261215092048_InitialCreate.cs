@@ -838,6 +838,18 @@ namespace AdlpLib.Persistence.Migrations
                 column: "StreamId");
 
             migrationBuilder.CreateIndex(
+                name: "UK_listUUID",
+                table: "listUUID",
+                columns: new[] { "FKlistSID", "FKtaypeDevices", "NumBlock" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "UX_listUUID_SN_Port",
+                table: "listUUID",
+                columns: new[] { "SN", "port" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_listSID_ObjectId",
                 table: "listSID",
                 column: "ObjectId");
