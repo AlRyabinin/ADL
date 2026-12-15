@@ -50,7 +50,7 @@ public partial class IdentityRegistrationDialog
         _uuid = (Uuid ?? string.Empty).Trim().ToUpperInvariant();
     }
 
-    /// <summary>Генерирует 8-значный SID по алгоритму WinForms: 1 байт MD5 + 3 случайных байта.</summary>
+    /// <summary>Генерирует SID в формате триггера listSID: 3 случайных байта и 1 байт MD5.</summary>
     private void GenerateSid()
     {
         if (!CanCreateSid || SidInDb)
@@ -73,10 +73,7 @@ public partial class IdentityRegistrationDialog
             return;
         }
 
-        _uuid = DeviceIdentityGenerator.GenerateUuid(_sn, DeviceTypeId); 
-        _error = null;
-    }
-
+        _uuid = DeviceIdentityGenerator.GenerateUuid(_sn, DeviceTypeId);
         _error = null;
     }
 
