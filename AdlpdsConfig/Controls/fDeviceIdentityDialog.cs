@@ -158,7 +158,3 @@ public partial class fDeviceIdentityDialog : Form
         return DeviceIdentityGenerator.GenerateUuid(sn, deviceTypeId);
     }
 }
-
-
-    }
-}
