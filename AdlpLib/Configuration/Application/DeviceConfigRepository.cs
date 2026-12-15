@@ -649,6 +649,13 @@ namespace AdlpLib.Configuration.Application
         /// </summary>
         private const string ListUuidAllocationLockName = "ADL_LISTUUID_ALLOCATION_V1";
 
+        private const int FirstDevicePort = 20000;
+
+        // The old SQL function is unavailable. 20000 and descending allocation
+        // are confirmed by the old trigger comment; 1024 is the new implementation's
+        // non-privileged lower bound.
+        private const int MinimumDevicePort = 1024;
+
         private static async Task AcquireListUuidAllocationLockAsync(
             AdlpDbContext db,
             CancellationToken ct)
@@ -705,7 +712,8 @@ namespace AdlpLib.Configuration.Application
 
         /// <summary>
         /// Выбирает первый свободный порт для SN: начинает с 20000 и движется вниз.
-        /// Освободившиеся номера портов могут использоваться повторно.
+        /// Нижняя граница 1024 — правило новой реализации, а не восстановленная часть
+        /// недоступной старой SQL-функции. Освободившиеся порты используются повторно.
         /// </summary>
         private static async Task<int> GetNextDevicePortAsync(
             AdlpDbContext db,
@@ -720,14 +728,14 @@ namespace AdlpLib.Configuration.Application
 
             var used = usedPorts.ToHashSet();
 
-            for(int port = 20000; port >= 1024; port--)
+            for(int port = FirstDevicePort; port >= MinimumDevicePort; port--)
             {
                 if(!used.Contains(port))
                     return port;
             }
 
             throw new InvalidOperationException(
-                $"Для физического устройства SN '{sn}' закончились свободные порты в диапазоне 1024–20000.");
+                $"Для физического устройства SN '{sn}' закончились свободные порты в диапазоне {MinimumDevicePort}–{FirstDevicePort}.");
         }
 
         /// <summary>Имя ОС-пользователя, используемое в аудит-полях старой схемы ADL.</summary>
