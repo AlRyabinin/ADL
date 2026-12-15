@@ -1098,6 +1098,7 @@ namespace AdlpLib.Persistence.Migrations
                     b.Property<DateTime>("DateRecOn")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("timestamp")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP")
                         .HasColumnName("DateRecOn");
 
                     MySqlPropertyBuilderExtensions.UseMySqlComputedColumn(b.Property<DateTime>("DateRecOn"));
