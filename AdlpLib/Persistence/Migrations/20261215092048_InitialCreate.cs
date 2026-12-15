@@ -115,8 +115,8 @@ namespace AdlpLib.Persistence.Migrations
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     regWebUser = table.Column<string>(type: "varchar(50)", maxLength: 50, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    DateRec = table.Column<DateTime>(type: "datetime(6)", nullable: true),
-                    DateRecOn = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                    DateRec = table.Column<DateTime>(type: "datetime", nullable: true),
+                    DateRecOn = table.Column<DateTime>(type: "timestamp", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP")
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.ComputedColumn)
                 },
                 constraints: table =>
@@ -135,9 +135,8 @@ namespace AdlpLib.Persistence.Migrations
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     regWebUser = table.Column<string>(type: "varchar(50)", maxLength: 50, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    DateRec = table.Column<DateTime>(type: "datetime(6)", nullable: true)
-                        .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    DateRecOn = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                    DateRec = table.Column<DateTime>(type: "datetime", nullable: true),
+                    DateRecOn = table.Column<DateTime>(type: "timestamp", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP")
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.ComputedColumn)
                 },
                 constraints: table =>
@@ -231,8 +230,8 @@ namespace AdlpLib.Persistence.Migrations
                     idtxtDCon_txt_note = table.Column<int>(type: "int", nullable: true),
                     regWebUser = table.Column<string>(type: "varchar(50)", maxLength: 50, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    DateRec = table.Column<DateTime>(type: "datetime(6)", nullable: true),
-                    DateRecOn = table.Column<DateTime>(type: "timestamp", nullable: false)
+                    DateRec = table.Column<DateTime>(type: "datetime", nullable: true),
+                    DateRecOn = table.Column<DateTime>(type: "timestamp", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP")
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.ComputedColumn)
                 },
                 constraints: table =>
@@ -269,7 +268,7 @@ namespace AdlpLib.Persistence.Migrations
                 {
                     PKlistSID = table.Column<string>(type: "char(8)", fixedLength: true, maxLength: 8, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    NameObjSID = table.Column<string>(type: "varchar(64)", maxLength: 64, nullable: false)
+                    NameObjSID = table.Column<string>(type: "varchar(64)", maxLength: 64, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     idtxtDCon = table.Column<int>(type: "int", nullable: false),
                     ObjectId = table.Column<int>(type: "int", nullable: true),
@@ -277,8 +276,8 @@ namespace AdlpLib.Persistence.Migrations
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     regWebUser = table.Column<string>(type: "varchar(50)", maxLength: 50, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    DateRec = table.Column<DateTime>(type: "datetime(6)", nullable: true),
-                    DateRecOn = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                    DateRec = table.Column<DateTime>(type: "datetime", nullable: true),
+                    DateRecOn = table.Column<DateTime>(type: "timestamp", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP")
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.ComputedColumn)
                 },
                 constraints: table =>
