@@ -519,6 +519,14 @@ namespace AdlpLib.Persistence.Migrations
 
                     b.HasKey("PkListUuid");
 
+                    b.HasIndex("FkListSid", "FkTypeDevices", "NumBlock")
+                        .IsUnique()
+                        .HasDatabaseName("UK_listUUID");
+
+                    b.HasIndex("Sn", "Port")
+                        .IsUnique()
+                        .HasDatabaseName("UX_listUUID_SN_Port");
+
                     b.ToTable("listUUID", (string)null);
                 });
 
