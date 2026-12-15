@@ -358,6 +358,14 @@ public sealed class AdlpDbContext : DbContext
                     .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
             dateRecOn.ValueGeneratedOnAddOrUpdate();
+
+            entity.HasIndex(x => new { x.FkListSid, x.FkTypeDevices, x.NumBlock })
+                .IsUnique()
+                .HasDatabaseName("UK_listUUID");
+
+            entity.HasIndex(x => new { x.Sn, x.Port })
+                .IsUnique()
+                .HasDatabaseName("UX_listUUID_SN_Port");
         });
 
         modelBuilder.Entity<DeviceEntity>(entity =>
