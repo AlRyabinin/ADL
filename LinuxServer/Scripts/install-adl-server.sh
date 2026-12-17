@@ -104,6 +104,8 @@ chown -R root:root "$APP_DIR"
 find "${APP_DIR}/Projects" -type d -exec chmod 0755 {} +
 find "${APP_DIR}/Projects" -type f -exec chmod 0644 {} +
 chmod 0755 "${APP_DIR}/ADL.Server" \
+    "${APP_DIR}/AdlpdsConfig" \
+    "${APP_DIR}/AdlpDBConfigurator" \
     "${APP_DIR}/run-adl-server.sh" \
     "${APP_DIR}/run-adl-server-session.sh" \
     "${APP_DIR}/open-adl-server-terminal.sh"
