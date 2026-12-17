@@ -124,35 +124,56 @@ log "Создание команд запуска"
 ln -sfn "${APP_DIR}/run-adl-server.sh" /usr/local/bin/adl-server
 ln -sfn "${APP_DIR}/open-adl-server-terminal.sh" /usr/local/bin/adl-server-window
 
-# Ярлык в меню приложений GNOME.
+# Ярлыки трёх приложений в меню GNOME и на рабочем столе.
 APPLICATIONS_DIR="${USER_HOME}/.local/share/applications"
-APPLICATION_FILE="${APPLICATIONS_DIR}/adl-server.desktop"
-install -d -o "$INSTALL_USER" -g "$INSTALL_GROUP" -m 0755 "$APPLICATIONS_DIR"
-cat > "$APPLICATION_FILE" <<'DESKTOP'
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=ADL Server
-Comment=Запуск ADL Server в интерактивном терминале
-Exec=/opt/adl/open-adl-server-terminal.sh
-Icon=utilities-terminal
-Terminal=false
-Categories=System;Network;
-StartupNotify=true
-DESKTOP
-chown "$INSTALL_USER:$INSTALL_GROUP" "$APPLICATION_FILE"
-chmod 0644 "$APPLICATION_FILE"
-
-# Ярлык на рабочем столе. GNOME может дополнительно запросить «Разрешить запуск».
 DESKTOP_DIR=""
 if command -v xdg-user-dir >/dev/null 2>&1; then
     DESKTOP_DIR="$(runuser -u "$INSTALL_USER" -- env HOME="$USER_HOME" xdg-user-dir DESKTOP 2>/dev/null || true)"
 fi
 [[ -n "$DESKTOP_DIR" ]] || DESKTOP_DIR="${USER_HOME}/Desktop"
-install -d -o "$INSTALL_USER" -g "$INSTALL_GROUP" -m 0755 "$DESKTOP_DIR"
-DESKTOP_SHORTCUT="${DESKTOP_DIR}/ADL Server.desktop"
-install -m 0644 -o "$INSTALL_USER" -g "$INSTALL_GROUP" "$APPLICATION_FILE" "$DESKTOP_SHORTCUT"
-chmod 0755 "$DESKTOP_SHORTCUT"
+install -d -o "$INSTALL_USER" -g "$INSTALL_GROUP" -m 0755 "$APPLICATIONS_DIR" "$DESKTOP_DIR"
+
+create_launcher() {
+    local id="$1" name="$2" comment="$3" executable="$4" icon="$5" category="$6"
+    local application_file="${APPLICATIONS_DIR}/${id}.desktop"
+    local desktop_shortcut="${DESKTOP_DIR}/${name}.desktop"
+
+    cat > "$application_file" <<DESKTOP
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=${name}
+Comment=${comment}
+Exec=${executable}
+Icon=${icon}
+Terminal=false
+Categories=${category};
+StartupNotify=true
+DESKTOP
+    chown "$INSTALL_USER:$INSTALL_GROUP" "$application_file"
+    chmod 0644 "$application_file"
+
+    install -m 0755 -o "$INSTALL_USER" -g "$INSTALL_GROUP" "$application_file" "$desktop_shortcut"
+
+    # Доверие GVFS устанавливается от имени владельца ярлыка в его графической сессии.
+    if command -v gio >/dev/null 2>&1 && [[ -S "/run/user/${INSTALL_UID}/bus" ]]; then
+        runuser -u "$INSTALL_USER" -- env \
+            HOME="$USER_HOME" \
+            XDG_RUNTIME_DIR="/run/user/${INSTALL_UID}" \
+            DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/${INSTALL_UID}/bus" \
+            gio set "$desktop_shortcut" metadata::trusted true >/dev/null 2>&1 || true
+    fi
+}
+
+create_launcher "adl-server" "ADL Server" \
+    "Запуск ADL Server в отдельном терминале" \
+    "/opt/adl/open-adl-server-terminal.sh" "utilities-terminal" "System;Network"
+create_launcher "adl-configurator" "ADL Configurator" \
+    "Конфигуратор устройств ADL" \
+    "/opt/adl/AdlpdsConfig" "applications-engineering" "Utility"
+create_launcher "adl-db-configurator" "ADL DB Configurator" \
+    "Конфигуратор базы данных ADL" \
+    "/opt/adl/AdlpDBConfigurator" "preferences-system" "Utility"
 
 # Автозапуск только открывает отдельное окно терминала после входа в GNOME.
 # Сам ADL по-прежнему не является системной службой.
@@ -186,15 +207,6 @@ DESKTOP
     chmod 0644 "$AUTOSTART_FILE"
 elif [[ "$AUTOSTART_ARG" == "no" ]]; then
     rm -f "$AUTOSTART_FILE"
-fi
-
-# Попытка пометить ярлык рабочего стола как доверенный в активной сессии GNOME.
-if command -v gio >/dev/null 2>&1 && [[ -S "/run/user/${INSTALL_UID}/bus" ]]; then
-    runuser -u "$INSTALL_USER" -- env \
-        HOME="$USER_HOME" \
-        XDG_RUNTIME_DIR="/run/user/${INSTALL_UID}" \
-        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/${INSTALL_UID}/bus" \
-        gio set "$DESKTOP_SHORTCUT" metadata::trusted true >/dev/null 2>&1 || true
 fi
 
 log "Установка завершена"
