@@ -117,6 +117,7 @@ foreach ($App in $DesktopProjects) {
 if (-not (Test-Path -LiteralPath (Join-Path $ContentDir 'wwwroot/_content/MudBlazor/MudBlazor.min.css'))) { Stop-Build 'MudBlazor CSS is missing.' }
 
 Write-Host '[4/5] Copying installer and documentation...'
+Copy-Item -LiteralPath $LauncherSource -Destination (Join-Path $OutputDir $LauncherPackageName) -Force
 $SetupCopies = @(
     @{ Source = 'Scripts/install-adl-gui.sh'; Destination = 'install-adl-gui.sh' },
     @{ Source = 'Scripts/install-adl-gui-root.sh'; Destination = 'install-adl-gui-root.sh' },
