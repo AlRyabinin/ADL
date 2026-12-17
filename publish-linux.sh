@@ -31,7 +31,6 @@ REQUIRED_FILES=(
     "$LINUX_SERVER_DIR/Scripts/install-adl-prerequisites.sh"
     "$LINUX_SERVER_DIR/Scripts/install-adl-server.sh"
     "$LINUX_SERVER_DIR/Scripts/run-adl-server.sh"
-    "$LINUX_SERVER_DIR/Scripts/run-adl-server-session.sh"
     "$LINUX_SERVER_DIR/Scripts/open-adl-server-terminal.sh"
     "$LINUX_SERVER_DIR/README.md"
     "$LINUX_SERVER_DIR/Documentation/INSTALLATION-GUIDE-RU.md"
@@ -94,7 +93,7 @@ done
 log "Копирование установщика, runtime-скриптов и документации"
 install -m 0755 "$LINUX_SERVER_DIR/Launcher/install-adl" "$OUTPUT_DIR/install-adl"
 install -m 0644 "$LINUX_SERVER_DIR/README.md" "$OUTPUT_DIR/README.md"
-for script in install-adl-gui.sh install-adl-gui-root.sh install-adl-prerequisites.sh install-adl-server.sh run-adl-server.sh run-adl-server-session.sh open-adl-server-terminal.sh; do
+for script in install-adl-gui.sh install-adl-gui-root.sh install-adl-prerequisites.sh install-adl-server.sh run-adl-server.sh open-adl-server-terminal.sh; do
     install -m 0755 "$LINUX_SERVER_DIR/Scripts/$script" "$SETUP_DIR/$script"
 done
 install -m 0644 "$LINUX_SERVER_DIR/Documentation/INSTALLATION-GUIDE-RU.md" "$SETUP_DIR/INSTALLATION-GUIDE-RU.md"
