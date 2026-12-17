@@ -44,7 +44,6 @@ ADL-Linux-x64/
     ├── install-adl-prerequisites.sh
     ├── install-adl-server.sh
     ├── run-adl-server.sh
-    ├── run-adl-server-session.sh
     ├── open-adl-server-terminal.sh
     └── INSTALLATION-GUIDE-RU.md
 ```
