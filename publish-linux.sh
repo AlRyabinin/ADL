@@ -4,6 +4,11 @@ set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 SERVER_PROJECT="$ROOT/ADL.Server/ADL.Server.csproj"
+DESKTOP_PROJECTS=(
+    "AdlpdsConfig|AdlpdsConfig"
+    "AdlpDBConfigurator|AdlpDBConfigurator"
+    "ADLDeviceEmulator|ADLDeviceEmulator"
+)
 LINUX_SERVER_DIR="$ROOT/LinuxServer"
 OUTPUT_DIR="${1:-$ROOT/release/ADL-Linux-x64}"
 TEMP_DIR="$ROOT/.build-temp/linux-server"
@@ -38,7 +43,7 @@ done
 
 log "Очистка предыдущей публикации"
 rm -rf "$OUTPUT_DIR" "$TEMP_DIR"
-mkdir -p "$OUTPUT_DIR" "$CONTENT_DIR" "$TEMP_DIR" "$SETUP_DIR"
+mkdir -p "$OUTPUT_DIR" "$CONTENT_DIR" "$TEMP_DIR" "$SETUP_DIR" "$OUTPUT_DIR/Projects"
 
 log "Публикация ADL.Server для linux-x64 (.NET $SDK_VERSION)"
 dotnet publish "$SERVER_PROJECT" \
@@ -62,6 +67,31 @@ rm -rf "$CONTENT_DIR/data"
 rm -f "$CONTENT_DIR/database-settings.json"
 
 [[ -f "$CONTENT_DIR/appsettings.json" ]] || fail "В публикации отсутствует appsettings.json"
+
+log "Публикация настольных приложений Avalonia для linux-x64"
+for entry in "${DESKTOP_PROJECTS[@]}"; do
+    IFS='|' read -r project_name executable_name <<< "$entry"
+    project_file="$ROOT/$project_name/$project_name.csproj"
+    app_temp="$TEMP_DIR/$project_name"
+    app_output="$OUTPUT_DIR/Projects/$project_name"
+
+    [[ -f "$project_file" ]] || fail "Не найден проект: $project_file"
+    mkdir -p "$app_temp" "$app_output"
+
+    log "Публикация $project_name"
+    dotnet publish "$project_file" \
+        --configuration Release \
+        --runtime linux-x64 \
+        --self-contained true \
+        -p:UseAppHost=true \
+        -p:DebugType=None \
+        -p:DebugSymbols=false \
+        --output "$app_temp"
+
+    [[ -f "$app_temp/$executable_name" ]] || fail "Не найден исполняемый файл $project_name/$executable_name"
+    cp -a "$app_temp/." "$app_output/"
+    chmod 0755 "$app_output/$executable_name"
+done
 [[ -f "$CONTENT_DIR/wwwroot/_content/MudBlazor/MudBlazor.min.css" ]] || fail "Не найден статический ресурс MudBlazor"
 
 log "Копирование графического установщика, runtime-скриптов и Markdown-документации"
