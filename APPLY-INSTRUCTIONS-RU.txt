@@ -1,22 +1,3 @@
-ИСПРАВЛЕНИЕ ЗАПУСКА ГРАФИЧЕСКОГО УСТАНОВЩИКА ADL
-
-Причина: в Ubuntu 26.04 файловый менеджер GNOME Files не запускает отдельные .desktop-файлы двойным щелчком из обычной папки. Он открывает их как текст. Поэтому одного chmod +x недостаточно.
-
-В этом исправлении первый запуск выполняется через небольшой нативный Linux ELF-файл install-adl. Он запускает Setup/install-adl-gui.sh и открывает графические окна Zenity/Polkit. Файл .desktop больше не используется как первичная точка входа.
-
-ПРИМЕНЕНИЕ НА WINDOWS
-1. Сделайте резервную копию проекта D:\ADL.
-2. Распакуйте этот архив.
-3. Скопируйте содержимое папки ADL-GUI-Installer-Patch в корень D:\ADL с объединением папок.
-4. Замените publish-linux.ps1 и publish-linux.sh файлами из этого архива.
-5. Добавьте содержимое .gitattributes.additions.txt и .gitignore.additions.txt в соответствующие файлы проекта.
-6. Удалите старый файл LinuxServer\Установить-ADL.desktop, если он остался.
-7. Не удаляйте deployment до успешной повторной публикации и проверки.
-
-В LinuxServer появится:
-  Launcher\install-adl       - готовый ELF x86_64 launcher
-  Launcher\install-adl.c     - его исходный код
-
 ПУБЛИКАЦИЯ
 В PowerShell из D:\ADL выполните:
   powershell -NoProfile -ExecutionPolicy Bypass -File .\publish-linux.ps1
