@@ -95,7 +95,7 @@ cp -a "${PACKAGE_DIR}/Projects/ADL.Server" "${APP_DIR}/Projects/"
 cp -a "${PACKAGE_DIR}/Projects/Configurator" "${APP_DIR}/Projects/"
 cp -a "${PACKAGE_DIR}/Projects/DBConfigurator" "${APP_DIR}/Projects/"
 
-for script in run-adl-server.sh run-adl-server-session.sh open-adl-server-terminal.sh; do
+for script in run-adl-server.sh open-adl-server-terminal.sh; do
     [[ -f "${SCRIPT_DIR}/${script}" ]] || fail "Не найден вспомогательный скрипт ${script}."
     install -m 0755 "${SCRIPT_DIR}/${script}" "${APP_DIR}/${script}"
 done
@@ -107,7 +107,6 @@ chmod 0755 "${APP_DIR}/ADL.Server" \
     "${APP_DIR}/AdlpdsConfig" \
     "${APP_DIR}/AdlpDBConfigurator" \
     "${APP_DIR}/run-adl-server.sh" \
-    "${APP_DIR}/run-adl-server-session.sh" \
     "${APP_DIR}/open-adl-server-terminal.sh"
 
 log "Настройка постоянных данных для ${INSTALL_USER}"
