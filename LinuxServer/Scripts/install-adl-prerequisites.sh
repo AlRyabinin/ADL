@@ -245,6 +245,9 @@ configure_mysql_network() {
 [mysqld]
 bind-address = 127.0.0.1
 mysqlx = OFF
+# Разрешает пользователю ADL создавать хранимые функции и триггеры
+# без выдачи ему глобальной привилегии SUPER.
+log_bin_trust_function_creators = 1
 MYSQLCONF
     chmod 0644 "$MYSQL_ADL_CONFIG"
 
@@ -261,6 +264,10 @@ MYSQLCONF
 
     mysqlx_state="$(mysql --protocol=socket --user=root --batch --skip-column-names -e "SELECT PLUGIN_STATUS FROM INFORMATION_SCHEMA.PLUGINS WHERE PLUGIN_NAME='mysqlx';" || true)"
     [[ "$mysqlx_state" != "ACTIVE" ]] || fail "MySQL X Plugin остался активен. Проверь ${MYSQL_ADL_CONFIG}."
+
+    local trust_state
+    trust_state="$(mysql --protocol=socket --user=root --batch --skip-column-names -e "SELECT @@GLOBAL.log_bin_trust_function_creators;")"
+    [[ "$trust_state" == "1" ]] || fail "MySQL не применил log_bin_trust_function_creators=1. Проверь ${MYSQL_ADL_CONFIG}."
 }
 
 prepare_adl_directories() {
