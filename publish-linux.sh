@@ -79,13 +79,13 @@ for entry in "${DESKTOP_PROJECTS[@]}"; do
     mkdir -p "$app_temp" "$app_output"
 
     log "Публикация $project_name"
-    dotnet publish "$project_file" \\
-        --configuration Release \\
-        --runtime linux-x64 \\
-        --self-contained true \\
-        -p:UseAppHost=true \\
-        -p:DebugType=None \\
-        -p:DebugSymbols=false \\
+    dotnet publish "$project_file" \
+        --configuration Release \
+        --runtime linux-x64 \
+        --self-contained true \
+        -p:UseAppHost=true \
+        -p:DebugType=None \
+        -p:DebugSymbols=false \
         --output "$app_temp"
 
     [[ -f "$app_temp/$executable_name" ]] || fail "Не найден исполняемый файл $project_name/$executable_name"
