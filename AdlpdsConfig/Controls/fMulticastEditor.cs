@@ -1,454 +1,348 @@
-﻿using AdlpdsConfig.Service;
+using System.Net;
+using System.Net.Sockets;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Threading;
+using AdlpdsConfig.Service;
+using AdlpdsConfig.Utils;
 using AdlpLib.Configuration.Application;
 using AdlpLib.Core;
 using AdlpLib.Models.Devices;
-using System.Net;
-using System.Net.Sockets;
 
-namespace AdlpdsConfig.Controls
+namespace AdlpdsConfig.Controls;
+
+/// <summary>Мультикаст-настройки устройства: режим статусов, свой адрес группы и IGMP-подписки.</summary>
+public sealed class fMulticastEditor : Window
 {
-    public partial class fMulticastEditor : Form
+    private readonly AdlpdsService _svc;
+    private readonly Device _device;
+    private readonly DeviceConfigRepository _repository;
+    private readonly long? _deviceId;
+
+    private readonly ComboBox _transport = new() { ItemsSource = new[] { "Broadcast (0)", "Multicast (1)" }, SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly TextBox _ownAddress = new() { FontFamily = new Avalonia.Media.FontFamily("Consolas, DejaVu Sans Mono, Liberation Mono, monospace") };
+    private readonly TextBox _subscriptions = new()
     {
-        private readonly AdlpdsService _svc;
-        private readonly Device _device;
+        AcceptsReturn = true,
+        TextWrapping = Avalonia.Media.TextWrapping.NoWrap,
+        FontFamily = new Avalonia.Media.FontFamily("Consolas, DejaVu Sans Mono, Liberation Mono, monospace")
+    };
+    private readonly Button _read = new() { Content = "Прочитать" };
+    private readonly Button _write = new() { Content = "Записать" };
+    private readonly TextBlock _status = new() { Text = "Ожидание чтения", VerticalAlignment = VerticalAlignment.Center };
 
-        private readonly ComboBox _transport = new();
-        private readonly TextBox _ownAddress = new();
-        private readonly TextBox _subscriptions = new();
-        private readonly Button _read = new();
-        private readonly Button _write = new();
-        private readonly Label _status = new();
+    private bool _busy;
+    private bool _available = true;
+    private bool _errorShown;
+    private bool _closed;
 
-        private bool _busy;
-        private bool _available = true;
-        private bool _errorShown;
-        private readonly DeviceConfigRepository _repository;
-        private readonly long? _deviceId;
+    internal fMulticastEditor(AdlpdsService svc, Device device, DeviceConfigRepository repository, long? deviceId)
+    {
+        _svc = svc;
+        _device = device;
+        _repository = repository;
+        _deviceId = deviceId;
 
-        internal fMulticastEditor(
-            AdlpdsService svc,
-            Device device,
-            DeviceConfigRepository repository,
-            long? deviceId)
+        Title = $"Мультикаст — {device.Name}";
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        MinWidth = 520;
+        MinHeight = 420;
+        Width = 650;
+        Height = 520;
+        ShowInTaskbar = false;
+
+        BuildInterface();
+
+        Opened += (_, _) => ReadMulticast();
+        Closed += (_, _) => _closed = true;
+    }
+
+    private string[] SubscriptionLines =>
+        (_subscriptions.Text ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.None);
+
+    private void SetSubscriptionLines(IEnumerable<string> lines) =>
+        _subscriptions.Text = string.Join(Environment.NewLine, lines);
+
+    private void BuildInterface()
+    {
+        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("190,*"), RowSpacing = 8 };
+        top.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        top.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        var l1 = new TextBlock { Text = "Режим статусов:", VerticalAlignment = VerticalAlignment.Center };
+        var l2 = new TextBlock { Text = "Свой адрес группы:", VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(_transport, 1);
+        Grid.SetRow(l2, 1);
+        Grid.SetRow(_ownAddress, 1);
+        Grid.SetColumn(_ownAddress, 1);
+        top.Children.Add(l1); top.Children.Add(_transport);
+        top.Children.Add(l2); top.Children.Add(_ownAddress);
+
+        var caption = new TextBlock { Text = "IGMP-подписки — до 32 IPv4-адресов, по одному на строку:", Margin = new Thickness(0, 10, 0, 4) };
+
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 10, 0, 0) };
+        buttons.Children.Add(_read);
+        buttons.Children.Add(_write);
+        buttons.Children.Add(_status);
+
+        _read.Click += (_, _) => ReadMulticast();
+        _write.Click += async (_, _) => await WriteMulticastAsync();
+
+        var panel = new DockPanel { Margin = new Thickness(12) };
+        var header = new StackPanel();
+        header.Children.Add(top);
+        header.Children.Add(caption);
+        DockPanel.SetDock(header, Dock.Top);
+        DockPanel.SetDock(buttons, Dock.Bottom);
+        panel.Children.Add(header);
+        panel.Children.Add(buttons);
+        panel.Children.Add(_subscriptions);
+        Content = panel;
+    }
+
+    private void ReadMulticast()
+    {
+        if(!_available || _busy)
+            return;
+
+        if(_device.Endpoint == null)
         {
-            _svc = svc;
-            _device = device;
-            _repository = repository;
-            _deviceId = deviceId;
-
-            Text = $"Мультикаст — {device.Name}";
-            StartPosition = FormStartPosition.CenterParent;
-            MinimumSize = new Size(520, 420);
-            Size = new Size(650, 520);
-
-            BuildInterface();
-
-            Shown += (_, _) => ReadMulticast();
+            MarkUnavailable("Устройство не подключено.");
+            return;
         }
 
-        private void BuildInterface()
+        SetBusy(true, "Чтение...");
+
+        try
         {
-            var layout = new TableLayoutPanel
+            bool sent = _svc.ReadMulticast(_device, (ignoredDevice, cfg, ok) =>
             {
-                Dock = DockStyle.Fill,
-                Padding = new Padding(10),
-                ColumnCount = 2,
-                RowCount = 4
-            };
-
-            layout.ColumnStyles.Add(
-                new ColumnStyle(SizeType.Absolute, 190));
-            layout.ColumnStyles.Add(
-                new ColumnStyle(SizeType.Percent, 100));
-
-            layout.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 35));
-            layout.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 35));
-            layout.RowStyles.Add(
-                new RowStyle(SizeType.Percent, 100));
-            layout.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 42));
-
-            _transport.DropDownStyle = ComboBoxStyle.DropDownList;
-            _transport.Items.AddRange(new object[]
-            {
-                "Broadcast (0)",
-                "Multicast (1)"
-            });
-            _transport.SelectedIndex = 0;
-            _transport.Dock = DockStyle.Fill;
-
-            _ownAddress.Dock = DockStyle.Fill;
-            _ownAddress.Font = new Font("Consolas", 10F);
-
-            _subscriptions.Multiline = true;
-            _subscriptions.AcceptsReturn = true;
-            _subscriptions.ScrollBars = ScrollBars.Vertical;
-            _subscriptions.WordWrap = false;
-            _subscriptions.Dock = DockStyle.Fill;
-            _subscriptions.Font = new Font("Consolas", 10F);
-
-            _read.Text = "Прочитать";
-            _read.AutoSize = true;
-            _read.Click += (_, _) => ReadMulticast();
-
-            _write.Text = "Записать";
-            _write.AutoSize = true;
-            _write.Click += (_, _) => WriteMulticast();
-
-            _status.AutoSize = true;
-            _status.Margin = new Padding(8, 7, 3, 3);
-            _status.Text = "Ожидание чтения";
-
-            var buttons = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                WrapContents = false,
-                Margin = new Padding(0)
-            };
-
-            buttons.Controls.Add(_read);
-            buttons.Controls.Add(_write);
-            buttons.Controls.Add(_status);
-
-            layout.Controls.Add(
-                new Label { Text = "Режим статусов:", AutoSize = true }, 0, 0);
-            layout.Controls.Add(_transport, 1, 0);
-
-            layout.Controls.Add(
-                new Label { Text = "Свой адрес группы:", AutoSize = true }, 0, 1);
-            layout.Controls.Add(_ownAddress, 1, 1);
-
-            layout.Controls.Add(
-                new Label
+                // Ответ приходит из сетевого потока.
+                Dispatcher.UIThread.Post(() =>
                 {
-                    Text = "IGMP-подписки — до 32 IPv4-адресов, по одному на строку:",
-                    AutoSize = true
-                }, 0, 2);
+                    if(_closed)
+                        return;
 
-            layout.Controls.RemoveAt(layout.Controls.Count - 1);
-            layout.Controls.Add(_subscriptions, 0, 2);
-            layout.SetColumnSpan(_subscriptions, 2);
-
-            layout.Controls.Add(buttons, 0, 3);
-            layout.SetColumnSpan(buttons, 2);
-
-            Controls.Add(layout);
-        }
-
-        private void ReadMulticast()
-        {
-            if(!_available || _busy)
-                return;
-
-            if(_device.Endpoint == null)
-            {
-                MarkUnavailable("Устройство не подключено.");
-                return;
-            }
-
-            SetBusy(true, "Чтение...");
-
-            try
-            {
-                bool sent = _svc.ReadMulticast(
-                    _device,
-                    (ignoredDevice, cfg, ok) =>
+                    if(!ok)
                     {
-                        if(IsDisposed || !IsHandleCreated)
-                            return;
+                        MarkUnavailable();
+                        return;
+                    }
 
-                        try
-                        {
-                            BeginInvoke(new Action(() =>
-                            {
-                                if(IsDisposed)
-                                    return;
+                    _transport.SelectedIndex = cfg.Transport == 1 ? 1 : 0;
+                    _ownAddress.Text = cfg.OwnAddress ?? "";
+                    SetSubscriptionLines(cfg.Subscriptions);
 
-                                if(!ok)
-                                {
-                                    MarkUnavailable();
-                                    return;
-                                }
+                    _ = ApplyMatchingSubscriptionsAsync(cfg);
 
-                                _transport.SelectedIndex =
-                                    cfg.Transport == 1 ? 1 : 0;
+                    SetBusy(false, "Параметры прочитаны");
+                });
+            });
 
-                                _ownAddress.Text = cfg.OwnAddress ?? "";
-                                _subscriptions.Lines =
-                                    cfg.Subscriptions.ToArray();
-
-                                _ = ApplyMatchingSubscriptionsAsync(cfg);
-
-                                SetBusy(false, "Параметры прочитаны");
-                            }));
-                        }
-                        catch(InvalidOperationException)
-                        {
-
-                        }
-                    });
-
-                if(!sent)
-                    MarkUnavailable("Не удалось отправить запрос чтения.");
-            }
-            catch(Exception ex)
-            {
-                MarkUnavailable(ex.Message);
-            }
+            if(!sent)
+                MarkUnavailable("Не удалось отправить запрос чтения.");
         }
-
-        private async Task ApplyMatchingSubscriptionsAsync(AdlpdsService.MulticastSettings cfg)
+        catch(Exception ex)
         {
-            try
-            {
-                var existing = cfg.Subscriptions
-                    .Where(x => !string.IsNullOrWhiteSpace(x))
-                    .Select(x => x.Trim())
-                    .ToList();
-
-                var matchingAddresses = _deviceId.HasValue
-                    ? await _repository.GetMatchingMulticastAddressesAsync(
-                        _deviceId.Value)
-                    : new List<string>();
-
-                var merged = existing
-                    .Concat(matchingAddresses)
-                    .Where(x => !string.Equals(
-                        x,
-                        cfg.OwnAddress?.Trim(),
-                        StringComparison.OrdinalIgnoreCase))
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-
-                if(merged.Count > AdlpdsService.MaxIgmpSlots)
-                {
-                    throw new InvalidOperationException(
-                        $"Найдено {merged.Count} подписок. " +
-                        $"Устройство поддерживает максимум " +
-                        $"{AdlpdsService.MaxIgmpSlots}.");
-                }
-
-                int addedCount = merged.Count - existing
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .Count();
-
-                cfg.Subscriptions = merged;
-
-                if(IsDisposed)
-                    return;
-
-                _subscriptions.Lines = merged.ToArray();
-
-                SetBusy(false, addedCount > 0
-                    ? $"Найдено новых подписок: {addedCount}"
-                    : "Параметры прочитаны");
-            }
-            catch(Exception ex)
-            {
-                if(IsDisposed)
-                    return;
-
-                SetBusy(false, "Ошибка поиска подписок");
-
-                MessageBox.Show(
-                    $"Ошибка поиска мультикаст-подписок:\n{ex.Message}",
-                    Text,
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
-            }
+            MarkUnavailable(ex.Message);
         }
+    }
 
-        private async void WriteMulticast()
+    private async Task ApplyMatchingSubscriptionsAsync(AdlpdsService.MulticastSettings cfg)
+    {
+        try
         {
-            if(!_available || _busy)
+            var existing = cfg.Subscriptions
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Select(x => x.Trim())
+                .ToList();
+
+            var matchingAddresses = _deviceId.HasValue
+                ? await _repository.GetMatchingMulticastAddressesAsync(_deviceId.Value)
+                : new List<string>();
+
+            var merged = existing
+                .Concat(matchingAddresses)
+                .Where(x => !string.Equals(x, cfg.OwnAddress?.Trim(), StringComparison.OrdinalIgnoreCase))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if(merged.Count > AdlpdsService.MaxIgmpSlots)
+            {
+                throw new InvalidOperationException(
+                    $"Найдено {merged.Count} подписок. " +
+                    $"Устройство поддерживает максимум {AdlpdsService.MaxIgmpSlots}.");
+            }
+
+            int addedCount = merged.Count - existing.Distinct(StringComparer.OrdinalIgnoreCase).Count();
+
+            cfg.Subscriptions = merged;
+
+            if(_closed)
                 return;
 
-            if(_device.Endpoint == null)
+            SetSubscriptionLines(merged);
+
+            SetBusy(false, addedCount > 0
+                ? $"Найдено новых подписок: {addedCount}"
+                : "Параметры прочитаны");
+        }
+        catch(Exception ex)
+        {
+            if(_closed)
+                return;
+
+            SetBusy(false, "Ошибка поиска подписок");
+            await Dialogs.Message(this, $"Ошибка поиска мультикаст-подписок:\n{ex.Message}", Title ?? "");
+        }
+    }
+
+    private async Task WriteMulticastAsync()
+    {
+        if(!_available || _busy)
+            return;
+
+        if(_device.Endpoint == null)
+        {
+            MarkUnavailable("Устройство не подключено.");
+            return;
+        }
+
+        var cfg = await CollectSettingsAsync();
+        if(cfg == null)
+            return;
+
+        SetBusy(true, "Запись...");
+
+        try
+        {
+            var ownerId = await _repository.GetMulticastAddressOwnerAsync(cfg.OwnAddress, _deviceId ?? 0);
+
+            if(ownerId.HasValue)
             {
-                MarkUnavailable("Устройство не подключено.");
+                SetBusy(false, $"Multicast-адрес {cfg.OwnAddress} уже назначен устройству ID {ownerId.Value}");
                 return;
             }
 
-            var cfg = CollectSettings();
+            _svc.WriteMulticast(_device, cfg);
 
-            if(cfg == null)
-                return;
-
-            SetBusy(true, "Запись...");
-
-            try
+            if(_deviceId.HasValue)
             {
-                var ownerId = await _repository.GetMulticastAddressOwnerAsync(cfg.OwnAddress, _deviceId ?? 0);
-
-                if(ownerId.HasValue)
-                {
-                    SetBusy(false,
-                        $"Multicast-адрес {cfg.OwnAddress} " +
-                        $"уже назначен устройству ID {ownerId.Value}");
-
-                    return;
-                }
-
-                _svc.WriteMulticast(_device, cfg);
-
-                if(_deviceId.HasValue)
-                {
-                    await _repository.SaveMulticastSettingsAsync(
-                        _deviceId.Value,
-                        cfg.OwnAddress,
-                        cfg.Subscriptions);
-
-                    SetBusy(false, "Настройки записаны и сохранены в БД");
-                }
-                else
-                {
-                    SetBusy(false,
-                        "Настройки отправлены устройству. " +
-                        "В БД не сохранены: устройство ещё не зарегистрировано.");
-                }
+                await _repository.SaveMulticastSettingsAsync(_deviceId.Value, cfg.OwnAddress, cfg.Subscriptions);
+                SetBusy(false, "Настройки записаны и сохранены в БД");
             }
-            catch(MulticastAddressInUseException ex)
+            else
             {
-                SetBusy(false, "Multicast-адрес уже используется");
-
-                string owner = ex.OwnerDeviceId.HasValue
-                    ? $"устройством ID {ex.OwnerDeviceId.Value}"
-                    : "другим устройством";
-
-                MessageBox.Show(
-                    $"Multicast-адрес {ex.Address} уже используется {owner}.\n\n" +
-                    "Настройки уже отправлены на устройство, но в БД не сохранены. " +
-                    "Укажите другой адрес и запишите настройки ещё раз.",
-                    Text,
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
-
-                _ownAddress.Focus();
-                _ownAddress.SelectAll();
-            }
-            catch(Exception ex)
-            {
-                SetBusy(false, "Ошибка записи или сохранения");
-
-                MessageBox.Show(
-                    $"Ошибка записи мультикаст-настроек:\n{ex.Message}",
-                    Text,
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                SetBusy(false, "Настройки отправлены устройству. В БД не сохранены: устройство ещё не зарегистрировано.");
             }
         }
-
-        private AdlpdsService.MulticastSettings? CollectSettings()
+        catch(MulticastAddressInUseException ex)
         {
-            var cfg = new AdlpdsService.MulticastSettings
+            SetBusy(false, "Multicast-адрес уже используется");
+
+            string owner = ex.OwnerDeviceId.HasValue
+                ? $"устройством ID {ex.OwnerDeviceId.Value}"
+                : "другим устройством";
+
+            await Dialogs.Message(this,
+                $"Multicast-адрес {ex.Address} уже используется {owner}.\n\n" +
+                "Настройки уже отправлены на устройство, но в БД не сохранены. " +
+                "Укажите другой адрес и запишите настройки ещё раз.",
+                Title ?? "");
+
+            _ownAddress.Focus();
+            _ownAddress.SelectAll();
+        }
+        catch(Exception ex)
+        {
+            SetBusy(false, "Ошибка записи или сохранения");
+            await Dialogs.Message(this, $"Ошибка записи мультикаст-настроек:\n{ex.Message}", Title ?? "");
+        }
+    }
+
+    private async Task<AdlpdsService.MulticastSettings?> CollectSettingsAsync()
+    {
+        var cfg = new AdlpdsService.MulticastSettings
+        {
+            Transport = (byte)(_transport.SelectedIndex == 1 ? 1 : 0)
+        };
+
+        string own = (_ownAddress.Text ?? "").Trim();
+
+        if(own.Length > 0)
+        {
+            if(!IsMulticastAddress(own))
             {
-                Transport = (byte)(_transport.SelectedIndex == 1 ? 1 : 0)
-            };
-
-            string own = _ownAddress.Text.Trim();
-
-            if(own.Length > 0)
-            {
-                if(!IsMulticastAddress(own))
-                {
-                    MessageBox.Show(
-                        "Свой адрес должен быть IPv4-мультикастом " +
-                        "(224.0.0.0–239.255.255.255).",
-                        Text,
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-
-                    return null;
-                }
-
-                cfg.OwnAddress = own;
+                await Dialogs.Message(this, "Свой адрес должен быть IPv4-мультикастом (224.0.0.0–239.255.255.255).", Title ?? "");
+                return null;
             }
 
-            foreach(string line in _subscriptions.Lines)
+            cfg.OwnAddress = own;
+        }
+
+        foreach(string line in SubscriptionLines)
+        {
+            string address = line.Trim();
+
+            if(address.Length == 0)
+                continue;
+
+            if(!IsMulticastAddress(address))
             {
-                string address = line.Trim();
-
-                if(address.Length == 0)
-                    continue;
-
-                if(!IsMulticastAddress(address))
-                {
-                    MessageBox.Show(
-                        $"Некорректный адрес подписки: {address}",
-                        Text,
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-
-                    return null;
-                }
-
-                if(!cfg.Subscriptions.Contains(address))
-                    cfg.Subscriptions.Add(address);
-
-                if(cfg.Subscriptions.Count > 32)
-                {
-                    MessageBox.Show(
-                        "Максимальное количество подписок — 32.",
-                        Text,
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-
-                    return null;
-                }
+                await Dialogs.Message(this, $"Некорректный адрес подписки: {address}", Title ?? "");
+                return null;
             }
 
-            return cfg;
-        }
+            if(!cfg.Subscriptions.Contains(address))
+                cfg.Subscriptions.Add(address);
 
-        private void SetBusy(bool busy, string status)
-        {
-            _busy = busy;
-
-            _read.Enabled = !busy && _available;
-            _write.Enabled = !busy && _available;
-            _transport.Enabled = !busy && _available;
-            _ownAddress.Enabled = !busy && _available;
-            _subscriptions.Enabled = !busy && _available;
-
-            _status.Text = status;
-        }
-
-        private void MarkUnavailable(string? details = null)
-        {
-            _available = false;
-            SetBusy(false, "Мультикаст недоступен");
-
-            if(_errorShown)
-                return;
-
-            _errorShown = true;
-
-            string message =
-                "Мультикаст недоступен. Не удалось прочитать параметры устройства.";
-
-            if(!string.IsNullOrWhiteSpace(details))
-                message += Environment.NewLine + Environment.NewLine + details;
-
-            MessageBox.Show(
-                this,
-                message,
-                Text,
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
-        }
-
-        private static bool IsMulticastAddress(string address)
-        {
-            if(!IPAddress.TryParse(address, out var ip) ||
-                ip.AddressFamily != AddressFamily.InterNetwork)
+            if(cfg.Subscriptions.Count > 32)
             {
-                return false;
+                await Dialogs.Message(this, "Максимальное количество подписок — 32.", Title ?? "");
+                return null;
             }
-
-            byte[] bytes = ip.GetAddressBytes();
-            return bytes[0] >= 224 && bytes[0] <= 239;
         }
+
+        return cfg;
+    }
+
+    private void SetBusy(bool busy, string status)
+    {
+        _busy = busy;
+
+        _read.IsEnabled = !busy && _available;
+        _write.IsEnabled = !busy && _available;
+        _transport.IsEnabled = !busy && _available;
+        _ownAddress.IsEnabled = !busy && _available;
+        _subscriptions.IsEnabled = !busy && _available;
+
+        _status.Text = status;
+    }
+
+    private void MarkUnavailable(string? details = null)
+    {
+        _available = false;
+        SetBusy(false, "Мультикаст недоступен");
+
+        if(_errorShown)
+            return;
+
+        _errorShown = true;
+
+        string message = "Мультикаст недоступен. Не удалось прочитать параметры устройства.";
+
+        if(!string.IsNullOrWhiteSpace(details))
+            message += Environment.NewLine + Environment.NewLine + details;
+
+        _ = Dialogs.Message(this, message, Title ?? "");
+    }
+
+    private static bool IsMulticastAddress(string address)
+    {
+        if(!IPAddress.TryParse(address, out var ip) || ip.AddressFamily != AddressFamily.InterNetwork)
+            return false;
+
+        byte[] bytes = ip.GetAddressBytes();
+        return bytes[0] >= 224 && bytes[0] <= 239;
     }
 }

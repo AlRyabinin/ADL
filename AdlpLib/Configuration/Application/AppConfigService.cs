@@ -20,7 +20,11 @@ namespace AdlpLib.Configuration.Application
         /// Каталог, в котором хранится файл конфигурации.
         /// </summary>
         public static string ConfigDirectory { get; } = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            // Windows: %ProgramData%. Linux/macOS: CommonApplicationData указывает на /usr/share,
+            // куда обычный пользователь писать не может, поэтому используем каталог пользователя (~/.config).
+            Environment.GetFolderPath(OperatingSystem.IsWindows()
+                ? Environment.SpecialFolder.CommonApplicationData
+                : Environment.SpecialFolder.ApplicationData),
             CompanyFolder, AppFolder);
 
         /// <summary>

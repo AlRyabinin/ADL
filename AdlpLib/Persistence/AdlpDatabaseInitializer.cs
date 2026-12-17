@@ -5,61 +5,34 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AdlpLib.Persistence;
 
-/// <summary>
-/// Initializes the ADL database. MySQL is the primary provider and uses EF Core migrations.
-/// SQLite is retained for local development and creates a fresh schema with EnsureCreated.
-/// </summary>
+/// <summary>Applies pending migrations, serializing calls within this process.</summary>
 public static class AdlpDatabaseInitializer
 {
-    private const string MySqlProvider = "Microting.EntityFrameworkCore.MySql";
-    private const string SqliteProvider = "Microsoft.EntityFrameworkCore.Sqlite";
-
     private static readonly SemaphoreSlim MigrationLock = new(1, 1);
 
-    /// <summary>
-    /// Applies the MySQL migration set or creates a fresh SQLite development database.
-    /// </summary>
     public static async Task ApplyPendingMigrationsAsync(
-        AdlpDbContext db,
-        CancellationToken cancellationToken = default)
+    AdlpDbContext db, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(db);
-
         await MigrationLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var provider = db.Database.ProviderName;
-
-            if(string.Equals(provider, MySqlProvider, StringComparison.Ordinal))
+            bool mysql = db.Database.ProviderName == "Microting.EntityFrameworkCore.MySql";
+            if(mysql)
             {
-                // Keep one connection open so the session setting applies to all DDL commands.
+                // Держим одно соединение открытым, чтобы SET действовал на все DDL миграций.
                 await db.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-                try
-                {
-                    await db.Database.ExecuteSqlRawAsync(
-                        "SET SESSION default_storage_engine = InnoDB;",
-                        cancellationToken).ConfigureAwait(false);
-
-                    await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-                }
-                finally
-                {
-                    await db.Database.CloseConnectionAsync().ConfigureAwait(false);
-                }
-
-                return;
+                await db.Database.ExecuteSqlRawAsync(
+                    "SET SESSION default_storage_engine = InnoDB;", cancellationToken).ConfigureAwait(false);
             }
-
-            if(string.Equals(provider, SqliteProvider, StringComparison.Ordinal))
+            try
             {
-                // SQLite is a development fallback. Its schema is created from the current model;
-                // the migration assembly is intentionally baselined for MySQL only.
-                await db.Database.EnsureCreatedAsync(cancellationToken).ConfigureAwait(false);
-                return;
+                await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
             }
-
-            throw new NotSupportedException(
-                $"Database provider '{provider ?? "<null>"}' is not supported.");
+            finally
+            {
+                if(mysql) await db.Database.CloseConnectionAsync().ConfigureAwait(false);
+            }
         }
         finally
         {

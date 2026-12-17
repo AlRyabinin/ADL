@@ -156,7 +156,10 @@ namespace Network
                 U.EnableBroadcast = true;
                 U.MulticastLoopback = false;
 
-                U.Client.Bind(localEp);
+                // Linux: сокет, привязанный к конкретному unicast-адресу, не получает broadcast-пакеты
+                // (Windows получает), а устройства рассылают STATUS именно broadcast'ом.
+                // Поэтому на Linux слушаем порт на всех адресах; адрес интерфейса остаётся в localEp.
+                U.Client.Bind(OperatingSystem.IsLinux() ? new IPEndPoint(IPAddress.Any, Port) : localEp);
 
                 Debug.WriteLine("Bind to " + A + ":" + Port);
                 mState = new UdpState(localEp, U);

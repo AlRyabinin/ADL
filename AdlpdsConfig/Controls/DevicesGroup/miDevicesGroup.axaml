@@ -1,0 +1,60 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AdlpdsConfig.Controls.DevicesGroup.miDevicesGroup"
+        x:CompileBindings="False"
+        Title="Группы устройств"
+        Width="800" Height="280"
+        MinWidth="640" MinHeight="260"
+        CanResize="True"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+
+  <Window.Styles>
+    <Style Selector="WrapPanel > Button">
+      <Setter Property="Margin" Value="0,0,8,0" />
+      <Setter Property="MinWidth" Value="90" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+  </Window.Styles>
+
+  <StackPanel Margin="16" Spacing="12">
+
+    <Grid ColumnDefinitions="100,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+      <TextBlock Text="Группы:" VerticalAlignment="Center" />
+      <ComboBox x:Name="GroupsComboBox" Grid.Column="1" HorizontalAlignment="Stretch">
+        <ComboBox.ItemTemplate>
+          <DataTemplate>
+            <TextBlock Text="{Binding DisplayText}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <WrapPanel Grid.Row="1" Grid.Column="1">
+        <Button x:Name="CreateButton" Content="Создать" />
+        <Button x:Name="EditGroupButton" Content="Изменить" />
+        <Button x:Name="DeleteButton" Content="Удалить" />
+        <Button x:Name="LoadGroupButton" Content="Загрузить" />
+        <Button x:Name="SaveGroupButton" Content="Сохранить" />
+      </WrapPanel>
+    </Grid>
+
+    <Separator />
+
+    <Grid ColumnDefinitions="100,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+      <TextBlock Text="Устройства:" VerticalAlignment="Center" />
+      <ComboBox x:Name="DevicesComboBox" Grid.Column="1" HorizontalAlignment="Stretch">
+        <ComboBox.ItemTemplate>
+          <DataTemplate>
+            <TextBlock Text="{Binding DisplayText}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <WrapPanel Grid.Row="1" Grid.Column="1">
+        <Button x:Name="CreateDeviceButton" Content="Создать" />
+        <Button x:Name="EditButton" Content="Изменить" />
+        <Button x:Name="DeleteDeviceButton" Content="Удалить" />
+        <Button x:Name="LoadDeviceButton" Content="Загрузить" />
+        <Button x:Name="RefreshButton" Content="Обновить" />
+      </WrapPanel>
+    </Grid>
+  </StackPanel>
+</Window>

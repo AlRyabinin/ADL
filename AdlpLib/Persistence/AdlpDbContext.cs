@@ -1,4 +1,4 @@
-﻿using AdlpLib.Persistence.Entities;
+using AdlpLib.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -52,9 +52,10 @@ public sealed class AdlpDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        ConfigureModel(modelBuilder);
+
         var isMySql = Database.ProviderName?.Contains("MySql") == true;
 
-        ConfigureModel(modelBuilder, isMySql);
         ConfigureUsers(modelBuilder, isMySql);
 
         base.OnModelCreating(modelBuilder);
@@ -162,11 +163,11 @@ public sealed class AdlpDbContext : DbContext
         });
     }
 
-    internal static void ConfigureModel(ModelBuilder modelBuilder, bool isMySql)
+    internal static void ConfigureModel(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<ListSidEntity>(entity =>
         {
-            entity.ToTable("listSID");
+            entity.ToTable("listSID", table => table.ExcludeFromMigrations());
 
             entity.HasKey(x => x.PkListSid);
 
@@ -180,7 +181,7 @@ public sealed class AdlpDbContext : DbContext
             entity.Property(x => x.NameObjSid)
                 .HasColumnName("NameObjSID")
                 .HasMaxLength(64)
-                .IsRequired(false);
+                .IsRequired();
 
             entity.Property(x => x.IdTxtDCon)
                 .HasColumnName("idtxtDCon")
@@ -196,29 +197,14 @@ public sealed class AdlpDbContext : DbContext
                 .HasMaxLength(50)
                 .IsRequired();
 
-            var dateRec = entity.Property(x => x.DateRec)
+            entity.Property(x => x.DateRec)
                 .HasColumnName("DateRec")
                 .IsRequired(false);
 
-            if(isMySql)
-                dateRec.HasColumnType("datetime");
-            else
-                dateRec.HasColumnType("TEXT");
-
-            var dateRecOn = entity.Property(x => x.DateRecOn)
+            entity.Property(x => x.DateRecOn)
                 .HasColumnName("DateRecOn")
-                .IsRequired();
-
-            if(isMySql)
-                dateRecOn
-                    .HasColumnType("timestamp")
-                    .HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP");
-            else
-                dateRecOn
-                    .HasColumnType("TEXT")
-                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
-
-            dateRecOn.ValueGeneratedOnAddOrUpdate();
+                .IsRequired()
+                .ValueGeneratedOnAddOrUpdate();
 
             entity.Property(x => x.ObjectId).HasColumnName("ObjectId").IsRequired(false);
             entity.HasOne(x => x.ObjectRecord).WithMany()
@@ -227,61 +213,28 @@ public sealed class AdlpDbContext : DbContext
 
         modelBuilder.Entity<ObjectEntity>(entity =>
         {
-            entity.ToTable("Object");
-
+            entity.ToTable("Object", table => table.ExcludeFromMigrations());
             entity.HasKey(x => x.Id);
-
-            entity.Property(x => x.Id)
-                .ValueGeneratedOnAdd();
-
-            entity.Property(x => x.Name)
-                .HasColumnName("name")
-                .HasMaxLength(255)
-                .IsRequired();
-
-            entity.Property(x => x.RegWebUser)
-                .HasColumnName("regWebUser")
-                .HasMaxLength(50)
-                .IsRequired();
-
-            var dateRec = entity.Property(x => x.DateRec)
-                .HasColumnName("DateRec")
-                .IsRequired(false);
-
-            if(isMySql)
-                dateRec.HasColumnType("datetime");
-            else
-                dateRec.HasColumnType("TEXT");
-
-            var dateRecOn = entity.Property(x => x.DateRecOn)
-                .HasColumnName("DateRecOn");
-
-            if(isMySql)
-                dateRecOn
-                    .HasColumnType("timestamp")
-                    .HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP");
-            else
-                dateRecOn
-                    .HasColumnType("TEXT")
-                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
-
-            dateRecOn.ValueGeneratedOnAddOrUpdate();
+            entity.Property(x => x.Id).ValueGeneratedOnAdd();
+            entity.Property(x => x.Name).HasColumnName("name").HasMaxLength(255).IsRequired();
+            entity.Property(x => x.RegWebUser).HasColumnName("regWebUser").HasMaxLength(50)
+                  .ValueGeneratedOnAddOrUpdate();
+            entity.Property(x => x.DateRec).HasColumnName("DateRec").ValueGeneratedOnAdd();
+            entity.Property(x => x.DateRecOn).HasColumnName("DateRecOn").ValueGeneratedOnAddOrUpdate();
         });
 
         modelBuilder.Entity<ListUuidEntity>(entity =>
         {
-            entity.ToTable("listUUID");
+            entity.ToTable("listUUID", table => table.ExcludeFromMigrations());
 
             entity.HasKey(x => x.PkListUuid);
 
-            var pkListUuid = entity.Property(x => x.PkListUuid)
+            entity.Property(x => x.PkListUuid)
                 .HasColumnName("PKlistUUID")
                 .HasMaxLength(36)
                 .IsFixedLength()
+                .UseCollation("utf8_general_ci")
                 .IsRequired();
-
-            if(isMySql)
-                pkListUuid.UseCollation("utf8_general_ci");
 
             entity.Property(x => x.Sn)
                 .HasColumnName("SN")
@@ -335,37 +288,14 @@ public sealed class AdlpDbContext : DbContext
                 .HasMaxLength(50)
                 .IsRequired();
 
-            var dateRec = entity.Property(x => x.DateRec)
+            entity.Property(x => x.DateRec)
                 .HasColumnName("DateRec")
                 .IsRequired(false);
 
-            if(isMySql)
-                dateRec.HasColumnType("datetime");
-            else
-                dateRec.HasColumnType("TEXT");
-
-            var dateRecOn = entity.Property(x => x.DateRecOn)
+            entity.Property(x => x.DateRecOn)
                 .HasColumnName("DateRecOn")
+                .ValueGeneratedOnAddOrUpdate()
                 .IsRequired();
-
-            if(isMySql)
-                dateRecOn
-                    .HasColumnType("timestamp")
-                    .HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP");
-            else
-                dateRecOn
-                    .HasColumnType("TEXT")
-                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
-
-            dateRecOn.ValueGeneratedOnAddOrUpdate();
-
-            entity.HasIndex(x => new { x.FkListSid, x.FkTypeDevices, x.NumBlock })
-                .IsUnique()
-                .HasDatabaseName("UK_listUUID");
-
-            entity.HasIndex(x => new { x.Sn, x.Port })
-                .IsUnique()
-                .HasDatabaseName("UX_listUUID_SN_Port");
         });
 
         modelBuilder.Entity<DeviceEntity>(entity =>
@@ -397,14 +327,7 @@ public sealed class AdlpDbContext : DbContext
             entity.Property(e => e.CreatedBy).HasMaxLength(100);
             entity.Property(e => e.UpdatedBy).HasMaxLength(100);
             entity.HasIndex(e => new { e.PkListUuid, e.Block }).IsUnique();
-            var pkListUuid = entity.Property(x => x.PkListUuid)
-                .HasColumnName("PKlistUUID")
-                .HasMaxLength(36)
-                .IsFixedLength()
-                .IsRequired(false);
-
-            if(isMySql)
-                pkListUuid.UseCollation("utf8_general_ci");
+            entity.Property(x => x.PkListUuid).HasColumnName("PKlistUUID").HasMaxLength(36).IsFixedLength().UseCollation("utf8_general_ci").IsRequired(false);
             entity.HasOne(x => x.UuidRecord).WithMany().HasForeignKey(x => x.PkListUuid).OnDelete(DeleteBehavior.Restrict);
             entity.Property(x => x.PkListSid).HasColumnName("PKlistSID").HasColumnType("char(8)").HasMaxLength(8).IsFixedLength();
             entity.HasOne(x => x.SidRecord).WithMany().HasForeignKey(x => x.PkListSid).OnDelete(DeleteBehavior.Restrict);
@@ -412,7 +335,8 @@ public sealed class AdlpDbContext : DbContext
 
         modelBuilder.Entity<TaypeDeviceEntity>(entity =>
         {
-            entity.ToTable("taypeDevices");
+            entity.ToTable("taypeDevices",
+                table => table.ExcludeFromMigrations());
 
             entity.HasKey(x => x.PkTaypeDevices);
 
@@ -429,12 +353,10 @@ public sealed class AdlpDbContext : DbContext
                 .HasColumnName("idtxtDCon_txt_name")
                 .IsRequired();
 
-            var brend = entity.Property(x => x.Brend)
+            entity.Property(x => x.Brend)
                 .HasColumnName("Brend")
+                .HasColumnType("enum('etc','ADL')")
                 .HasDefaultValue("ADL");
-
-            if(isMySql)
-                brend.HasColumnType("enum('etc','ADL')");
 
             entity.Property(x => x.TypeCodeUnit)
                 .HasColumnName("typeCodeUnit")
@@ -451,27 +373,13 @@ public sealed class AdlpDbContext : DbContext
                 .HasMaxLength(50)
                 .IsRequired();
 
-            var dateRec = entity.Property(x => x.DateRec)
+            entity.Property(x => x.DateRec)
                 .HasColumnName("DateRec");
 
-            if(isMySql)
-                dateRec.HasColumnType("datetime");
-            else
-                dateRec.HasColumnType("TEXT");
-
-            var dateRecOn = entity.Property(x => x.DateRecOn)
-                .HasColumnName("DateRecOn");
-
-            if(isMySql)
-                dateRecOn
-                    .HasColumnType("timestamp")
-                    .HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP");
-            else
-                dateRecOn
-                    .HasColumnType("TEXT")
-                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
-
-            dateRecOn.ValueGeneratedOnAddOrUpdate();
+            entity.Property(x => x.DateRecOn)
+                .HasColumnName("DateRecOn")
+                .HasColumnType("timestamp")
+                .ValueGeneratedOnAddOrUpdate();
         });
 
         modelBuilder.Entity<DeviceMulticastAddressEntity>(entity =>

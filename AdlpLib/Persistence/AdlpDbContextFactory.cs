@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using AdlpLib.Configuration.Application;
 using Microsoft.Data.Sqlite;
@@ -42,7 +42,7 @@ public sealed class AdlpDesignTimeDbContextFactory : IDesignTimeDbContextFactory
 {
     public AdlpDbContext CreateDbContext(string[] args)
     {
-        var provider = Environment.GetEnvironmentVariable("ADLP_DB_PROVIDER") ?? "MySQL";
+        var provider = Environment.GetEnvironmentVariable("ADLP_DB_PROVIDER") ?? "SQLite";
         var connectionString = Environment.GetEnvironmentVariable("ADLP_CONNECTION_STRING");
         if (string.Equals(provider, "MySQL", StringComparison.OrdinalIgnoreCase))
         {

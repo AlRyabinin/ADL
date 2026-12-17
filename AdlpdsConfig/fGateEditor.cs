@@ -1,323 +1,348 @@
-using AdlpLib.Core;
-using AdlpLib.LiveConfig;
-using AdlpdsConfig.Service;
-using System.ComponentModel;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Threading;
+using AdlpdsConfig.Controls;
+using AdlpdsConfig.Service;
+using AdlpdsConfig.Utils;
+using AdlpLib.Core;
+using AdlpLib.LiveConfig;
 
-namespace AdlpdsConfig
+namespace AdlpdsConfig;
+
+/// <summary>
+/// Редактор конфигурации гейта (INDIGATE — пиксельгейт).
+/// Каналы отображения состояния линий управления (PARAM_OBJECT_PIXELGATE_CHANNEL).
+/// Источники: устройство (живой GET_PARAM), дефолт, файл, пресет из базы.
+/// </summary>
+internal sealed class fGateEditor : Window
 {
-    /// <summary>
-    /// Редактор конфигурации гейта (INDIGATE — пиксельгейт).
-    /// Каналы отображения состояния линий управления (PARAM_OBJECT_PIXELGATE_CHANNEL).
-    /// Источники: устройство (живой GET_PARAM), дефолт, файл, пресет из базы.
-    /// </summary>
-    internal partial class fGateEditor : Form
+    private static readonly JsonSerializerOptions JsonOpts = new()
     {
-        private static readonly JsonSerializerOptions JsonOpts = new()
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.Create(UnicodeRanges.BasicLatin, UnicodeRanges.Cyrillic)
+    };
+
+    private readonly AdlpdsService Svc;
+    private readonly Device? Device;
+    private readonly Guid DbKey;
+    private readonly IDeviceConfigStore? Store;
+    private readonly bool HasDevice;
+    private bool _closed;
+
+    private EditableGrid<LivePixelgateChannelCfg> Channels = null!;
+    private readonly ContentControl _channelsHost = new();
+
+    private readonly NumericUpDown udBlock = new() { Minimum = 1, Maximum = 999, Value = 1, FormatString = "0", Width = 120 };
+    private readonly TextBlock lBaseChannel = new() { Text = "Блок 1: базовый канал 1", VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock lStatus = new() { Margin = new Thickness(12, 6) };
+
+    private readonly Button bRead = new() { Content = "Загрузить с устройства" };
+    private readonly Button bDefault = new() { Content = "По умолчанию" };
+    private readonly Button bOpenFile = new() { Content = "Открыть файл…" };
+    private readonly Button bLoadPreset = new() { Content = "Текущий пресет" };
+    private readonly Button bWrite = new() { Content = "Записать на устройство" };
+    private readonly Button bSavePreset = new() { Content = "Сохранить пресет…" };
+    private readonly Button bSaveFile = new() { Content = "Сохранить в файл…" };
+    private readonly Button bClose = new() { Content = "Закрыть", MinWidth = 100 };
+
+    public fGateEditor(AdlpdsService svc, Device? device, Guid dbKey, IDeviceConfigStore? store)
+    {
+        Svc = svc;
+        Device = device;
+        DbKey = dbKey;
+        Store = store;
+        HasDevice = device != null;
+
+        Title = HasDevice
+            ? $"Редактор гейта — {Device!.Name} ({Device.Endpoint})"
+            : "Редактор гейта";
+        Width = 960;
+        Height = 640;
+        MinWidth = 780;
+        MinHeight = 520;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+
+        BuildLayout();
+        SetChannels(new List<LivePixelgateChannelCfg>());
+        UpdateBaseChannel();
+
+        Opened += (_, _) => OnLoaded();
+        Closed += (_, _) => _closed = true;
+    }
+
+    private void BuildLayout()
+    {
+        static StackPanel Row(params Control[] items)
         {
-            WriteIndented = true,
-            Encoder = JavaScriptEncoder.Create(UnicodeRanges.BasicLatin, UnicodeRanges.Cyrillic)
+            var p = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            foreach(var i in items) p.Children.Add(i);
+            return p;
+        }
+        static Border Group(string title, Control content) => new()
+        {
+            BorderBrush = Avalonia.Media.Brushes.Gray,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(3),
+            Padding = new Thickness(10),
+            Child = new StackPanel { Spacing = 6, Children = { new TextBlock { Text = title, FontWeight = Avalonia.Media.FontWeight.SemiBold }, content } }
         };
 
-        private readonly AdlpdsService Svc;
-        private readonly Device Device;
-        private readonly Guid DbKey;
-        private readonly IDeviceConfigStore Store;
-        private readonly bool HasDevice;
+        var source = Group("Источник", Row(bRead, bDefault, bOpenFile, bLoadPreset));
+        var write = Group("Запись", Row(bWrite, bSavePreset, bSaveFile));
+        var blockRow = Row(new TextBlock { Text = "Блок:", VerticalAlignment = VerticalAlignment.Center }, udBlock, lBaseChannel);
 
-        private BindingList<LivePixelgateChannelCfg> Channels = new();
+        var tabs = new TabControl { Margin = new Thickness(12, 6) };
+        tabs.Items.Add(new TabItem { Header = "Линии управления", Content = _channelsHost });
 
-        private bool Busy;
+        var top = new StackPanel { Spacing = 8, Margin = new Thickness(12, 12, 12, 0) };
+        top.Children.Add(source);
+        top.Children.Add(write);
+        top.Children.Add(blockRow);
 
-        public fGateEditor()
+        var bottom = new DockPanel { Margin = new Thickness(12) };
+        DockPanel.SetDock(bClose, Dock.Right);
+        bClose.HorizontalContentAlignment = HorizontalAlignment.Center;
+        bottom.Children.Add(bClose);
+        bottom.Children.Add(lStatus);
+
+        var root = new DockPanel();
+        DockPanel.SetDock(top, Dock.Top);
+        DockPanel.SetDock(bottom, Dock.Bottom);
+        root.Children.Add(top);
+        root.Children.Add(bottom);
+        root.Children.Add(tabs);
+        Content = root;
+
+        udBlock.ValueChanged += (_, _) => UpdateBaseChannel();
+        bDefault.Click += (_, _) => LoadConfig(LiveConfigDefaults.CreateGateDefault((int)(udBlock.Value ?? 1)));
+        bClose.Click += (_, _) => Close();
+        bRead.Click += async (_, _) => await ReadAsync();
+        bWrite.Click += async (_, _) => await WriteAsync();
+        bOpenFile.Click += async (_, _) => await OpenFileAsync();
+        bSaveFile.Click += async (_, _) => await SaveFileAsync();
+        bLoadPreset.Click += async (_, _) => await LoadPresetAsync();
+        bSavePreset.Click += async (_, _) => await SavePresetAsync();
+    }
+
+    private Task Info(string text) => Dialogs.Message(this, text, Title ?? "");
+
+    private void SetChannels(IEnumerable<LivePixelgateChannelCfg> items)
+    {
+        EditableGrid<LivePixelgateChannelCfg>? grid = null;
+        grid = Channels = new EditableGrid<LivePixelgateChannelCfg>(items, createItem: null, allowRemove: false);
+        grid.AddText("Локальный", "Local", readOnly: true).AddText("Имя", "Name").AddText("Канал", "Index");
+        _channelsHost.Content = grid;
+    }
+
+    private void OnLoaded()
+    {
+        int block = HasDevice ? Device!.Block : 1;
+        udBlock.Value = Math.Max(udBlock.Minimum, Math.Min(udBlock.Maximum, block));
+
+        var preset = Store?.GetCurrentPreset(DbKey);
+        if(preset?.Gate != null)
         {
-            InitializeComponent();
-
-            dgvChannels.DataSource = Channels;
-        }
-
-        public fGateEditor(AdlpdsService svc, Device device, Guid dbKey, IDeviceConfigStore store) : this()
-        {
-            Svc = svc;
-            Device = device;
-            DbKey = dbKey;
-            Store = store;
-            HasDevice = device != null;
-
-            Text = HasDevice
-                ? $"Редактор гейта — {Device.Name} ({Device.Endpoint})"
-                : "Редактор гейта";
-        }
-
-        private void fGateEditor_Load(object? sender, EventArgs e)
-        {
-            if (DesignMode)
-                return;
-
-            var wa = Screen.FromControl(this).WorkingArea;
-            if (Width > wa.Width)
-                Width = wa.Width;
-            if (Height > wa.Height)
-                Height = wa.Height;
-
-            int block = HasDevice ? Device.Block : 1;
-            udBlock.Value = Math.Max(udBlock.Minimum, Math.Min(udBlock.Maximum, block));
-
-            var preset = Store?.GetCurrentPreset(DbKey);
-            if (preset?.Gate != null)
-            {
-                LoadConfig(preset.Gate);
-                lStatus.Text = "Загружен текущий пресет «" + preset.PresetName + "»";
-            }
-            else
-            {
-                LoadConfig(LiveConfigDefaults.CreateGateDefault(block));
-            }
-            UpdatePresetButton();
-        }
-
-        private void udBlock_ValueChanged(object? sender, EventArgs e) => UpdateBaseChannel();
-
-        private void dgvChannels_DataError(object? sender, DataGridViewDataErrorEventArgs e) => e.ThrowException = false;
-
-        private void bDefault_Click(object? sender, EventArgs e) => LoadConfig(LiveConfigDefaults.CreateGateDefault((int)udBlock.Value));
-
-        private void bClose_Click(object? sender, EventArgs e) => Close();
-
-        private void UpdateBaseChannel()
-        {
-            if (udBlock == null || lBaseChannel == null)
-                return;
-            int baseCh = 1 + ((int)udBlock.Value - 1) * LiveConfigDefaults.ChannelsPerBlock;
-            lBaseChannel.Text = $"Блок {udBlock.Value}: базовый канал {baseCh}";
-        }
-
-        private static LivePixelgateChannelCfg CloneChannel(LivePixelgateChannelCfg c) => new()
-        {
-            Local = c.Local,
-            Name = c.Name,
-            Index = c.Index
-        };
-
-        private void LoadConfig(LiveGateConfig cfg)
-        {
-            Channels = new BindingList<LivePixelgateChannelCfg>(
-                cfg.Channels.OrderBy(c => c.Local).Select(CloneChannel).ToList());
-
-            dgvChannels.DataSource = Channels;
-
-            udBlock.Value = Math.Max(udBlock.Minimum, Math.Min(udBlock.Maximum, cfg.Block));
-
-            UpdateBaseChannel();
-            lStatus.Text = $"Загружено: {Channels.Count} каналов отображения";
-        }
-
-        private LiveGateConfig BuildConfig()
-        {
-            return new LiveGateConfig
-            {
-                Block = (int)udBlock.Value,
-                Channels = Channels.Select(CloneChannel).ToList()
-            };
-        }
-
-        private void SetBusy(bool busy, string text)
-        {
-            Busy = busy;
-            lStatus.Text = text;
-            bRead.Enabled = !busy;
-            bDefault.Enabled = !busy;
-            bOpenFile.Enabled = !busy;
-            bWrite.Enabled = !busy;
-            bSavePreset.Enabled = !busy;
-            bLoadPreset.Enabled = !busy;
-            bSaveFile.Enabled = !busy;
-        }
-
-        private void bRead_Click(object? sender, EventArgs e)
-        {
-            if (!HasDevice)
-            {
-                MessageBox.Show("Нет устройства.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            SetBusy(true, $"Чтение с устройства {Device.Endpoint}…");
-            bool sent = Svc.ReadGateConfig(Device, (dev, cfg, ok) =>
-                BeginInvoke(new Action(() =>
-                {
-                    if (IsDisposed)
-                        return;
-                    SetBusy(false, ok
-                        ? "Конфигурация прочитана с устройства"
-                        : "Не удалось прочитать конфигурацию с устройства (таймаут).");
-                    if (ok)
-                        LoadConfig(cfg);
-                })));
-            if (!sent)
-            {
-                SetBusy(false, "Не удалось отправить запрос.");
-                MessageBox.Show("Не удалось отправить запрос.", Text,
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-        }
-
-        private void bWrite_Click(object? sender, EventArgs e)
-        {
-            if (!HasDevice)
-            {
-                MessageBox.Show("Нет устройства.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            var cfg = BuildConfig();
-            SetBusy(true, $"Запись на устройство {Device.Endpoint}…");
-            bool sent = Svc.WriteGateConfig(Device, cfg, (dev, ok) =>
-                BeginInvoke(new Action(() =>
-                {
-                    if (IsDisposed)
-                        return;
-                    SetBusy(false, ok
-                        ? "Конфигурация записана на устройство"
-                        : "Не удалось записать конфигурацию (таймаут).");
-                })));
-            if (!sent)
-            {
-                SetBusy(false, "Не удалось отправить запрос.");
-                MessageBox.Show("Не удалось отправить запрос.", Text,
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-        }
-
-        private void bOpenFile_Click(object? sender, EventArgs e)
-        {
-            using var dlg = new OpenFileDialog
-            {
-                Title = "Открыть конфигурацию гейта",
-                Filter = "Config files (*.json)|*.json|All files (*.*)|*.*"
-            };
-            if (dlg.ShowDialog(this) != DialogResult.OK)
-                return;
-
-            try
-            {
-                var cfg = JsonSerializer.Deserialize<LiveGateConfig>(File.ReadAllText(dlg.FileName));
-                if (cfg == null)
-                    throw new Exception("Пустой файл.");
-                LoadConfig(cfg);
-                lStatus.Text = "Загружено из файла " + dlg.FileName;
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Не удалось открыть файл:\n" + ex.Message, Text,
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-        }
-
-        private void bSaveFile_Click(object? sender, EventArgs e)
-        {
-            using var dlg = new SaveFileDialog
-            {
-                Title = "Сохранить конфигурацию гейта",
-                Filter = "Config files (*.json)|*.json",
-                DefaultExt = "json",
-                FileName = "gate-config.json"
-            };
-            if (dlg.ShowDialog(this) != DialogResult.OK)
-                return;
-
-            try
-            {
-                File.WriteAllText(dlg.FileName, JsonSerializer.Serialize(BuildConfig(), JsonOpts));
-                lStatus.Text = "Сохранено в файл " + dlg.FileName;
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Не удалось сохранить файл:\n" + ex.Message, Text,
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-        }
-
-        private void UpdatePresetButton()
-        {
-            string? current = Store?.GetCurrentPreset(DbKey)?.PresetName;
-            bLoadPreset.Enabled = !string.IsNullOrEmpty(current);
-            bLoadPreset.Text = current != null ? $"Текущий пресет: {current}" : "Текущий пресет";
-        }
-
-        private void bLoadPreset_Click(object? sender, EventArgs e)
-        {
-            var preset = Store.GetCurrentPreset(DbKey);
-            if (preset?.Gate == null)
-            {
-                MessageBox.Show("Нет текущего пресета для этого устройства.", Text,
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
             LoadConfig(preset.Gate);
             lStatus.Text = "Загружен текущий пресет «" + preset.PresetName + "»";
         }
-
-        private void bSavePreset_Click(object? sender, EventArgs e)
+        else
         {
-            string? name = ShowPrompt("Имя пресета", Store?.GetCurrentPreset(DbKey)?.PresetName ?? $"Конфигурация {Device?.Name ?? "гейт"} блок {(int)udBlock.Value}");
-            if (name == null)
-                return;
-            name = name.Trim();
-            if (name.Length == 0)
-                return;
+            LoadConfig(LiveConfigDefaults.CreateGateDefault(block));
+        }
+        UpdatePresetButton();
+    }
 
-            var existing = Store.GetCurrentPreset(DbKey);
-            if (existing == null)
-            {
-                existing = Store.GetPresets(DbKey).FirstOrDefault(p => p.PresetName == name);
-            }
+    private void UpdateBaseChannel()
+    {
+        int block = (int)(udBlock.Value ?? 1);
+        int baseCh = 1 + (block - 1) * LiveConfigDefaults.ChannelsPerBlock;
+        lBaseChannel.Text = $"Блок {block}: базовый канал {baseCh}";
+    }
 
-            var preset = new DeviceConfigPreset
-            {
-                Id = existing?.Id ?? Guid.NewGuid(),
-                DeviceUuid = DbKey,
-                DeviceType = LiveDeviceTypes.Gate,
-                DeviceName = Device?.Name ?? "INDIGATE",
-                PresetName = name,
-                Block = (int)udBlock.Value,
-                IsCurrent = true,
-                Gate = BuildConfig()
-            };
-            Store.AddOrUpdatePreset(preset);
-            Store.SetCurrent(DbKey, preset.Id);
-            Store.Save();
+    private static LivePixelgateChannelCfg CloneChannel(LivePixelgateChannelCfg c) => new()
+    {
+        Local = c.Local, Name = c.Name, Index = c.Index
+    };
 
-            UpdatePresetButton();
-            lStatus.Text = "Пресет «" + name + "» сохранён в базе " + Store.Location;
+    private void LoadConfig(LiveGateConfig cfg)
+    {
+        SetChannels(cfg.Channels.OrderBy(c => c.Local).Select(CloneChannel).ToList());
+
+        udBlock.Value = Math.Max(udBlock.Minimum, Math.Min(udBlock.Maximum, cfg.Block));
+
+        UpdateBaseChannel();
+        lStatus.Text = $"Загружено: {Channels.Items.Count} каналов отображения";
+    }
+
+    private LiveGateConfig BuildConfig()
+    {
+        Channels.Commit();
+
+        return new LiveGateConfig
+        {
+            Block = (int)(udBlock.Value ?? 1),
+            Channels = Channels.Items.Select(CloneChannel).ToList()
+        };
+    }
+
+    private void SetBusy(bool busy, string text)
+    {
+        lStatus.Text = text;
+        bRead.IsEnabled = !busy;
+        bDefault.IsEnabled = !busy;
+        bOpenFile.IsEnabled = !busy;
+        bWrite.IsEnabled = !busy;
+        bSavePreset.IsEnabled = !busy;
+        bLoadPreset.IsEnabled = !busy;
+        bSaveFile.IsEnabled = !busy;
+    }
+
+    private async Task ReadAsync()
+    {
+        if(!HasDevice)
+        {
+            await Info("Нет устройства.");
+            return;
         }
 
-        /// <summary>
-        /// Простое окно ввода строки; возвращает null при отмене
-        /// </summary>
-        private string? ShowPrompt(string caption, string value)
-        {
-            using var form = new Form
+        SetBusy(true, $"Чтение с устройства {Device.Endpoint}…");
+        bool sent = Svc.ReadGateConfig(Device, (dev, cfg, ok) =>
+            Dispatcher.UIThread.Post(() =>
             {
-                Text = caption,
-                StartPosition = FormStartPosition.CenterParent,
-                ClientSize = new Size(360, 120),
-                FormBorderStyle = FormBorderStyle.FixedDialog,
-                MaximizeBox = false,
-                MinimizeBox = false
-            };
-            var tb = new TextBox { Location = new Point(12, 12), Width = 336, Text = value };
-            var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Location = new Point(160, 60), Size = new Size(90, 28) };
-            var cancel = new Button { Text = "Отмена", DialogResult = DialogResult.Cancel, Location = new Point(256, 60), Size = new Size(90, 28) };
-            form.Controls.Add(tb);
-            form.Controls.Add(ok);
-            form.Controls.Add(cancel);
-            form.AcceptButton = ok;
-            form.CancelButton = cancel;
-
-            return form.ShowDialog(this) == DialogResult.OK ? tb.Text : null;
+                if(_closed)
+                    return;
+                SetBusy(false, ok
+                    ? "Конфигурация прочитана с устройства"
+                    : "Не удалось прочитать конфигурацию с устройства (таймаут).");
+                if(ok)
+                    LoadConfig(cfg);
+            }));
+        if(!sent)
+        {
+            SetBusy(false, "Не удалось отправить запрос.");
+            await Info("Не удалось отправить запрос.");
         }
+    }
+
+    private async Task WriteAsync()
+    {
+        if(!HasDevice)
+        {
+            await Info("Нет устройства.");
+            return;
+        }
+
+        var cfg = BuildConfig();
+        SetBusy(true, $"Запись на устройство {Device!.Endpoint}…");
+        bool sent = Svc.WriteGateConfig(Device, cfg, (dev, ok) =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                if(_closed)
+                    return;
+                SetBusy(false, ok
+                    ? "Конфигурация записана на устройство"
+                    : "Не удалось записать конфигурацию (таймаут).");
+            }));
+        if(!sent)
+        {
+            SetBusy(false, "Не удалось отправить запрос.");
+            await Info("Не удалось отправить запрос.");
+        }
+    }
+
+    private async Task OpenFileAsync()
+    {
+        var file = await FileDialogs.OpenFile(this, "Открыть конфигурацию гейта",
+            FileDialogs.Json, FileDialogs.All);
+        if(file == null)
+            return;
+
+        try
+        {
+            var cfg = JsonSerializer.Deserialize<LiveGateConfig>(await FileDialogs.ReadAllText(file));
+            if(cfg == null)
+                throw new Exception("Пустой файл.");
+            LoadConfig(cfg);
+            lStatus.Text = "Загружено из файла " + file.Name;
+        }
+        catch(Exception ex)
+        {
+            await Info("Не удалось открыть файл:\n" + ex.Message);
+        }
+    }
+
+    private async Task SaveFileAsync()
+    {
+        var file = await FileDialogs.SaveFile(this, "Сохранить конфигурацию гейта", "gate-config.json", "json", FileDialogs.Json);
+        if(file == null)
+            return;
+
+        try
+        {
+            await FileDialogs.WriteAllText(file, JsonSerializer.Serialize(BuildConfig(), JsonOpts));
+            lStatus.Text = "Сохранено в файл " + file.Name;
+        }
+        catch(Exception ex)
+        {
+            await Info("Не удалось сохранить файл:\n" + ex.Message);
+        }
+    }
+
+    private void UpdatePresetButton()
+    {
+        string? current = Store?.GetCurrentPreset(DbKey)?.PresetName;
+        bLoadPreset.IsEnabled = !string.IsNullOrEmpty(current);
+        bLoadPreset.Content = current != null ? $"Текущий пресет: {current}" : "Текущий пресет";
+    }
+
+    private async Task LoadPresetAsync()
+    {
+        var preset = Store?.GetCurrentPreset(DbKey);
+        if(preset?.Gate == null)
+        {
+            await Info("Нет текущего пресета для этого устройства.");
+            return;
+        }
+        LoadConfig(preset.Gate);
+        lStatus.Text = "Загружен текущий пресет «" + preset.PresetName + "»";
+    }
+
+    private async Task SavePresetAsync()
+    {
+        if(Store == null)
+            return;
+
+        string? name = await Dialogs.Prompt(this, "Имя пресета",
+            Store.GetCurrentPreset(DbKey)?.PresetName ?? $"Конфигурация {Device?.Name ?? "гейт"} блок {(int)(udBlock.Value ?? 1)}");
+        if(name == null)
+            return;
+        name = name.Trim();
+        if(name.Length == 0)
+            return;
+
+        var existing = Store.GetCurrentPreset(DbKey)
+                       ?? Store.GetPresets(DbKey).FirstOrDefault(p => p.PresetName == name);
+
+        var preset = new DeviceConfigPreset
+        {
+            Id = existing?.Id ?? Guid.NewGuid(),
+            DeviceUuid = DbKey,
+            DeviceType = LiveDeviceTypes.Gate,
+            DeviceName = Device?.Name ?? "INDIGATE",
+            PresetName = name,
+            Block = (int)(udBlock.Value ?? 1),
+            IsCurrent = true,
+            Gate = BuildConfig()
+        };
+        Store.AddOrUpdatePreset(preset);
+        Store.SetCurrent(DbKey, preset.Id);
+        Store.Save();
+
+        UpdatePresetButton();
+        lStatus.Text = "Пресет «" + name + "» сохранён в базе " + Store.Location;
     }
 }

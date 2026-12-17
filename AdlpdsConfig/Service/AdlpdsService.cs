@@ -32,7 +32,7 @@ namespace AdlpdsConfig.Service
         /// <summary>
         /// Каталог файлов бэкапов
         /// </summary>
-        public static string BackupsDir => Path.Combine(AppContext.BaseDirectory, "backups");
+        public static string BackupsDir => DataSubdir("backups");
 
         public sealed class MulticastSettings
         {
@@ -109,7 +109,22 @@ namespace AdlpdsConfig.Service
         /// <summary>
         /// Каталог файлов прошивок
         /// </summary>
-        public static string FirmwareDir => Path.Combine(AppContext.BaseDirectory, "firmware");
+        public static string FirmwareDir => DataSubdir("firmware");
+
+        /// <summary>
+        /// Каталог данных рядом с программой (Windows, либо если он уже есть). В Linux каталог установки
+        /// обычно только для чтения, поэтому иначе берём ~/.local/share/AdlpdsConfig/<paramref name="name"/>.
+        /// </summary>
+        private static string DataSubdir(string name)
+        {
+            string local = Path.Combine(AppContext.BaseDirectory, name);
+            if(OperatingSystem.IsWindows() || Directory.Exists(local))
+                return local;
+
+            return Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "AdlpdsConfig", name);
+        }
 
         /// <summary>
         /// Прочитать файл прошивки .adlfw (с проверкой контрольных сумм)

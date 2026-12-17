@@ -1,31 +1,25 @@
-using System.ComponentModel;
+using Avalonia.Controls;
 
 namespace AdlpdsConfig.Controls;
 
-public partial class fUuidDialog : Form
+public sealed class fUuidDialog : DialogWindow
 {
-    public string DeviceUuid => tbUuid.Text.Trim();
+    private readonly TextBox tbUuid;
 
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public string CurrentUuid { get; set; } = "";
+    public string DeviceUuid => (tbUuid.Text ?? "").Trim();
 
-    public fUuidDialog()
+    public fUuidDialog(string currentUuid = "") : base("UUID устройства", 420)
     {
-        InitializeComponent();
+        tbUuid = AddText("UUID:", currentUuid);
     }
 
-    protected override void OnLoad(EventArgs e)
+    protected override async Task<bool> ValidateAsync()
     {
-        base.OnLoad(e);
-        tbUuid.Text = CurrentUuid;
-    }
-
-    private void btnOk_Click(object? sender, EventArgs e)
-    {
-        if (!Guid.TryParse(tbUuid.Text.Trim(), out _))
+        if(!Guid.TryParse(DeviceUuid, out _))
         {
-            MessageBox.Show("Invalid UUID format.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            DialogResult = DialogResult.None;
+            await Warn("Некорректный формат UUID.");
+            return false;
         }
+        return true;
     }
 }

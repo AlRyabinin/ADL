@@ -1,58 +1,34 @@
-using System.ComponentModel;
 using System.Net;
+using Avalonia.Controls;
 
 namespace AdlpdsConfig.Controls;
 
-public partial class fNetDialog : Form
+public sealed class fNetDialog : DialogWindow
 {
-    public string IP => tbIP.Text.Trim();
-    public string Mask => tbMask.Text.Trim();
-    public string Gateway => tbGateway.Text.Trim();
+    private readonly TextBox tbIP;
+    private readonly TextBox tbMask;
+    private readonly TextBox tbGateway;
 
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public string CurrentIP { get; set; } = "";
+    public string IP => (tbIP.Text ?? "").Trim();
+    public string Mask => (tbMask.Text ?? "").Trim();
+    public string Gateway => (tbGateway.Text ?? "").Trim();
 
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public string CurrentMask { get; set; } = "";
-
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public string CurrentGateway { get; set; } = "";
-
-    public fNetDialog()
+    public fNetDialog(string currentIP = "", string currentMask = "", string currentGateway = "")
+        : base("Сетевые настройки", 340)
     {
-        InitializeComponent();
+        tbIP = AddText("IP-адрес:", currentIP);
+        tbMask = AddText("Маска:", currentMask);
+        tbGateway = AddText("Шлюз:", currentGateway);
     }
 
-    protected override void OnLoad(EventArgs e)
-    {
-        base.OnLoad(e);
-        tbIP.Text = CurrentIP;
-        tbMask.Text = CurrentMask;
-        tbGateway.Text = CurrentGateway;
-    }
-
-    private bool IsValidIP(string s) =>
+    private static bool IsValidIP(string s) =>
         IPAddress.TryParse(s, out var ip) && ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork;
 
-    private void btnOk_Click(object? sender, EventArgs e)
+    protected override async Task<bool> ValidateAsync()
     {
-        if (!IsValidIP(IP))
-        {
-            MessageBox.Show("Invalid IP address.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            DialogResult = DialogResult.None;
-            return;
-        }
-        if (!IsValidIP(Mask))
-        {
-            MessageBox.Show("Invalid subnet mask.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            DialogResult = DialogResult.None;
-            return;
-        }
-        if (Gateway.Length > 0 && !IsValidIP(Gateway))
-        {
-            MessageBox.Show("Invalid gateway address.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            DialogResult = DialogResult.None;
-            return;
-        }
+        if(!IsValidIP(IP)) { await Warn("Некорректный IP-адрес."); return false; }
+        if(!IsValidIP(Mask)) { await Warn("Некорректная маска подсети."); return false; }
+        if(Gateway.Length > 0 && !IsValidIP(Gateway)) { await Warn("Некорректный адрес шлюза."); return false; }
+        return true;
     }
 }
