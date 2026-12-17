@@ -1,34 +1,27 @@
-using System.ComponentModel;
+using Avalonia.Controls;
 
 namespace AdlpdsConfig.Controls;
 
-public partial class fMacDialog : Form
+public sealed class fMacDialog : DialogWindow
 {
-    public string MacAddress => tbMac.Text.Trim();
+    private readonly TextBox tbMac;
 
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public string CurrentMac { get; set; } = "";
+    public string MacAddress => (tbMac.Text ?? "").Trim();
 
-    public fMacDialog()
+    public fMacDialog(string currentMac = "") : base("MAC-адрес", 340)
     {
-        InitializeComponent();
+        tbMac = AddText("MAC-адрес:", currentMac);
     }
 
-    protected override void OnLoad(EventArgs e)
-    {
-        base.OnLoad(e);
-        tbMac.Text = CurrentMac;
-    }
-
-    private void btnOk_Click(object? sender, EventArgs e)
+    protected override async Task<bool> ValidateAsync()
     {
         var mac = MacAddress;
-        if (mac.Length != 17 || mac.Split(':').Length != 6 ||
-            !mac.Replace(":", "").All("0123456789ABCDEFabcdef".Contains))
+        if(mac.Length != 17 || mac.Split(':').Length != 6 ||
+           !mac.Replace(":", "").All("0123456789ABCDEFabcdef".Contains))
         {
-            MessageBox.Show("Invalid MAC address. Use format AA:BB:CC:DD:EE:FF", "Error",
-                MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            DialogResult = DialogResult.None;
+            await Warn("Некорректный MAC-адрес. Используйте формат AA:BB:CC:DD:EE:FF");
+            return false;
         }
+        return true;
     }
 }

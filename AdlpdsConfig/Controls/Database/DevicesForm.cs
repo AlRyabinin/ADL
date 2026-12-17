@@ -1,211 +1,169 @@
-﻿using AdlpLib.Configuration.Application;
-using AdlpLib.Models.Devices;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Data;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
+using AdlpLib.Configuration.Application;
+using AdlpLib.Models.Devices;
+using AdlpdsConfig.Utils;
 
-namespace AdlpdsConfig.Controls.Database
+namespace AdlpdsConfig.Controls.Database;
+
+/// <summary>
+/// Окно со списком сохранённых устройств: просмотр, импорт из JSON,
+/// экспорт в JSON и удаление.
+/// </summary>
+public sealed class DevicesForm : Window
 {
-    /// <summary>
-    /// Окно со списком сохранённых устройств: просмотр, импорт из JSON,
-    /// экспорт в JSON и удаление.
-    /// </summary>
-    public class DevicesForm : Form
+    /// <summary>Строка таблицы: заголовок устройства + вычисляемое имя типа (вместо CellFormatting).</summary>
+    private sealed class HeaderRow
     {
-        private readonly DataGridView _grid = new();
-        private readonly Button _loadBtn = new();
-        private readonly Button _saveBtn = new();
-        private readonly Button _deleteBtn = new();
-        private readonly Button _refreshBtn = new();
-        private readonly Button _closeBtn = new();
-        private readonly Label _countLabel = new();
-        private readonly Button _detailsBtn = new();
+        public HeaderRow(DeviceHeader header) => Header = header;
+        public DeviceHeader Header { get; }
+        public long Id => Header.Id;
+        public string ConfigTypeName => DisplayTypeName(Header.ConfigType);
+        public string Mac => Header.Mac;
+        public string Ip => Header.Ip;
+        public string Mask => Header.Mask;
+        public string Gateway => Header.Gateway;
+        public int Block => Header.Block;
+    }
 
-        private readonly DeviceConfigRepository? _repo;
+    private readonly DataGrid _grid = new();
+    private readonly Button _loadBtn = new() { Content = "Загрузить…", MinWidth = 110 };
+    private readonly Button _saveBtn = new() { Content = "Сохранить…", MinWidth = 110 };
+    private readonly Button _deleteBtn = new() { Content = "Удалить", MinWidth = 100 };
+    private readonly Button _refreshBtn = new() { Content = "Обновить", MinWidth = 100 };
+    private readonly Button _detailsBtn = new() { Content = "Открыть", MinWidth = 100 };
+    private readonly Button _closeBtn = new() { Content = "Закрыть", MinWidth = 110 };
+    private readonly TextBlock _countLabel = new() { Text = "Записей: 0", Foreground = Brushes.DimGray, VerticalAlignment = VerticalAlignment.Center };
 
-        private static readonly JsonSerializerOptions JsonOptions = new()
+    private readonly DeviceConfigRepository? _repo;
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
+    private static readonly FilePickerFileType[] JsonFileTypes =
+    {
+        new("JSON") { Patterns = new[] { "*.json" } },
+        FilePickerFileTypes.All
+    };
+
+    public DevicesForm(DeviceConfigRepository? repo)
+    {
+        _repo = repo;
+
+        Title = "Список устройств";
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Width = 840;
+        Height = 500;
+        MinWidth = 660;
+        MinHeight = 380;
+        ShowInTaskbar = false;
+
+        BuildUi();
+        Opened += async (_, _) => await LoadDataAsync();
+    }
+
+    // =====================================================================
+    //  UI
+    // =====================================================================
+
+    private void BuildUi()
+    {
+        var top = new WrapPanel { Margin = new Thickness(8, 8, 8, 4) };
+        foreach(var b in new[] { _detailsBtn, _loadBtn, _saveBtn, _deleteBtn, _refreshBtn })
         {
-            WriteIndented = true,
-            PropertyNameCaseInsensitive = true,
-            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            b.Margin = new Thickness(4, 2);
+            b.HorizontalContentAlignment = HorizontalAlignment.Center;
+            top.Children.Add(b);
+        }
+
+        _loadBtn.Click += async (_, _) => await ImportFromJsonAsync();
+        _saveBtn.Click += async (_, _) => await ExportSelectedToJsonAsync();
+        _deleteBtn.Click += async (_, _) => await DeleteSelectedAsync();
+        _refreshBtn.Click += async (_, _) => await LoadDataAsync();
+        _detailsBtn.Click += async (_, _) => await OpenDetailsAsync();
+        _closeBtn.Click += (_, _) => Close();
+
+        _grid.IsReadOnly = true;
+        _grid.AutoGenerateColumns = false;
+        _grid.SelectionMode = DataGridSelectionMode.Single;
+        _grid.GridLinesVisibility = DataGridGridLinesVisibility.All;
+        _grid.HeadersVisibility = DataGridHeadersVisibility.Column;
+        _grid.Margin = new Thickness(8, 0);
+        _grid.SelectionChanged += (_, _) => UpdateButtons();
+        _grid.DoubleTapped += async (_, e) =>
+        {
+            if(e.Source is Visual v && v.GetSelfAndVisualAncestors().OfType<DataGridRow>().Any())
+                await OpenDetailsAsync();
         };
 
-        public DevicesForm(DeviceConfigRepository? repo)
-        {
-            _repo = repo;
-
-            Text = "Список устройств";
-            StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(820, 460);
-            MinimumSize = new Size(640, 360);
-            ShowInTaskbar = false;
-
-            BuildUi();
-            Shown += async (_, _) => await LoadDataAsync();
-        }
-
-        // =====================================================================
-        //  UI
-        // =====================================================================
-
-        private void BuildUi()
-        {
-            var topPanel = new Panel { Dock = DockStyle.Top, Height = 48 };
-
-            _loadBtn.Text = "Загрузить…";
-            _loadBtn.Width = 110;
-            _loadBtn.Location = new Point(12, 10);
-            _loadBtn.Click += async (_, _) => await ImportFromJsonAsync();
-
-            _saveBtn.Text = "Сохранить…";
-            _saveBtn.Width = 110;
-            _saveBtn.Location = new Point(130, 10);
-            _saveBtn.Click += async (_, _) => await ExportSelectedToJsonAsync();
-
-            _deleteBtn.Text = "Удалить";
-            _deleteBtn.Width = 100;
-            _deleteBtn.Location = new Point(248, 10);
-            _deleteBtn.Click += async (_, _) => await DeleteSelectedAsync();
-
-            _refreshBtn.Text = "Обновить";
-            _refreshBtn.Width = 100;
-            _refreshBtn.Location = new Point(356, 10);
-            _refreshBtn.Click += async (_, _) => await LoadDataAsync();
-
-            _detailsBtn.Text = "Открыть";
-            _detailsBtn.Width = 100;
-            _detailsBtn.Location = new Point(464, 10);
-            _detailsBtn.Click += async (_, _) => await OpenDetailsAsync();
-
-            topPanel.Controls.Add(_detailsBtn);
-            topPanel.Controls.Add(_loadBtn);
-            topPanel.Controls.Add(_saveBtn);
-            topPanel.Controls.Add(_deleteBtn);
-            topPanel.Controls.Add(_refreshBtn);
-
-            _grid.Dock = DockStyle.Fill;
-            _grid.ReadOnly = true;
-            _grid.AutoGenerateColumns = false;
-            _grid.AllowUserToAddRows = false;
-            _grid.AllowUserToDeleteRows = false;
-            _grid.AllowUserToResizeRows = false;
-            _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            _grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            _grid.MultiSelect = false;
-            _grid.RowHeadersVisible = false;
-            _grid.SelectionChanged += (_, _) => UpdateButtons();
-            _grid.CellDoubleClick += async (_, _) => await OpenDetailsAsync();
-            _grid.CellFormatting += Grid_CellFormatting;
-
-            _grid.Columns.Add(new DataGridViewTextBoxColumn
+        void Col(string header, string path, double starWeight) =>
+            _grid.Columns.Add(new DataGridTextColumn
             {
-                Name = "Id",
-                HeaderText = "Id",
-                DataPropertyName = "Id",
-                FillWeight = 8
+                Header = header,
+                Binding = new Binding(path),
+                Width = new DataGridLength(starWeight, DataGridLengthUnitType.Star)
             });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "ConfigType",
-                HeaderText = "Тип",
-                FillWeight = 12
-            });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "Mac",
-                HeaderText = "MAC-адрес",
-                DataPropertyName = "Mac",
-                FillWeight = 26
-            });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "Ip",
-                HeaderText = "IP-адрес",
-                DataPropertyName = "Ip",
-                FillWeight = 20
-            });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "Mask",
-                HeaderText = "Маска",
-                DataPropertyName = "Mask",
-                FillWeight = 18
-            });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "Gateway",
-                HeaderText = "Шлюз",
-                DataPropertyName = "Gateway",
-                FillWeight = 18
-            });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "Block",
-                HeaderText = "Блок",
-                DataPropertyName = "Block",
-                FillWeight = 8
-            });
+        Col("Id", nameof(HeaderRow.Id), 8);
+        Col("Тип", nameof(HeaderRow.ConfigTypeName), 12);
+        Col("MAC-адрес", nameof(HeaderRow.Mac), 26);
+        Col("IP-адрес", nameof(HeaderRow.Ip), 20);
+        Col("Маска", nameof(HeaderRow.Mask), 18);
+        Col("Шлюз", nameof(HeaderRow.Gateway), 18);
+        Col("Блок", nameof(HeaderRow.Block), 8);
 
-            var bottomPanel = new Panel { Dock = DockStyle.Bottom, Height = 44 };
+        var bottom = new DockPanel { Margin = new Thickness(12, 8) };
+        DockPanel.SetDock(_closeBtn, Dock.Right);
+        _closeBtn.HorizontalContentAlignment = HorizontalAlignment.Center;
+        bottom.Children.Add(_closeBtn);
+        bottom.Children.Add(_countLabel);
 
-            _countLabel.AutoSize = true;
-            _countLabel.ForeColor = Color.DimGray;
-            _countLabel.Location = new Point(12, 14);
-            _countLabel.Text = "Записей: 0";
+        var root = new DockPanel();
+        DockPanel.SetDock(top, Dock.Top);
+        DockPanel.SetDock(bottom, Dock.Bottom);
+        root.Children.Add(top);
+        root.Children.Add(bottom);
+        root.Children.Add(_grid);
+        Content = root;
+    }
 
-            _closeBtn.Text = "Закрыть";
-            _closeBtn.Width = 110;
-            _closeBtn.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            _closeBtn.Location = new Point(bottomPanel.Width - 122, 8);
-            _closeBtn.Click += (_, _) => Close();
-            bottomPanel.Resize += (_, _) =>
-                _closeBtn.Location = new Point(bottomPanel.Width - 122, 8);
+    private void SetBusy(bool busy)
+    {
+        Cursor = busy ? new Cursor(StandardCursorType.Wait) : null;
+        _loadBtn.IsEnabled = !busy && _repo != null;
+        _refreshBtn.IsEnabled = !busy && _repo != null;
+        bool selected = _grid.SelectedItem is HeaderRow;
+        _detailsBtn.IsEnabled = !busy && _repo != null && selected;
+        _saveBtn.IsEnabled = !busy && _repo != null && selected;
+        _deleteBtn.IsEnabled = !busy && _repo != null && selected;
+    }
 
-            bottomPanel.Controls.Add(_countLabel);
-            bottomPanel.Controls.Add(_closeBtn);
+    private void UpdateButtons()
+    {
+        bool hasRepo = _repo != null;
+        bool hasSelect = _grid.SelectedItem is HeaderRow;
 
-            Controls.Add(_grid);
-            Controls.Add(topPanel);
-            Controls.Add(bottomPanel);
-        }
+        _detailsBtn.IsEnabled = hasRepo && hasSelect;
+        _loadBtn.IsEnabled = hasRepo;
+        _saveBtn.IsEnabled = hasRepo && hasSelect;
+        _deleteBtn.IsEnabled = hasRepo && hasSelect;
+        _refreshBtn.IsEnabled = hasRepo;
+    }
 
-        private void SetBusy(bool busy)
-        {
-            UseWaitCursor = busy;
-            _loadBtn.Enabled = !busy && _repo != null;
-            _refreshBtn.Enabled = !busy && _repo != null;
-            _detailsBtn.Enabled = !busy && _repo != null && _grid.CurrentRow != null;
-            _saveBtn.Enabled = !busy && _repo != null && _grid.CurrentRow != null;
-            _deleteBtn.Enabled = !busy && _repo != null && _grid.CurrentRow != null;
-        }
-
-        private void UpdateButtons()
-        {
-            bool hasRepo = _repo != null;
-            bool hasSelect = _grid.CurrentRow != null &&
-                             _grid.CurrentRow.DataBoundItem is DeviceHeader;
-
-            _detailsBtn.Enabled = hasRepo && hasSelect;
-            _loadBtn.Enabled = hasRepo;
-            _saveBtn.Enabled = hasRepo && hasSelect;
-            _deleteBtn.Enabled = hasRepo && hasSelect;
-            _refreshBtn.Enabled = hasRepo;
-        }
-
-        private void Grid_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
-        {
-            if(e.RowIndex < 0) return;
-            if(_grid.Columns[e.ColumnIndex].Name != "ConfigType") return;
-
-            var row = _grid.Rows[e.RowIndex];
-            if(row.DataBoundItem is not DeviceHeader h) return;
-
-            e.Value = DisplayTypeName(h.ConfigType);
-            e.FormattingApplied = true;
-        }
-
-        internal static string DisplayTypeName(string configType) =>
-            configType switch
+    internal static string DisplayTypeName(string configType) =>
+        configType switch
         {
             "EXEC" => "IKB",
             "DIM220" => "DIM220",
@@ -214,312 +172,279 @@ namespace AdlpdsConfig.Controls.Database
             _ => configType
         };
 
-        // =====================================================================
-        //  ЗАГРУЗКА СПИСКА
-        // =====================================================================
+    // =====================================================================
+    //  ЗАГРУЗКА СПИСКА
+    // =====================================================================
 
-        private async Task LoadDataAsync()
+    private async Task LoadDataAsync()
+    {
+        if(_repo == null)
         {
-            if(_repo == null)
-            {
-                _grid.DataSource = null;
-                _countLabel.ForeColor = Color.Firebrick;
-                _countLabel.Text = "Нет подключения к БД";
-                UpdateButtons();
-                return;
-            }
-
-            SetBusy(true);
-            try
-            {
-                var headers = await _repo.GetAllHeadersAsync();
-                _grid.DataSource = headers;
-                _countLabel.ForeColor = Color.DimGray;
-                _countLabel.Text = $"Записей: {headers.Count}";
-            }
-            catch(Exception ex)
-            {
-                _grid.DataSource = null;
-                _countLabel.ForeColor = Color.Firebrick;
-                _countLabel.Text = "Ошибка загрузки";
-                MessageBox.Show(this,
-                    $"Не удалось загрузить список устройств:\n{ex.Message}",
-                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            finally
-            {
-                SetBusy(false);
-                UpdateButtons();
-            }
+            _grid.ItemsSource = null;
+            _countLabel.Foreground = Brushes.Firebrick;
+            _countLabel.Text = "Нет подключения к БД";
+            UpdateButtons();
+            return;
         }
 
-        // =====================================================================
-        //  ИМПОРТ ИЗ JSON
-        // =====================================================================
-
-        private async Task ImportFromJsonAsync()
+        SetBusy(true);
+        try
         {
-            if(_repo == null) return;
+            var headers = await _repo.GetAllHeadersAsync();
+            _grid.ItemsSource = headers.Select(h => new HeaderRow(h)).ToList();
+            _countLabel.Foreground = Brushes.DimGray;
+            _countLabel.Text = $"Записей: {headers.Count}";
+        }
+        catch(Exception ex)
+        {
+            _grid.ItemsSource = null;
+            _countLabel.Foreground = Brushes.Firebrick;
+            _countLabel.Text = "Ошибка загрузки";
+            await Dialogs.Message(this, $"Не удалось загрузить список устройств:\n{ex.Message}", "Ошибка");
+        }
+        finally
+        {
+            SetBusy(false);
+            UpdateButtons();
+        }
+    }
 
-            using var dlg = new OpenFileDialog
+    // =====================================================================
+    //  ИМПОРТ ИЗ JSON
+    // =====================================================================
+
+    private async Task ImportFromJsonAsync()
+    {
+        if(_repo == null) return;
+
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Импорт конфигураций устройств",
+            AllowMultiple = true,
+            FileTypeFilter = JsonFileTypes
+        });
+        if(files.Count == 0) return;
+
+        int added = 0, updated = 0, failed = 0;
+        var errors = new StringBuilder();
+
+        SetBusy(true);
+        try
+        {
+            foreach(var file in files)
             {
-                Title = "Импорт конфигураций устройств",
-                Filter = "JSON (*.json)|*.json|Все файлы (*.*)|*.*",
-                Multiselect = true,
-                InitialDirectory = AppDomain.CurrentDomain.BaseDirectory
-            };
-
-            if(dlg.ShowDialog(this) != DialogResult.OK) return;
-
-            int added = 0, updated = 0, failed = 0;
-            var errors = new StringBuilder();
-
-            SetBusy(true);
-            try
-            {
-                foreach(var path in dlg.FileNames)
+                try
                 {
-                    try
+                    string json;
+                    await using(var stream = await file.OpenReadAsync())
+                    using(var reader = new StreamReader(stream))
+                        json = await reader.ReadToEndAsync();
+
+                    var cfg = JsonSerializer.Deserialize<DeviceConfigDtoBase>(json, JsonOptions)
+                              ?? throw new InvalidOperationException("Не удалось разобрать конфигурацию.");
+
+                    long? existingId = null;
+
+                    // 1. Основной поиск по новому ключу listUUID.
+                    if(!string.IsNullOrWhiteSpace(cfg.PkListUuid))
                     {
-                        var json = await File.ReadAllTextAsync(path);
-
-                        var cfg = JsonSerializer.Deserialize<DeviceConfigDtoBase>(json, JsonOptions)
-                                  ?? throw new InvalidOperationException(
-                                        "Не удалось разобрать конфигурацию.");
-
-                        long? existingId = null;
-
-                        // 1. Основной поиск по новому ключу listUUID.
-                        if(!string.IsNullOrWhiteSpace(cfg.PkListUuid))
-                        {
-                            existingId = await _repo.FindDeviceIdByListUuidAndBlockAsync(
-                                cfg.PkListUuid,
-                                cfg.Block);
-                        }
-
-                        // 2. Для старых JSON без PkListUuid ищем по MAC, типу и блоку.
-                        if(!existingId.HasValue && !string.IsNullOrWhiteSpace(cfg.Mac))
-                        {
-                            string configType = DeviceConfigRepository.ConfigTypeOf(cfg);
-
-                            var matches = (await _repo.GetAllHeadersAsync())
-                                .Where(x =>
-                                    x.Block == cfg.Block &&
-                                    string.Equals(
-                                        x.ConfigType,
-                                        configType,
-                                        StringComparison.OrdinalIgnoreCase) &&
-                                    string.Equals(
-                                        x.Mac,
-                                        cfg.Mac.Trim(),
-                                        StringComparison.OrdinalIgnoreCase))
-                                .Take(2)
-                                .ToList();
-
-                            if(matches.Count > 1)
-                            {
-                                throw new InvalidOperationException(
-                                    $"Найдено несколько устройств с MAC {cfg.Mac}, " +
-                                    $"типом {configType} и блоком {cfg.Block}.");
-                            }
-
-                            if(matches.Count == 1)
-                                existingId = matches[0].Id;
-                        }
-
-                        bool isUpdate = existingId.HasValue;
-
-                        if(isUpdate)
-                        {
-                            cfg.Id = existingId.Value;
-
-                            // Сохраняем уже назначенные ключи, если их нет в JSON.
-                            var currentConfig = await _repo.LoadAsync(existingId.Value);
-
-                            if(currentConfig != null)
-                            {
-                                if(string.IsNullOrWhiteSpace(cfg.PkListUuid))
-                                    cfg.PkListUuid = currentConfig.PkListUuid;
-
-                                if(string.IsNullOrWhiteSpace(cfg.PkListSid))
-                                    cfg.PkListSid = currentConfig.PkListSid;
-                            }
-                        }
-
-                        if(isUpdate)
-                            cfg.Id = existingId.Value;
-
-                        await _repo.SaveAsync(cfg);
-
-                        if(isUpdate)
-                            updated++;
-                        else
-                            added++;
+                        existingId = await _repo.FindDeviceIdByListUuidAndBlockAsync(cfg.PkListUuid, cfg.Block);
                     }
-                    catch(Exception ex)
+
+                    // 2. Для старых JSON без PkListUuid ищем по MAC, типу и блоку.
+                    if(!existingId.HasValue && !string.IsNullOrWhiteSpace(cfg.Mac))
                     {
-                        failed++;
-                        errors.AppendLine($"• {Path.GetFileName(path)}: {ex.Message}");
+                        string configType = DeviceConfigRepository.ConfigTypeOf(cfg);
+
+                        var matches = (await _repo.GetAllHeadersAsync())
+                            .Where(x =>
+                                x.Block == cfg.Block &&
+                                string.Equals(x.ConfigType, configType, StringComparison.OrdinalIgnoreCase) &&
+                                string.Equals(x.Mac, cfg.Mac.Trim(), StringComparison.OrdinalIgnoreCase))
+                            .Take(2)
+                            .ToList();
+
+                        if(matches.Count > 1)
+                        {
+                            throw new InvalidOperationException(
+                                $"Найдено несколько устройств с MAC {cfg.Mac}, " +
+                                $"типом {configType} и блоком {cfg.Block}.");
+                        }
+
+                        if(matches.Count == 1)
+                            existingId = matches[0].Id;
                     }
+
+                    bool isUpdate = existingId.HasValue;
+
+                    if(isUpdate)
+                    {
+                        cfg.Id = existingId!.Value;
+
+                        // Сохраняем уже назначенные ключи, если их нет в JSON.
+                        var currentConfig = await _repo.LoadAsync(existingId.Value);
+
+                        if(currentConfig != null)
+                        {
+                            if(string.IsNullOrWhiteSpace(cfg.PkListUuid))
+                                cfg.PkListUuid = currentConfig.PkListUuid;
+
+                            if(string.IsNullOrWhiteSpace(cfg.PkListSid))
+                                cfg.PkListSid = currentConfig.PkListSid;
+                        }
+                    }
+
+                    await _repo.SaveAsync(cfg);
+
+                    if(isUpdate)
+                        updated++;
+                    else
+                        added++;
+                }
+                catch(Exception ex)
+                {
+                    failed++;
+                    errors.AppendLine($"• {file.Name}: {ex.Message}");
                 }
             }
-            finally
-            {
-                SetBusy(false);
-            }
+        }
+        finally
+        {
+            SetBusy(false);
+        }
 
-            await LoadDataAsync();
+        await LoadDataAsync();
 
-            var summary = new StringBuilder();
-            summary.AppendLine("Импорт завершён.");
+        var summary = new StringBuilder();
+        summary.AppendLine("Импорт завершён.");
+        summary.AppendLine();
+        summary.AppendLine($"Добавлено:  {added}");
+        summary.AppendLine($"Обновлено:  {updated}");
+        summary.AppendLine($"С ошибками: {failed}");
+
+        if(failed > 0)
+        {
             summary.AppendLine();
-            summary.AppendLine($"Добавлено:  {added}");
-            summary.AppendLine($"Обновлено:  {updated}");
-            summary.AppendLine($"С ошибками: {failed}");
-
-            if(failed > 0)
-            {
-                summary.AppendLine();
-                summary.AppendLine("Детали ошибок:");
-                summary.Append(errors);
-            }
-
-            MessageBox.Show(this,
-                summary.ToString(),
-                "Импорт конфигураций",
-                MessageBoxButtons.OK,
-                failed > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+            summary.AppendLine("Детали ошибок:");
+            summary.Append(errors);
         }
 
-        private async Task OpenDetailsAsync()
+        await Dialogs.Message(this, summary.ToString(), "Импорт конфигураций");
+    }
+
+    private async Task OpenDetailsAsync()
+    {
+        if(_repo == null) return;
+        if(_grid.SelectedItem is not HeaderRow row) return;
+
+        DeviceConfigDtoBase? cfg;
+        SetBusy(true);
+        try
         {
-            if(_repo == null) return;
-            if(_grid.CurrentRow?.DataBoundItem is not DeviceHeader header) return;
-
-            DeviceConfigDtoBase? cfg;
-            SetBusy(true);
-            try
-            {
-                cfg = await _repo.LoadAsync(header.Id);
-            }
-            catch(Exception ex)
-            {
-                MessageBox.Show(this, $"Не удалось прочитать конфигурацию:\n{ex.Message}",
-                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-            finally
-            {
-                SetBusy(false);
-            }
-
-            if(cfg == null)
-            {
-                MessageBox.Show(this, "Устройство не найдено в БД.",
-                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            using var dlg = new DeviceDetailsForm(cfg);
-            dlg.ShowDialog(this);
+            cfg = await _repo.LoadAsync(row.Id);
         }
-
-        private async Task ExportSelectedToJsonAsync()
+        catch(Exception ex)
         {
-            if(_repo == null) return;
-            if(_grid.CurrentRow?.DataBoundItem is not DeviceHeader header) return;
-
-            DeviceConfigDtoBase? cfg;
-            SetBusy(true);
-            try
-            {
-                cfg = await _repo.LoadAsync(header.Id);
-            }
-            catch(Exception ex)
-            {
-                MessageBox.Show(this,
-                    $"Не удалось прочитать конфигурацию из БД:\n{ex.Message}",
-                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-            finally
-            {
-                SetBusy(false);
-            }
-
-            if(cfg == null)
-            {
-                MessageBox.Show(this, "Устройство не найдено в БД.",
-                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            using var dlg = new SaveFileDialog
-            {
-                Title = "Сохранить конфигурацию",
-                Filter = "JSON (*.json)|*.json|Все файлы (*.*)|*.*",
-                DefaultExt = "json",
-                AddExtension = true,
-                FileName = $"Config_{cfg.GetType().Name.Replace("ConfigDto", "")}_" +
-                           $"{DateTime.Now:yyyyMMdd_HHmmss}.json",
-                InitialDirectory = AppDomain.CurrentDomain.BaseDirectory
-            };
-
-            if(dlg.ShowDialog(this) != DialogResult.OK) return;
-
-            try
-            {
-                var json = JsonSerializer.Serialize<DeviceConfigDtoBase>(cfg, JsonOptions);
-                await File.WriteAllTextAsync(dlg.FileName, json);
-
-                MessageBox.Show(this,
-                    $"Конфигурация сохранена:\n{dlg.FileName}",
-                    "Экспорт", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch(Exception ex)
-            {
-                MessageBox.Show(this,
-                    $"Не удалось сохранить файл:\n{ex.Message}",
-                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            await Dialogs.Message(this, $"Не удалось прочитать конфигурацию:\n{ex.Message}", "Ошибка");
+            return;
         }
-
-        private async Task DeleteSelectedAsync()
+        finally
         {
-            if(_repo == null) return;
-            if(_grid.CurrentRow?.DataBoundItem is not DeviceHeader header) return;
-
-            var confirm = MessageBox.Show(this,
-                $"Удалить устройство?\n\n" +
-                $"Тип: {header.ConfigType}\n" +
-                $"MAC: {header.Mac}\n" +
-                $"IP:  {header.Ip}\n\n" +
-                "Все связанные каналы, группы, картины, кнопки и потоки будут удалены.",
-                "Удаление",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Warning,
-                MessageBoxDefaultButton.Button2);
-
-            if(confirm != DialogResult.Yes) return;
-
-            SetBusy(true);
-            try
-            {
-                await _repo.DeleteAsync(header.Id);
-            }
-            catch(Exception ex)
-            {
-                MessageBox.Show(this,
-                    $"Не удалось удалить устройство:\n{ex.Message}",
-                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-            finally
-            {
-                SetBusy(false);
-            }
-
-            await LoadDataAsync();
+            SetBusy(false);
         }
+
+        if(cfg == null)
+        {
+            await Dialogs.Message(this, "Устройство не найдено в БД.", "Ошибка");
+            return;
+        }
+
+        await new DeviceDetailsForm(cfg).ShowDialog(this);
+    }
+
+    private async Task ExportSelectedToJsonAsync()
+    {
+        if(_repo == null) return;
+        if(_grid.SelectedItem is not HeaderRow row) return;
+
+        DeviceConfigDtoBase? cfg;
+        SetBusy(true);
+        try
+        {
+            cfg = await _repo.LoadAsync(row.Id);
+        }
+        catch(Exception ex)
+        {
+            await Dialogs.Message(this, $"Не удалось прочитать конфигурацию из БД:\n{ex.Message}", "Ошибка");
+            return;
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+
+        if(cfg == null)
+        {
+            await Dialogs.Message(this, "Устройство не найдено в БД.", "Ошибка");
+            return;
+        }
+
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Сохранить конфигурацию",
+            DefaultExtension = "json",
+            SuggestedFileName = $"Config_{cfg.GetType().Name.Replace("ConfigDto", "")}_{DateTime.Now:yyyyMMdd_HHmmss}.json",
+            FileTypeChoices = JsonFileTypes
+        });
+        if(file == null) return;
+
+        try
+        {
+            var json = JsonSerializer.Serialize<DeviceConfigDtoBase>(cfg, JsonOptions);
+            await using(var stream = await file.OpenWriteAsync())
+            {
+                stream.SetLength(0);
+                await using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+                await writer.WriteAsync(json);
+            }
+
+            await Dialogs.Message(this, $"Конфигурация сохранена:\n{file.Path.LocalPath}", "Экспорт");
+        }
+        catch(Exception ex)
+        {
+            await Dialogs.Message(this, $"Не удалось сохранить файл:\n{ex.Message}", "Ошибка");
+        }
+    }
+
+    private async Task DeleteSelectedAsync()
+    {
+        if(_repo == null) return;
+        if(_grid.SelectedItem is not HeaderRow row) return;
+
+        bool confirm = await Dialogs.Confirm(this,
+            $"Удалить устройство?\n\n" +
+            $"Тип: {row.Header.ConfigType}\n" +
+            $"MAC: {row.Mac}\n" +
+            $"IP:  {row.Ip}\n\n" +
+            "Все связанные каналы, группы, картины, кнопки и потоки будут удалены.",
+            "Удаление");
+        if(!confirm) return;
+
+        SetBusy(true);
+        try
+        {
+            await _repo.DeleteAsync(row.Id);
+        }
+        catch(Exception ex)
+        {
+            await Dialogs.Message(this, $"Не удалось удалить устройство:\n{ex.Message}", "Ошибка");
+            return;
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+
+        await LoadDataAsync();
     }
 }

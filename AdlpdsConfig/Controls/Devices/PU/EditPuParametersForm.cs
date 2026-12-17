@@ -1,338 +1,299 @@
-﻿using AdlpLib.Configuration.Application;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Data;
+using Avalonia.Layout;
+using AdlpLib.Configuration.Application;
 using AdlpLib.Core;
 using AdlpLib.LiveConfig;
 using AdlpLib.Models.Devices.PU;
 using AdlpLib.Persistence.Entities;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Drawing;
-using System.Linq;
-using System.Text.RegularExpressions;
-using System.Windows.Forms;
+using AdlpdsConfig.Utils;
 
-namespace AdlpdsConfig.Controls.Devices
+namespace AdlpdsConfig.Controls.Devices;
+
+/// <summary>Редактирование параметров ПУ (6 / Ч/Б / цветной).</summary>
+public sealed class EditPuParametersForm : Window
 {
-    public partial class EditPuParametersForm : Form
+    private readonly DeviceConfigRepository _repository;
+
+    private readonly TextBox _txtName = new();
+    private readonly TextBox _txtMac = new();
+    private readonly TextBox _txtIp = new();
+    private readonly TextBox _txtMask = new();
+    private readonly TextBox _txtGateway = new();
+    private readonly ComboBox _cbSid = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly Button _btnManageSid = new() { Content = "Управление…" };
+    private readonly TabControl _tablesTab = new();
+
+    private EditableGrid<LiveControlChannelCfg> _puChannels = null!;
+    private EditableGrid<LiveControlGroupCfg> _groups = null!;
+    private EditableGrid<LiveControlPictureCfg> _pictures = null!;
+    private EditableGrid<LiveControlButtonCfg> _buttons = null!;
+
+    private NumericUpDown _udPriority = null!, _udPicSwitch = null!, _udPageCount = null!, _udSwapX = null!,
+        _udSwapY = null!, _udBrightness = null!, _udBrightnessSleep = null!, _udSleepTimeout = null!;
+
+    public PuConfigDtoBase CurrentDevice { get; set; }
+
+    public EditPuParametersForm(PuConfigDtoBase device, IReadOnlyList<ListSidEntity> sidRecords, DeviceConfigRepository repository)
     {
-        private readonly DeviceConfigRepository _repository;
+        _repository = repository;
+        CurrentDevice = device;
 
-        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public PuConfigDtoBase CurrentDevice { get; set; }
-
-        private BindingList<LiveControlChannelCfg> _puChannels;
-        private BindingList<LiveControlGroupCfg> _groups;
-        private BindingList<LiveControlPictureCfg> _pictures;
-        private BindingList<LiveControlButtonCfg> _buttons;
-
-        private DataGridView _mainDataGridView;
-
-        private NumericUpDown _udPriority, _udPicSwitch, _udPageCount, _udSwapX, _udSwapY, _udBrightness, _udBrightnessSleep, _udSleepTimeout;
-
-        public EditPuParametersForm(PuConfigDtoBase device, IReadOnlyList<ListSidEntity> sidRecords, DeviceConfigRepository repository)
+        Title = device switch
         {
-            InitializeComponent();
+            Pu6ConfigDto => "Параметры ПУ 6",
+            PuBWConfigDto => "Параметры ПУ Ч/Б",
+            PuColorConfigDto => "Параметры Цветного ПУ",
+            _ => "Параметры устройства"
+        };
+        Width = 820;
+        Height = 740;
+        MinWidth = 660;
+        MinHeight = 560;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        ShowInTaskbar = false;
 
-            _repository = repository;
+        _txtName.Text = device.Name ?? "";
+        _txtMac.Text = device.Mac ?? "";
+        _txtIp.Text = device.Ip ?? "";
+        _txtMask.Text = device.Mask ?? "";
+        _txtGateway.Text = device.Gateway ?? "";
 
-            CurrentDevice = device;
+        BuildLayout();
+        LoadSidRecords(sidRecords, device.PkListSid);
+        LoadTabs();
+        LoadData();
+    }
 
-            Text = device switch
-            {
-                Pu6ConfigDto => "Параметры ПУ 6",
-                PuBWConfigDto => "Параметры ПУ Ч/Б",
-                PuColorConfigDto => "Параметры Цветного ПУ",
-                _ => "Параметры устройства"
-            };
-
-            _txtName.Text = device.Name ?? "";
-            _txtMac.Text = device.Mac ?? "";
-            _txtIp.Text = device.Ip ?? "";
-            _txtMask.Text = device.Mask ?? "";
-            _txtGateway.Text = device.Gateway ?? "";
-            LoadSidRecords(sidRecords, device.PkListSid);
-
-            LoadTabs();
-            LoadData();
-        }
-
-        private sealed class SidComboItem
+    private void BuildLayout()
+    {
+        var fields = new Grid { ColumnDefinitions = new ColumnDefinitions("110,*,Auto"), RowSpacing = 6, ColumnSpacing = 8, Margin = new Thickness(12, 12, 12, 6) };
+        void Row(string label, Control c, Control? extra = null)
         {
-            public string? Key { get; set; }
-            public string Caption { get; set; } = "";
-        }
-
-        private void LoadSidRecords(IReadOnlyList<ListSidEntity> records, string? selectedKey)
-        {
-            var items = new List<SidComboItem>
+            fields.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            int r = fields.RowDefinitions.Count - 1;
+            var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetRow(l, r);
+            Grid.SetRow(c, r);
+            Grid.SetColumn(c, 1);
+            fields.Children.Add(l);
+            fields.Children.Add(c);
+            if(extra != null)
             {
-                new()
-                {
-                    Key = null,
-                    Caption = "— Не назначен —"
-                }
-            };
-
-            if(records != null)
-            {
-                items.AddRange(records.Select(x => new SidComboItem
-                {
-                    Key = x.PkListSid?.Trim(),
-                    Caption = $"{x.NameObjSid} ({x.PkListSid})"
-                }));
+                Grid.SetRow(extra, r);
+                Grid.SetColumn(extra, 2);
+                fields.Children.Add(extra);
             }
-
-            _cbSid.DisplayMember = nameof(SidComboItem.Caption);
-            _cbSid.ValueMember = nameof(SidComboItem.Key);
-            _cbSid.DataSource = items;
-
-            int selectedIndex = items.FindIndex(x =>
-                string.Equals(
-                    x.Key?.Trim(),
-                    selectedKey?.Trim(),
-                    StringComparison.OrdinalIgnoreCase));
-
-            _cbSid.SelectedIndex = selectedIndex >= 0 ? selectedIndex : 0;
         }
+        Row("Название:", _txtName);
+        Row("MAC:", _txtMac);
+        Row("IP:", _txtIp);
+        Row("Маска:", _txtMask);
+        Row("Шлюз:", _txtGateway);
+        Row("Список SID:", _cbSid, _btnManageSid);
 
-        private void LoadTabs()
+        _btnManageSid.Click += async (_, _) => await ManageSidAsync();
+
+        var save = new Button { Content = "Сохранить", MinWidth = 100, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = true };
+        var cancel = new Button { Content = "Отмена", MinWidth = 100, HorizontalContentAlignment = HorizontalAlignment.Center, IsCancel = true };
+        save.Click += async (_, _) => await SaveAsync();
+        cancel.Click += (_, _) => Close(false);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(12) };
+        buttons.Children.Add(save);
+        buttons.Children.Add(cancel);
+
+        _tablesTab.Margin = new Thickness(12, 6);
+
+        var root = new DockPanel();
+        DockPanel.SetDock(fields, Dock.Top);
+        DockPanel.SetDock(buttons, Dock.Bottom);
+        root.Children.Add(fields);
+        root.Children.Add(buttons);
+        root.Children.Add(_tablesTab);
+        Content = root;
+    }
+
+    private sealed class SidComboItem
+    {
+        public string? Key { get; set; }
+        public string Caption { get; set; } = "";
+        public override string ToString() => Caption;
+    }
+
+    private void LoadSidRecords(IReadOnlyList<ListSidEntity>? records, string? selectedKey)
+    {
+        var items = new List<SidComboItem>
         {
-            _puChannels = new BindingList<LiveControlChannelCfg>((CurrentDevice.Channels ?? new List<LiveControlChannelCfg>()).OrderBy(c => c.Local).ToList());
-
-            _mainDataGridView = new DataGridView
-            {
-                Dock = DockStyle.Fill,
-                AutoGenerateColumns = true,
-                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                ReadOnly = false,
-                AllowUserToAddRows = true,
-                AllowUserToDeleteRows = true,
-                RowHeadersVisible = false,
-                SelectionMode = DataGridViewSelectionMode.FullRowSelect
-            };
-
-            _mainDataGridView.DataBindingComplete += (s, e) => SetupPuColumns();
-            _tablesTab.TabPages.Add(CreateTab("Каналы", _mainDataGridView));
-            _mainDataGridView.DataSource = _puChannels;
-
-            _groups = new BindingList<LiveControlGroupCfg>((CurrentDevice.Groups ?? new List<LiveControlGroupCfg>()).OrderBy(g => g.Local).ToList());
-            _tablesTab.TabPages.Add(CreateTab("Группы", CreateGrid(_groups)));
-
-            _pictures = new BindingList<LiveControlPictureCfg>((CurrentDevice.Pictures ?? new List<LiveControlPictureCfg>()).ToList());
-            _tablesTab.TabPages.Add(CreateTab("Картины", CreateGrid(_pictures)));
-
-            _buttons = new BindingList<LiveControlButtonCfg>((CurrentDevice.Buttons ?? new List<LiveControlButtonCfg>()).ToList());
-            _tablesTab.TabPages.Add(CreateTab("Кнопки", CreateGrid(_buttons)));
-
-            _tablesTab.TabPages.Add(BuildParametersTab());
-        }
-
-        private void LoadData()
-        {
-            SetNumericValue(_udPriority, CurrentDevice.Priority);
-            SetNumericValue(_udPicSwitch, CurrentDevice.PictureSwitchTime);
-            SetNumericValue(_udPageCount, CurrentDevice.PageCount);
-            SetNumericValue(_udSwapX, CurrentDevice.SwapX);
-            SetNumericValue(_udSwapY, CurrentDevice.SwapY);
-            SetNumericValue(_udBrightness, CurrentDevice.Brightness);
-            SetNumericValue(_udBrightnessSleep, CurrentDevice.BrightnessSleep);
-            SetNumericValue(_udSleepTimeout, CurrentDevice.SleepTimeout);
-        }
-
-        private static void SetNumericValue(NumericUpDown n, decimal value)
-        {
-            if(n != null) n.Value = Math.Max(n.Minimum, Math.Min(n.Maximum, value));
-        }
-
-        private DataGridView CreateGrid(object dataSource) => new DataGridView
-        {
-            Dock = DockStyle.Fill,
-            AutoGenerateColumns = true,
-            AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-            ReadOnly = false,
-            AllowUserToAddRows = true,
-            AllowUserToDeleteRows = true,
-            RowHeadersVisible = false,
-            SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-            DataSource = dataSource
+            new() { Key = null, Caption = "— Не назначен —" }
         };
 
-        private TabPage CreateTab(string title, DataGridView grid)
+        if(records != null)
         {
-            var page = new TabPage(title) { Padding = new Padding(0) };
-            page.Controls.Add(grid);
-            return page;
-        }
-
-        private TabPage BuildParametersTab()
-        {
-            var table = new TableLayoutPanel
+            items.AddRange(records.Select(x => new SidComboItem
             {
-                Dock = DockStyle.Top,
-                ColumnCount = 2,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                Padding = new Padding(20),
-                ColumnStyles = {
-                    new ColumnStyle(SizeType.Absolute, 250),
-                    new ColumnStyle(SizeType.AutoSize)
-                }
-            };
+                Key = x.PkListSid?.Trim(),
+                Caption = $"{x.NameObjSid} ({x.PkListSid})"
+            }));
+        }
 
-            NumericUpDown AddRow(string label, decimal min, decimal max, decimal step = 1)
+        _cbSid.ItemsSource = items;
+
+        int selectedIndex = items.FindIndex(x =>
+            string.Equals(x.Key?.Trim(), selectedKey?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        _cbSid.SelectedIndex = selectedIndex >= 0 ? selectedIndex : 0;
+    }
+
+    private void AddTab(string title, Control content) =>
+        _tablesTab.Items.Add(new TabItem { Header = title, Content = content });
+
+    private void LoadTabs()
+    {
+        _puChannels = new EditableGrid<LiveControlChannelCfg>(
+            (CurrentDevice.Channels ?? new List<LiveControlChannelCfg>()).OrderBy(c => c.Local),
+            () =>
             {
-                var lbl = new Label { Text = label, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 6, 12, 6) };
-                var num = new NumericUpDown
-                {
-                    Minimum = min,
-                    Maximum = max,
-                    Increment = step,
-                    Width = 100,
-                    Anchor = AnchorStyles.Left
-                };
-                table.RowCount++;
-                table.Controls.Add(lbl, 0, table.RowCount - 1);
-                table.Controls.Add(num, 1, table.RowCount - 1);
-                return num;
-            }
-
-            _udPriority = AddRow("Приоритет", 0, 100);
-            _udPicSwitch = AddRow("Переход между картинами, мс", 0, 60000, 10);
-            _udPageCount = AddRow("Число страниц", 1, 255);
-            _udSwapX = AddRow("Поменять ось X сенсора (0-1)", 0, 1);
-            _udSwapY = AddRow("Поменять ось Y сенсора (0-1)", 0, 1);
-            _udBrightness = AddRow("Яркость, %", 0, 100);
-            _udBrightnessSleep = AddRow("Яркость при сне, %", 0, 100);
-            _udSleepTimeout = AddRow("Время до сна, с", 0, 60000, 10);
-
-            var page = new TabPage("Параметры") { Padding = new Padding(0), AutoScroll = true };
-            page.Controls.Add(table);
-            return page;
-        }
-
-        private void SetupPuColumns()
-        {
-            if(_mainDataGridView.Columns["Type"] != null) _mainDataGridView.Columns["Type"].Visible = false;
-            if(_mainDataGridView.Columns["TypeName"] != null) _mainDataGridView.Columns["TypeName"].Visible = false;
-
-            if(_mainDataGridView.Columns["Local"] != null)
+                int n = _puChannels.Next(x => x.Local);
+                return new LiveControlChannelCfg { Local = n, Index = n, Name = $"Канал {n}", Type = 1 };
+            });
+        _puChannels.AddText("№", "Local", readOnly: true)
+            .AddText("Имя", "Name")
+            .AddText("ADLDC-номер", "Index")
+            .AddCombo("Тип", "Type", new[]
             {
-                _mainDataGridView.Columns["Local"].HeaderText = "№";
-                _mainDataGridView.Columns["Local"].ReadOnly = true;
-            }
-            if(_mainDataGridView.Columns["Name"] != null) _mainDataGridView.Columns["Name"].HeaderText = "Имя";
-            if(_mainDataGridView.Columns["Index"] != null) _mainDataGridView.Columns["Index"].HeaderText = "ADLDC-номер";
+                new ComboItem((int)ChannelType.CHTYPE_NONE, "Нет"),
+                new ComboItem((int)ChannelType.CHTYPE_CHANNEL, "Канал"),
+                new ComboItem((int)ChannelType.CHTYPE_GROUP, "Группа"),
+                new ComboItem((int)ChannelType.CHTYPE_PICTURE, "Картина")
+            });
+        AddTab("Каналы", _puChannels);
 
-            if(_mainDataGridView.Columns["Type"] is DataGridViewColumn oldCol)
-            {
-                int idx = oldCol.Index;
-                var combo = new DataGridViewComboBoxColumn
-                {
-                    Name = "TypeEdit",
-                    HeaderText = "Тип",
-                    DataPropertyName = "Type",
-                    DataSource = new List<ChannelTypeItem>
-                    {
-                        new((int)ChannelType.CHTYPE_NONE, "Нет"),
-                        new((int)ChannelType.CHTYPE_CHANNEL, "Канал"),
-                        new((int)ChannelType.CHTYPE_GROUP, "Группа"),
-                        new((int)ChannelType.CHTYPE_PICTURE, "Картина")
-                    },
-                    DisplayMember = "Name",
-                    ValueMember = "Value",
-                    FlatStyle = FlatStyle.Flat,
-                    ReadOnly = false
-                };
-                _mainDataGridView.Columns.RemoveAt(idx);
-                _mainDataGridView.Columns.Insert(idx, combo);
-            }
-        }
+        _groups = new EditableGrid<LiveControlGroupCfg>(
+            (CurrentDevice.Groups ?? new List<LiveControlGroupCfg>()).OrderBy(g => g.Local),
+            () => new LiveControlGroupCfg { Local = _groups.Next(x => x.Local), Index = _groups.Next(x => x.Index) });
+        _groups.AddText("№", "Local", readOnly: true).AddText("Индекс", "Index").AddText("Каналы", "ChannelsText");
+        AddTab("Группы", _groups);
 
-        private void _txtMac_Validating(object sender, CancelEventArgs e)
+        _pictures = new EditableGrid<LiveControlPictureCfg>(
+            CurrentDevice.Pictures ?? new List<LiveControlPictureCfg>(),
+            () => new LiveControlPictureCfg { Local = _pictures.Next(x => x.Local) });
+        _pictures.AddText("№", "Local", readOnly: true).AddText("Имя", "Name");
+        AddTab("Картины", _pictures);
+
+        _buttons = new EditableGrid<LiveControlButtonCfg>(
+            CurrentDevice.Buttons ?? new List<LiveControlButtonCfg>(),
+            () => new LiveControlButtonCfg { Local = _buttons.Next(x => x.Local) });
+        _buttons.AddText("№", "Local", readOnly: true).AddText("Стр.", "Page").AddText("Канал", "LocalChannel")
+            .AddText("X", "PosX").AddText("Y", "PosY").AddText("Иконка", "Icon").AddText("Цвет", "Color");
+        AddTab("Кнопки", _buttons);
+
+        AddTab("Параметры", BuildParametersTab());
+    }
+
+    private void LoadData()
+    {
+        SetNumericValue(_udPriority, CurrentDevice.Priority);
+        SetNumericValue(_udPicSwitch, CurrentDevice.PictureSwitchTime);
+        SetNumericValue(_udPageCount, CurrentDevice.PageCount);
+        SetNumericValue(_udSwapX, CurrentDevice.SwapX);
+        SetNumericValue(_udSwapY, CurrentDevice.SwapY);
+        SetNumericValue(_udBrightness, CurrentDevice.Brightness);
+        SetNumericValue(_udBrightnessSleep, CurrentDevice.BrightnessSleep);
+        SetNumericValue(_udSleepTimeout, CurrentDevice.SleepTimeout);
+    }
+
+    private static void SetNumericValue(NumericUpDown n, decimal value) =>
+        n.Value = Math.Max(n.Minimum, Math.Min(n.Maximum, value));
+
+    private Control BuildParametersTab()
+    {
+        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("260,Auto"), RowSpacing = 8, Margin = new Thickness(20) };
+
+        NumericUpDown AddRow(string label, decimal min, decimal max, decimal step = 1)
         {
-            // MAC не обязателен. Проверяем формат только если поле заполнено.
-            if(string.IsNullOrWhiteSpace(_txtMac.Text))
-                return;
-
-            if(!IsValidMac(_txtMac.Text))
-            {
-                MessageBox.Show("Некорректный MAC-адрес!", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                e.Cancel = true;
-            }
+            table.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            int r = table.RowDefinitions.Count - 1;
+            var lbl = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
+            var num = new NumericUpDown { Minimum = min, Maximum = max, Increment = step, FormatString = "0", Width = 140, Value = min };
+            Grid.SetRow(lbl, r);
+            Grid.SetRow(num, r);
+            Grid.SetColumn(num, 1);
+            table.Children.Add(lbl);
+            table.Children.Add(num);
+            return num;
         }
 
-        private void _txtIp_Validating(object sender, CancelEventArgs e)
+        _udPriority = AddRow("Приоритет", 0, 100);
+        _udPicSwitch = AddRow("Переход между картинами, мс", 0, 60000, 10);
+        _udPageCount = AddRow("Число страниц", 1, 255);
+        _udSwapX = AddRow("Поменять ось X сенсора (0-1)", 0, 1);
+        _udSwapY = AddRow("Поменять ось Y сенсора (0-1)", 0, 1);
+        _udBrightness = AddRow("Яркость, %", 0, 100);
+        _udBrightnessSleep = AddRow("Яркость при сне, %", 0, 100);
+        _udSleepTimeout = AddRow("Время до сна, с", 0, 60000, 10);
+
+        return new ScrollViewer { Content = table };
+    }
+
+    private async Task SaveAsync()
+    {
+        // MAC не обязателен. Проверяем формат только если поле заполнено.
+        if(!string.IsNullOrWhiteSpace(_txtMac.Text) && !IsValidMac(_txtMac.Text))
         {
-            if(!IsValidIp(_txtIp.Text))
-            {
-                MessageBox.Show("Некорректный IP-адрес!", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                e.Cancel = true;
-            }
+            await Dialogs.Message(this, "Некорректный MAC-адрес!", "Ошибка");
+            _txtMac.Focus();
+            return;
         }
-
-        private void _txtMask_Validating(object sender, CancelEventArgs e)
+        if(!IsValidIp(_txtIp.Text ?? ""))
         {
-            if(!IsValidMask(_txtMask.Text))
-            {
-                MessageBox.Show("Некорректная маска!", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                e.Cancel = true;
-            }
+            await Dialogs.Message(this, "Некорректный IP-адрес!", "Ошибка");
+            _txtIp.Focus();
+            return;
         }
-
-        private void btnSave_Click(object sender, EventArgs e)
+        if(!IsValidMask(_txtMask.Text ?? ""))
         {
-            CurrentDevice.Name = _txtName.Text;
-            CurrentDevice.Mac = _txtMac.Text;
-            CurrentDevice.Ip = _txtIp.Text;
-            CurrentDevice.Mask = _txtMask.Text;
-            CurrentDevice.Gateway = _txtGateway.Text;
-            CurrentDevice.PkListSid = _cbSid.SelectedValue as string;
-
-            CurrentDevice.Priority = (int)_udPriority.Value;
-            CurrentDevice.PictureSwitchTime = (int)_udPicSwitch.Value;
-            CurrentDevice.PageCount = (int)_udPageCount.Value;
-            CurrentDevice.SwapX = (int)_udSwapX.Value;
-            CurrentDevice.SwapY = (int)_udSwapY.Value;
-            CurrentDevice.Brightness = (int)_udBrightness.Value;
-            CurrentDevice.BrightnessSleep = (int)_udBrightnessSleep.Value;
-            CurrentDevice.SleepTimeout = (int)_udSleepTimeout.Value;
-
-            CurrentDevice.Groups = _groups.ToList();
-            CurrentDevice.Pictures = _pictures.ToList();
-            CurrentDevice.Buttons = _buttons.ToList();
-            CurrentDevice.Channels = _puChannels.ToList();
-
-            DialogResult = DialogResult.OK;
-            Close();
+            await Dialogs.Message(this, "Некорректная маска!", "Ошибка");
+            _txtMask.Focus();
+            return;
         }
 
-        public static bool IsValidMac(string mac) => !string.IsNullOrWhiteSpace(mac) && Regex.IsMatch(mac, @"^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$|^([0-9A-Fa-f]{12})$");
-        public static bool IsValidIp(string ip) => !string.IsNullOrWhiteSpace(ip) && Regex.IsMatch(ip, @"^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$");
-        public static bool IsValidMask(string mask)
-        {
-            if(!IsValidIp(mask)) return false;
-            uint maskValue = 0;
-            foreach(var part in mask.Split('.')) maskValue = (maskValue << 8) | byte.Parse(part);
-            uint inverted = ~maskValue;
-            return (inverted & (inverted + 1)) == 0;
-        }
+        _puChannels.Commit(); _groups.Commit(); _pictures.Commit(); _buttons.Commit();
 
-        public class ChannelTypeItem
-        {
-            public int Value { get; }
-            public string Name { get; }
-            public ChannelTypeItem(int value, string name) { Value = value; Name = name; }
-        }
+        CurrentDevice.Name = _txtName.Text ?? "";
+        CurrentDevice.Mac = _txtMac.Text ?? "";
+        CurrentDevice.Ip = _txtIp.Text ?? "";
+        CurrentDevice.Mask = _txtMask.Text ?? "";
+        CurrentDevice.Gateway = _txtGateway.Text ?? "";
+        CurrentDevice.PkListSid = (_cbSid.SelectedItem as SidComboItem)?.Key;
 
-        private async void _btnManageSid_Click(object sender, EventArgs e)
-        {
-            using var form = new ListSidManagerForm(_repository);
-            form.ShowDialog(this);
+        CurrentDevice.Priority = (int)(_udPriority.Value ?? 0);
+        CurrentDevice.PictureSwitchTime = (int)(_udPicSwitch.Value ?? 0);
+        CurrentDevice.PageCount = (int)(_udPageCount.Value ?? 1);
+        CurrentDevice.SwapX = (int)(_udSwapX.Value ?? 0);
+        CurrentDevice.SwapY = (int)(_udSwapY.Value ?? 0);
+        CurrentDevice.Brightness = (int)(_udBrightness.Value ?? 0);
+        CurrentDevice.BrightnessSleep = (int)(_udBrightnessSleep.Value ?? 0);
+        CurrentDevice.SleepTimeout = (int)(_udSleepTimeout.Value ?? 0);
 
-            var records = await _repository.GetListSidsAsync();
-            LoadSidRecords(
-                records,
-                form.CreatedPkListSid ?? CurrentDevice.PkListSid);
-        }
+        CurrentDevice.Groups = _groups.Items.ToList();
+        CurrentDevice.Pictures = _pictures.Items.ToList();
+        CurrentDevice.Buttons = _buttons.Items.ToList();
+        CurrentDevice.Channels = _puChannels.Items.ToList();
+
+        Close(true);
+    }
+
+    public static bool IsValidMac(string mac) => EditDeviceParametersForm.IsValidMac(mac);
+    public static bool IsValidIp(string ip) => EditDeviceParametersForm.IsValidIp(ip);
+    public static bool IsValidMask(string mask) => EditDeviceParametersForm.IsValidMask(mask);
+
+    private async Task ManageSidAsync()
+    {
+        var form = new ListSidManagerForm(_repository);
+        await form.ShowDialog(this);
+
+        var records = await _repository.GetListSidsAsync();
+        LoadSidRecords(records, form.CreatedPkListSid ?? CurrentDevice.PkListSid);
     }
 }

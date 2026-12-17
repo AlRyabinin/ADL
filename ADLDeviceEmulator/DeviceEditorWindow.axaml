@@ -1,0 +1,87 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ADLDeviceEmulator.DeviceEditorWindow"
+        Title="Виртуальное устройство"
+        Width="760" Height="700"
+        MinWidth="680" MinHeight="640"
+        WindowStartupLocation="CenterOwner">
+
+  <Window.Styles>
+    <Style Selector="TextBlock.lbl">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="12">
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8"
+                HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="saveButton" Content="Сохранить" MinWidth="100"
+              HorizontalContentAlignment="Center" IsDefault="True" />
+      <Button x:Name="cancelButton" Content="Отмена" MinWidth="100"
+              HorizontalContentAlignment="Center" IsCancel="True" />
+    </StackPanel>
+
+    <ScrollViewer>
+      <Grid ColumnDefinitions="205,*" RowSpacing="6" ColumnSpacing="8"
+            RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,112,Auto">
+
+        <CheckBox x:Name="_enabled" Grid.Row="0" Grid.ColumnSpan="2" Content="Устройство включено" />
+
+        <TextBlock Grid.Row="1" Classes="lbl" Text="Тип ADLPDS (до 8 символов)" />
+        <TextBox x:Name="_type" Grid.Row="1" Grid.Column="1" MaxLength="8" />
+
+        <TextBlock Grid.Row="2" Classes="lbl" Text="Название устройства" />
+        <TextBox x:Name="_name" Grid.Row="2" Grid.Column="1" />
+
+        <TextBlock Grid.Row="3" Classes="lbl" Text="UUID" />
+        <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBox x:Name="_uuid" />
+          <Button x:Name="generateUuidButton" Grid.Column="1" Content="Новый UUID" />
+        </Grid>
+
+        <TextBlock Grid.Row="4" Classes="lbl" Text="Блок" />
+        <NumericUpDown x:Name="_block" Grid.Row="4" Grid.Column="1" Width="150"
+                       HorizontalAlignment="Left" Minimum="0" Maximum="65535"
+                       Value="1" FormatString="0" />
+
+        <TextBlock Grid.Row="5" Classes="lbl" Text="UDP-порт устройства" />
+        <NumericUpDown x:Name="_port" Grid.Row="5" Grid.Column="1" Width="150"
+                       HorizontalAlignment="Left" Minimum="1" Maximum="65535"
+                       Value="21001" FormatString="0" />
+
+        <TextBlock Grid.Row="6" Classes="lbl" Text="IP устройства" />
+        <TextBox x:Name="_ip" Grid.Row="6" Grid.Column="1" />
+
+        <TextBlock Grid.Row="7" Classes="lbl" Text="Маска" />
+        <TextBox x:Name="_mask" Grid.Row="7" Grid.Column="1" />
+
+        <TextBlock Grid.Row="8" Classes="lbl" Text="Шлюз" />
+        <TextBox x:Name="_gateway" Grid.Row="8" Grid.Column="1" />
+
+        <TextBlock Grid.Row="9" Classes="lbl" Text="MAC (необязательно)" />
+        <TextBox x:Name="_mac" Grid.Row="9" Grid.Column="1" />
+
+        <TextBlock Grid.Row="10" Classes="lbl" Text="Индексы каналов" />
+        <TextBox x:Name="_channels" Grid.Row="10" Grid.Column="1" />
+
+        <TextBlock Grid.Row="11" Classes="lbl" Text="Transport" />
+        <ComboBox x:Name="_transport" Grid.Row="11" Grid.Column="1" Width="260"
+                  SelectedIndex="0">
+          <ComboBoxItem Content="Broadcast (0)" />
+          <ComboBoxItem Content="Multicast (1)" />
+        </ComboBox>
+
+        <TextBlock Grid.Row="12" Classes="lbl" Text="Свой multicast-адрес" />
+        <TextBox x:Name="_ownAddress" Grid.Row="12" Grid.Column="1" />
+
+        <TextBlock Grid.Row="13" VerticalAlignment="Top" Margin="0,6,0,0" Text="Подписки (до 32)" />
+        <TextBox x:Name="_subscriptions" Grid.Row="13" Grid.Column="1"
+                 AcceptsReturn="True" TextWrapping="NoWrap"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto" />
+
+        <TextBlock Grid.Row="14" Grid.ColumnSpan="2" TextWrapping="Wrap" Margin="0,6,0,0"
+                   Text="Каждое запущенное устройство получает отдельный UDP-порт. UUID + Block должны быть уникальны." />
+      </Grid>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

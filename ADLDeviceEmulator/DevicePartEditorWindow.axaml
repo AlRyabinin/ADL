@@ -1,0 +1,40 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ADLDeviceEmulator.DevicePartEditorWindow"
+        Title="Состав устройства"
+        Width="1050" Height="650"
+        MinWidth="780" MinHeight="480"
+        WindowStartupLocation="CenterOwner">
+
+  <Grid Margin="12" RowDefinitions="Auto,*,Auto,Auto">
+    <TextBlock x:Name="_titleLabel" Grid.Row="0" Margin="0,0,0,8" FontWeight="SemiBold"
+               Text="Состав устройства" />
+
+    <!-- Табличные разделы -->
+    <DataGrid x:Name="_grid" Grid.Row="1"
+              AutoGenerateColumns="True"
+              SelectionMode="Extended"
+              CanUserReorderColumns="True"
+              CanUserResizeColumns="True"
+              GridLinesVisibility="All"
+              BorderThickness="1"
+              BorderBrush="Gray" />
+
+    <!-- Замена PropertyGrid для «Параметры протокола»: поля строятся по свойствам VirtualDeviceParameters -->
+    <ScrollViewer x:Name="_paramScroll" Grid.Row="1" IsVisible="False">
+      <StackPanel x:Name="_paramPanel" Margin="4" Spacing="4" />
+    </ScrollViewer>
+
+    <TextBlock x:Name="_hintLabel" Grid.Row="2" Margin="0,8" TextWrapping="Wrap"
+               Text="Изменения применяются после нажатия «Сохранить»." />
+
+    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+      <Button x:Name="_addButton" Content="Добавить" MinWidth="100" HorizontalContentAlignment="Center" />
+      <Button x:Name="_removeButton" Content="Удалить" MinWidth="100" HorizontalContentAlignment="Center" />
+      <Button x:Name="_saveButton" Content="Сохранить" MinWidth="100" Margin="24,0,0,0"
+              HorizontalContentAlignment="Center" />
+      <Button x:Name="_cancelButton" Content="Отмена" MinWidth="100"
+              HorizontalContentAlignment="Center" />
+    </StackPanel>
+  </Grid>
+</Window>

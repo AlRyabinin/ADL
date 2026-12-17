@@ -1,0 +1,62 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AdlpdsConfig.fMain"
+        x:CompileBindings="False"
+        Title="ADLPDS Configurator"
+        Width="900" Height="560"
+        MinWidth="700" MinHeight="400"
+        WindowStartupLocation="CenterScreen">
+
+  <DockPanel>
+    <Menu DockPanel.Dock="Top">
+      <MenuItem Header="_База">
+        <MenuItem x:Name="miDbOpen" Header="Открыть базу…" />
+        <MenuItem x:Name="miDbNew" Header="Создать базу…" />
+      </MenuItem>
+      <MenuItem Header="База _данных">
+        <MenuItem x:Name="bdOpen" Header="Открыть" />
+        <MenuItem x:Name="bdDelete" Header="Удалить" />
+      </MenuItem>
+      <MenuItem Header="_Устройство">
+        <MenuItem x:Name="miEditor" Header="Редактор настроек…" />
+        <MenuItem x:Name="miSaveConfiguration" Header="Сохранить конфигурацию" IsEnabled="False" />
+        <MenuItem x:Name="miSaveConfigurationToDb" Header="Сохранить конфигурацию в БД" IsEnabled="False" />
+        <MenuItem x:Name="miLoadConfiguration" Header="Загрузить конфигурацию" IsEnabled="False" />
+        <MenuItem x:Name="miMulticastConfiguration" Header="Мультикаст" />
+        <MenuItem x:Name="miDevicesGroup" Header="Группа устройств" />
+        <MenuItem x:Name="miSetMac" Header="MAC-адрес…" />
+        <MenuItem x:Name="miSetNet" Header="IP / маска / шлюз…" />
+        <MenuItem x:Name="miSetName" Header="Имя…" />
+        <MenuItem x:Name="miSetUuid" Header="UUID…" />
+        <MenuItem x:Name="miFirmware" Header="Прошивка…" />
+        <MenuItem x:Name="miBackup" Header="Бэкап настроек…" />
+        <MenuItem x:Name="miResetBackup" Header="Перепроверить возможности устройства" />
+      </MenuItem>
+    </Menu>
+
+    <Border DockPanel.Dock="Bottom" BorderBrush="Gray" BorderThickness="0,1,0,0" Padding="8,4">
+      <TextBlock x:Name="lStatusDevCount" Text="0" />
+    </Border>
+
+    <TextBlock x:Name="lDbPath" DockPanel.Dock="Top" Margin="8,6" Text="База не выбрана"
+               TextTrimming="CharacterEllipsis" />
+
+    <DataGrid x:Name="lDevices"
+              AutoGenerateColumns="False"
+              IsReadOnly="True"
+              SelectionMode="Single"
+              CanUserReorderColumns="True"
+              CanUserResizeColumns="True"
+              GridLinesVisibility="All"
+              Margin="8,0,8,8">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="Тип" Binding="{Binding Type}" Width="90" />
+        <DataGridTextColumn Header="Блок" Binding="{Binding Block}" Width="65" />
+        <DataGridTextColumn Header="IP" Binding="{Binding Ip}" Width="130" />
+        <DataGridTextColumn Header="UUID" Binding="{Binding Uuid}" Width="290" />
+        <DataGridTextColumn Header="Конфигурация" Binding="{Binding Preset}" Width="*" />
+        <DataGridTextColumn Header="Backup" Binding="{Binding Backup}" Width="80" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</Window>
