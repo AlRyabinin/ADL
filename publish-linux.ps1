@@ -7,9 +7,8 @@
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ServerProject = Join-Path -Path $Root -ChildPath 'ADL.Server/ADL.Server.csproj'
 $DesktopProjects = @(
-    @{ Name = 'AdlpdsConfig'; Executable = 'AdlpdsConfig' },
-    @{ Name = 'AdlpDBConfigurator'; Executable = 'AdlpDBConfigurator' },
-    @{ Name = 'ADLDeviceEmulator'; Executable = 'ADLDeviceEmulator' }
+    @{ Name = 'AdlpdsConfig'; Executable = 'AdlpdsConfig'; Target = 'Configurator' },
+    @{ Name = 'AdlpDBConfigurator'; Executable = 'AdlpDBConfigurator'; Target = 'DBConfigurator' }
 )
 $LinuxServerDir = Join-Path -Path $Root -ChildPath 'LinuxServer'
 $OutputDir = if ($args.Count -gt 0) {
@@ -68,7 +67,7 @@ function New-ReleaseZip {
             $isExecutable = (
                 $relativePath -eq 'ADL.Server' -or
                 $relativePath -eq $LauncherPackageName -or
-                $relativePath -match '^Projects/(AdlpdsConfig|AdlpDBConfigurator|ADLDeviceEmulator)/(AdlpdsConfig|AdlpDBConfigurator|ADLDeviceEmulator)
+                $relativePath -in @('ADL.Server', 'AdlpdsConfig', 'AdlpDBConfigurator')
             # Unix regular-file type (0100000) plus 0755 or 0644.
             $unixMode = if ($isExecutable) { 0x81ED } else { 0x81A4 }
             $modeAsUInt32 = [uint32]([long]$unixMode * 65536)
@@ -189,19 +188,21 @@ foreach ($App in $DesktopProjects) {
     $ProjectName = $App.Name
     $ProjectFile = Join-Path -Path $Root -ChildPath "$ProjectName/$ProjectName.csproj"
     $AppTempDir = Join-Path -Path $TempDir -ChildPath $ProjectName
-    $AppOutputDir = Join-Path -Path $OutputDir -ChildPath "Projects/$ProjectName"
+    $AppOutputDir = Join-Path -Path $OutputDir -ChildPath $App.Executable
+    $LibrariesDir = Join-Path -Path $OutputDir -ChildPath "Projects/$($App.Target)/Libraries"
 
     if (-not (Test-Path -LiteralPath $ProjectFile)) {
         Stop-Build "Desktop project was not found: $ProjectFile"
     }
 
-    New-Item -ItemType Directory -Force -Path $AppTempDir, $AppOutputDir | Out-Null
+    New-Item -ItemType Directory -Force -Path $AppTempDir, $LibrariesDir | Out-Null
     Write-Host "Publishing $ProjectName..."
     & dotnet publish $ProjectFile `
         --configuration Release `
         --runtime linux-x64 `
         --self-contained true `
-        -p:UseAppHost=true `
+        -p:PublishSingleFile=true `
+        -p:IncludeNativeLibrariesForSelfExtract=true `
         -p:DebugType=None `
         -p:DebugSymbols=false `
         --output $AppTempDir
@@ -212,8 +213,13 @@ foreach ($App in $DesktopProjects) {
         Stop-Build "Published executable was not found: $AppExecutable"
     }
 
-    Get-ChildItem -LiteralPath $AppTempDir -Force | ForEach-Object {
-        Copy-Item -LiteralPath $_.FullName -Destination $AppOutputDir -Recurse -Force
+    Copy-Item -LiteralPath $AppExecutable -Destination $AppOutputDir -Force
+    Get-ChildItem -LiteralPath $AppTempDir -Force |
+        Where-Object { $_.Name -ne $App.Executable } |
+        ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $LibrariesDir -Recurse -Force }
+
+    if ($App.Target -eq 'Configurator') {
+        New-Item -ItemType Directory -Force -Path (Join-Path $OutputDir 'Projects/Configurator/LibFirmwareDevice/adlfw'), (Join-Path $OutputDir 'Projects/Configurator/LibFirmwareDevice/hex'), (Join-Path $OutputDir 'Projects/Configurator/Configurations') | Out-Null
     }
 }
 
@@ -244,7 +250,7 @@ Write-Host 'Publication completed successfully.' -ForegroundColor Green
 Write-Host "Package directory: $OutputDir"
 Write-Host "ZIP archive: $ZipPath"
 Write-Host "Launcher inside package: $LauncherPackageName"
-Write-Host 'Executable permissions are stored in the ZIP for ADL.Server, desktop apps, install-adl and Setup/*.sh.'
+Write-Host 'Executable permissions are stored in the ZIP for ADL.Server, both configurators, install-adl and Setup/*.sh.'
  -or
                 $relativePath -match '^Setup/.*\.sh
             )
