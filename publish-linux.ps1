@@ -64,7 +64,6 @@ $RequiredLinuxFiles = @(
     (Join-Path $LinuxServerDir 'Scripts/install-adl-prerequisites.sh'),
     (Join-Path $LinuxServerDir 'Scripts/install-adl-server.sh'),
     (Join-Path $LinuxServerDir 'Scripts/run-adl-server.sh'),
-    (Join-Path $LinuxServerDir 'Scripts/run-adl-server-session.sh'),
     (Join-Path $LinuxServerDir 'Scripts/open-adl-server-terminal.sh'),
     (Join-Path $LinuxServerDir 'README.md'),
     (Join-Path $LinuxServerDir 'Documentation/INSTALLATION-GUIDE-RU.md')
@@ -124,7 +123,6 @@ $SetupCopies = @(
     @{ Source = 'Scripts/install-adl-prerequisites.sh'; Destination = 'install-adl-prerequisites.sh' },
     @{ Source = 'Scripts/install-adl-server.sh'; Destination = 'install-adl-server.sh' },
     @{ Source = 'Scripts/run-adl-server.sh'; Destination = 'run-adl-server.sh' },
-    @{ Source = 'Scripts/run-adl-server-session.sh'; Destination = 'run-adl-server-session.sh' },
     @{ Source = 'Scripts/open-adl-server-terminal.sh'; Destination = 'open-adl-server-terminal.sh' }
 )
 foreach ($Item in $SetupCopies) {
