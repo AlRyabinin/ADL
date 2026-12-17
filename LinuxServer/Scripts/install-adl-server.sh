@@ -55,8 +55,12 @@ readonly USER_HOME="$(getent passwd "$INSTALL_USER" | cut -d: -f6)"
 [[ -n "$USER_HOME" && -d "$USER_HOME" ]] || fail "Не удалось определить домашний каталог пользователя ${INSTALL_USER}."
 
 [[ -f "${PACKAGE_DIR}/ADL.Server" ]] || fail "Не найден исполняемый файл: ${PACKAGE_DIR}/ADL.Server"
+[[ -f "${PACKAGE_DIR}/AdlpdsConfig" ]] || fail "Не найден конфигуратор устройств: ${PACKAGE_DIR}/AdlpdsConfig"
+[[ -f "${PACKAGE_DIR}/AdlpDBConfigurator" ]] || fail "Не найден конфигуратор БД: ${PACKAGE_DIR}/AdlpDBConfigurator"
 [[ -d "${PACKAGE_DIR}/Projects/ADL.Server/wwwroot" ]] || fail "Не найден каталог wwwroot в пакете."
 [[ -f "${PACKAGE_DIR}/Projects/ADL.Server/wwwroot/_content/MudBlazor/MudBlazor.min.css" ]] || fail "В пакете отсутствует CSS MudBlazor."
+[[ -d "${PACKAGE_DIR}/Projects/Configurator/Libraries" ]] || fail "Не найдены библиотеки конфигуратора."
+[[ -d "${PACKAGE_DIR}/Projects/DBConfigurator/Libraries" ]] || fail "Не найдены библиотеки конфигуратора БД."
 [[ -s "$SETTINGS_FILE" ]] || fail "Нет конфигурации MySQL: ${SETTINGS_FILE}. Сначала выполни установку MySQL."
 [[ "$(stat -c '%U' "$SETTINGS_FILE")" == "$INSTALL_USER" ]] || fail "Файл настроек БД принадлежит не пользователю ${INSTALL_USER}."
 
@@ -81,11 +85,15 @@ fi
 log "Установка файлов ADL Server в ${APP_DIR}"
 install -d -o root -g root -m 0755 "$APP_DIR"
 install -m 0755 "${PACKAGE_DIR}/ADL.Server" "${APP_DIR}/ADL.Server"
+install -m 0755 "${PACKAGE_DIR}/AdlpdsConfig" "${APP_DIR}/AdlpdsConfig"
+install -m 0755 "${PACKAGE_DIR}/AdlpDBConfigurator" "${APP_DIR}/AdlpDBConfigurator"
 
-# Заменяется только каталог опубликованных веб-файлов, пользовательские данные не затрагиваются.
-rm -rf "${APP_DIR}/Projects/ADL.Server"
+# Заменяются только опубликованные файлы приложений; постоянные данные не затрагиваются.
+rm -rf "${APP_DIR}/Projects/ADL.Server" "${APP_DIR}/Projects/Configurator" "${APP_DIR}/Projects/DBConfigurator"
 install -d -o root -g root -m 0755 "${APP_DIR}/Projects"
 cp -a "${PACKAGE_DIR}/Projects/ADL.Server" "${APP_DIR}/Projects/"
+cp -a "${PACKAGE_DIR}/Projects/Configurator" "${APP_DIR}/Projects/"
+cp -a "${PACKAGE_DIR}/Projects/DBConfigurator" "${APP_DIR}/Projects/"
 
 for script in run-adl-server.sh run-adl-server-session.sh open-adl-server-terminal.sh; do
     [[ -f "${SCRIPT_DIR}/${script}" ]] || fail "Не найден вспомогательный скрипт ${script}."
