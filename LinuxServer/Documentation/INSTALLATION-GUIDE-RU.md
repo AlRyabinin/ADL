@@ -77,17 +77,18 @@ http://<IP-АДРЕС-СЕРВЕРА>:5080
 IP-адрес сервера можно посмотреть командой `hostname -I`.
 
 
-## 6. Настольные приложения
+## 6. Настольные конфигураторы
 
-В архиве вместе с ADL Server находятся три настольных приложения Avalonia:
+В Linux-комплект входят два настольных приложения Avalonia:
 
-| Приложение | Каталог | Исполняемый файл |
+| Приложение | Исполняемый файл в корне комплекта | Сопутствующие файлы |
 |---|---|---|
-| Конфигуратор устройств | `Projects/AdlpdsConfig` | `AdlpdsConfig` |
-| Конфигуратор базы данных | `Projects/AdlpDBConfigurator` | `AdlpDBConfigurator` |
-| Эмулятор устройств | `Projects/ADLDeviceEmulator` | `ADLDeviceEmulator` |
+| Конфигуратор устройств | `AdlpdsConfig` | `Projects/Configurator/` |
+| Конфигуратор базы данных | `AdlpDBConfigurator` | `Projects/DBConfigurator/Libraries/` |
 
-Эти приложения **не устанавливаются автоматически** при установке ADL Server и не запускаются как системные службы. Они предназначены для ручного запуска в графической сессии Ubuntu Desktop. На сервере без графического окружения запускать их нельзя.
+Эмулятор устройств в Linux-комплект не входит.
+
+При установке конфигураторы копируются в `/opt/adl` вместе с ADL Server. Они не запускаются автоматически и предназначены для ручного запуска в графической сессии Ubuntu Desktop. На сервере без графического окружения запускать их нельзя.
 
 ### 6.1. Системные библиотеки
 
@@ -98,23 +99,16 @@ sudo apt update
 sudo apt install -y libx11-6 libice6 libsm6 libfontconfig1
 ```
 
-### 6.2. Запуск
+### 6.2. Запуск после установки
 
-Перейдите в каталог распакованного комплекта `ADL-Linux-x64` и запустите нужное приложение:
-
-```bash
-./Projects/AdlpdsConfig/AdlpdsConfig
-./Projects/AdlpDBConfigurator/AdlpDBConfigurator
-./Projects/ADLDeviceEmulator/ADLDeviceEmulator
-```
-
-Либо откройте соответствующий каталог в файловом менеджере и запустите исполняемый файл. Если система не разрешает запуск, проверьте права:
+Запускайте приложения из терминала пользователя Ubuntu:
 
 ```bash
-chmod +x Projects/AdlpdsConfig/AdlpdsConfig
-chmod +x Projects/AdlpDBConfigurator/AdlpDBConfigurator
-chmod +x Projects/ADLDeviceEmulator/ADLDeviceEmulator
+/opt/adl/AdlpdsConfig
+/opt/adl/AdlpDBConfigurator
 ```
+
+Сопутствующие файлы приложений расположены в `/opt/adl/Projects`. Не перемещайте исполняемые файлы отдельно от этого каталога.
 
 Приложения собраны для архитектуры `linux-x64`. Для запуска требуется совместимая 64-разрядная Ubuntu с графической средой. Если приложение не запускается, выполните его из терминала: так будет виден текст ошибки.
 
