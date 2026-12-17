@@ -1,4 +1,4 @@
-# ADL Server — Linux
+# ADL — Linux
 
 Каталог содержит установочные и runtime-файлы для Linux-версии ADL Server.
 
@@ -10,9 +10,11 @@
 .\publish-linux.ps1
 ```
 
-Скрипт публикует self-contained приложение для `linux-x64` и создаёт:
+Скрипт публикует веб-сервер и три настольных приложения Avalonia для `linux-x64` в режиме self-contained и создаёт:
 - `release/ADL-Linux-x64/` — каталог публикации;
 - `release/ADL-Linux-x64.zip` — архив для переноса на Ubuntu.
+
+В архив входят `ADL.Server`, `AdlpdsConfig`, `AdlpDBConfigurator` и `ADLDeviceEmulator`. Настольные приложения находятся в `Projects/` и не устанавливаются автоматически вместе с сервером.
 
 На Linux для формирования каталога публикации:
 
@@ -24,7 +26,10 @@
 
 - `Launcher/` — небольшой нативный ELF-запускатель графического установщика.
 - `Scripts/` — графический установщик, подготовка MySQL, установка и запуск приложения.
-- `Documentation/INSTALLATION-GUIDE-RU.md` — единая инструкция для установки, обновления и диагностики.
+- `Documentation/INSTALLATION-GUIDE-RU.md` — инструкция по установке сервера, запуску настольных приложений, обновлению и диагностике.
+- `Projects/AdlpdsConfig/` — конфигуратор устройств.
+- `Projects/AdlpDBConfigurator/` — конфигуратор базы данных.
+- `Projects/ADLDeviceEmulator/` — эмулятор устройств.
 
 ## Модель запуска
 
@@ -36,3 +41,7 @@
 ## Безопасность
 
 Не добавляйте в репозиторий `database-settings.json`, пароли, резервные копии и данные конкретного сервера. Настройки подключения создаются установщиком в `/var/lib/adl/Configuration/database-settings.json`.
+
+## Настольные приложения
+
+Настольные приложения Avalonia публикуются отдельно от веб-сервера и не устанавливаются установщиком ADL Server. Для их запуска требуется графическая сессия Ubuntu. Исполняемые файлы и команды запуска описаны в `Documentation/INSTALLATION-GUIDE-RU.md`.
