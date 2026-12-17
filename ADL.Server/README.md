@@ -49,7 +49,7 @@ dotnet publish ADL.Server.csproj -c Release -r linux-x64 --self-contained true -
 
 Для нового Linux-сервера целевая конфигурация — Ubuntu Desktop 26.04 LTS x86_64, .NET 10 LTS и MySQL Community Server 8.4 LTS. MySQL устанавливается отдельно от ADL Server и слушает только `127.0.0.1:3306`.
 
-Для EF Core 10 используется `Microting.EntityFrameworkCore.MySql`. WinForms-приложения остаются Windows-only и не входят в Linux-публикацию.
+Для EF Core 10 используется `Microting.EntityFrameworkCore.MySql`. Настольные приложения (`AdlpdsConfig`, `AdlpDBConfigurator`, `ADLDeviceEmulator`) переписаны на Avalonia UI и работают в Windows и Linux; в публикацию ADL.Server они не входят.
 
 ## Постоянные данные
 
@@ -104,4 +104,4 @@ SQLite по умолчанию хранится в `Database/adl.db` внутр�
 
 Реализованы хост ASP.NET Core, MudBlazor, общая singleton-сессия сетевого ядра ADL, страница обзора, список обнаруженных устройств, health endpoint и API `GET /api/devices`.
 
-Редакторы PU/Exec/NetGate, идентификация SID/UUID, multicast, прошивки, резервные копии и операции с БД ещё не перенесены в веб-компоненты. Существующий WinForms-проект не изменён.
+Редакторы PU/Exec/NetGate, идентификация SID/UUID, multicast, прошивки, резервные копии и операции с БД ещё не перенесены в веб-компоненты. Полнофункциональным остаётся настольный конфигуратор `AdlpdsConfig` (Avalonia).

@@ -18,3 +18,10 @@
 3. Не проверялась реальная работа UDP-стека на Linux и все device operations. Это обязательный следующий этап на тестовом стенде.
 4. Необходимо собрать проект под .NET SDK 10, проверить EF migrations на свежей MySQL 8.4 БД и smoke-test статических MudBlazor ресурсов.
 5. Первый этап не переводит старые WinForms приложения на Linux GUI.
+
+ОБНОВЛЕНИЕ: ПЕРЕНОС НАСТОЛЬНЫХ ПРИЛОЖЕНИЙ НА AVALONIA
+=====================================================
+AdlpdsConfig, AdlpDBConfigurator и ADLDeviceEmulator переписаны с WinForms на Avalonia UI 12 и целятся в net10.0
+(без -windows). Пункты 1, 2 и 5 выше более не актуальны: приложения запускаются в Windows и Linux.
+Подробности, список правок AdlpLib под Linux и перечень мест, которые нужно проверить при первой сборке, —
+в deployment/AVALONIA-PORT-NOTES.md.

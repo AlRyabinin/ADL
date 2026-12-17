@@ -46,7 +46,20 @@ internal sealed class VirtualDeviceServer : IAsyncDisposable
             udp.Client.ExclusiveAddressUse = true;
             udp.Client.ReceiveBufferSize = 256 * 1024;
             udp.Client.SendBufferSize = 64 * 1024;
-            udp.Client.Bind(new IPEndPoint(_bindAddress, _config.Port));
+            // Linux: сокет, привязанный к конкретному unicast-адресу, не получает broadcast- и
+            // multicast-датаграммы (в Windows получает). Поэтому на Linux слушаем на всех адресах порта,
+            // а исходящий multicast направляем через выбранный интерфейс явно.
+            IPAddress listenAddress = OperatingSystem.IsLinux() ? IPAddress.Any : _bindAddress;
+            udp.Client.Bind(new IPEndPoint(listenAddress, _config.Port));
+            try
+            {
+                udp.Client.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface,
+                    _bindAddress.GetAddressBytes());
+            }
+            catch
+            {
+                // Не критично: интерфейс для исходящего multicast выберет ОС.
+            }
         }
         catch
         {

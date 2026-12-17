@@ -1,116 +1,127 @@
-﻿using AdlpLib.Models.Devices.NetGate;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using AdlpLib.Models.Devices.NetGate;
 
-namespace AdlpdsConfig.Controls.Devices.NetGate
+namespace AdlpdsConfig.Controls.Devices.NetGate;
+
+/// <summary>Диалог редактирования свойств одного конвейера NetGate.</summary>
+public sealed class ConveyorPropertiesForm : DialogWindow
 {
-    /// <summary>
-    /// Диалог редактирования свойств одного конвейера NetGate.
-    /// </summary>
-    public partial class ConveyorPropertiesForm : Form
+    public NetGateConveyorCfg Conveyor { get; private set; }
+
+    private static readonly string[] Protocols = { "нет", "sACN", "artnet", "dmx" };
+    private static readonly string[] SourceSelectItems = { "0 — A", "1 — B", "2 — C" };
+    private static readonly string[] SumTypeItems = { "0 — максимум", "1 — HTP", "2 — LTP" };
+
+    private readonly ComboBox cbSourceAProtocol = Combo(Protocols), cbSourceBProtocol = Combo(Protocols),
+        cbSourceCProtocol = Combo(Protocols), cbDestProtocol = Combo(Protocols),
+        cbSourceSelect = Combo(SourceSelectItems), cbSumType = Combo(SumTypeItems);
+
+    private readonly NumericUpDown udSourceAUniverse = Nud(0, 65535), udSourceBUniverse = Nud(0, 65535),
+        udSourceCUniverse = Nud(0, 65535), udDestUniverse = Nud(0, 65535), udFrequency = Nud(0, 255),
+        udSumBFrom = Nud(0, 65535), udSumBTo = Nud(0, 65535), udSumCFrom = Nud(0, 65535), udSumCTo = Nud(0, 65535);
+
+    private readonly CheckBox chkRecordable = new() { Content = "Запись" };
+    private readonly CheckBox chkTimeouted = new() { Content = "Таймаут" };
+    private readonly CheckBox chkRdm = new() { Content = "RDM" };
+
+    private static ComboBox Combo(string[] items) => new() { ItemsSource = items, MinWidth = 150 };
+
+    private static NumericUpDown Nud(int min, int max) =>
+        new() { Minimum = min, Maximum = max, Value = min, FormatString = "0", Width = 130 };
+
+    public ConveyorPropertiesForm(NetGateConveyorCfg conveyor) : base($"Конвейер {conveyor?.Local}", 520)
     {
-        public NetGateConveyorCfg Conveyor { get; private set; }
+        Conveyor = conveyor ?? throw new ArgumentNullException(nameof(conveyor));
 
-        private static readonly string[] Protocols = { "нет", "sACN", "artnet", "dmx" };
-        private static readonly string[] SourceSelectItems = { "0 — A", "1 — B", "2 — C" };
-        private static readonly string[] SumTypeItems = { "0 — максимум", "1 — HTP", "2 — LTP" };
+        AddHeading("Потоки");
+        AddSource("Источник A", cbSourceAProtocol, udSourceAUniverse);
+        AddSource("Источник B", cbSourceBProtocol, udSourceBUniverse);
+        AddSource("Источник C", cbSourceCProtocol, udSourceCUniverse);
+        AddSource("Приёмник", cbDestProtocol, udDestUniverse);
 
-        public ConveyorPropertiesForm(NetGateConveyorCfg conveyor)
+        AddHeading("Обработка и замена");
+        AddRow("Выбор источника", cbSourceSelect);
+        AddRow("Тип суммы", cbSumType);
+        AddRow("Частота 0–255", udFrequency);
+        AddRow("Опции", Row(chkRecordable, chkTimeouted, chkRdm));
+        AddRow("Замена B: от/до", Row(udSumBFrom, new TextBlock { Text = "/", VerticalAlignment = VerticalAlignment.Center }, udSumBTo));
+        AddRow("Замена C: от/до", Row(udSumCFrom, new TextBlock { Text = "/", VerticalAlignment = VerticalAlignment.Center }, udSumCTo));
+
+        // Источники
+        cbSourceAProtocol.SelectedItem = conveyor.SourceA?.Protocol ?? "нет";
+        udSourceAUniverse.Value = Clamp(conveyor.SourceA?.Universe ?? 0, udSourceAUniverse);
+
+        cbSourceBProtocol.SelectedItem = conveyor.SourceB?.Protocol ?? "нет";
+        udSourceBUniverse.Value = Clamp(conveyor.SourceB?.Universe ?? 0, udSourceBUniverse);
+
+        cbSourceCProtocol.SelectedItem = conveyor.SourceC?.Protocol ?? "нет";
+        udSourceCUniverse.Value = Clamp(conveyor.SourceC?.Universe ?? 0, udSourceCUniverse);
+
+        cbDestProtocol.SelectedItem = conveyor.Destination?.Protocol ?? "нет";
+        udDestUniverse.Value = Clamp(conveyor.Destination?.Universe ?? 0, udDestUniverse);
+
+        // Обработка
+        cbSourceSelect.SelectedIndex = Math.Max(0, Math.Min(SourceSelectItems.Length - 1, conveyor.SourceSelect));
+        cbSumType.SelectedIndex = Math.Max(0, Math.Min(SumTypeItems.Length - 1, conveyor.SumType));
+        udFrequency.Value = Clamp(conveyor.Frequency, udFrequency);
+        chkRecordable.IsChecked = conveyor.Recordable;
+        chkTimeouted.IsChecked = conveyor.Timeouted;
+        chkRdm.IsChecked = conveyor.RdmEnabled;
+        udSumBFrom.Value = Clamp(conveyor.SumBFrom, udSumBFrom);
+        udSumBTo.Value = Clamp(conveyor.SumBTo, udSumBTo);
+        udSumCFrom.Value = Clamp(conveyor.SumCFrom, udSumCFrom);
+        udSumCTo.Value = Clamp(conveyor.SumCTo, udSumCTo);
+    }
+
+    private static StackPanel Row(params Control[] items)
+    {
+        var p = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        foreach(var i in items) p.Children.Add(i);
+        return p;
+    }
+
+    private void AddSource(string label, ComboBox protocol, NumericUpDown universe) =>
+        AddRow(label, Row(protocol, new TextBlock { Text = "universe", VerticalAlignment = VerticalAlignment.Center }, universe));
+
+    private static decimal Clamp(int value, NumericUpDown ud) =>
+        Math.Max(ud.Minimum, Math.Min(ud.Maximum, value));
+
+    protected override Task<bool> ValidateAsync()
+    {
+        Conveyor.SourceA = new NetGateSourceCfg
         {
-            InitializeComponent();
-
-            Conveyor = conveyor ?? throw new ArgumentNullException(nameof(conveyor));
-
-            // Заголовок
-            Text = $"Конвейер {conveyor.Local}";
-
-            // Заполняем combo-боксы
-            cbSourceAProtocol.Items.AddRange(Protocols);
-            cbSourceBProtocol.Items.AddRange(Protocols);
-            cbSourceCProtocol.Items.AddRange(Protocols);
-            cbDestProtocol.Items.AddRange(Protocols);
-
-            cbSourceSelect.Items.AddRange(SourceSelectItems);
-            cbSumType.Items.AddRange(SumTypeItems);
-
-            // Источники
-            cbSourceAProtocol.SelectedItem = conveyor.SourceA?.Protocol ?? "нет";
-            udSourceAUniverse.Value = Clamp(conveyor.SourceA?.Universe ?? 0, udSourceAUniverse);
-
-            cbSourceBProtocol.SelectedItem = conveyor.SourceB?.Protocol ?? "нет";
-            udSourceBUniverse.Value = Clamp(conveyor.SourceB?.Universe ?? 0, udSourceBUniverse);
-
-            cbSourceCProtocol.SelectedItem = conveyor.SourceC?.Protocol ?? "нет";
-            udSourceCUniverse.Value = Clamp(conveyor.SourceC?.Universe ?? 0, udSourceCUniverse);
-
-            cbDestProtocol.SelectedItem = conveyor.Destination?.Protocol ?? "нет";
-            udDestUniverse.Value = Clamp(conveyor.Destination?.Universe ?? 0, udDestUniverse);
-
-            // Обработка
-            cbSourceSelect.SelectedIndex = Math.Max(0, Math.Min(cbSourceSelect.Items.Count - 1, conveyor.SourceSelect));
-            cbSumType.SelectedIndex = Math.Max(0, Math.Min(cbSumType.Items.Count - 1, conveyor.SumType));
-            udFrequency.Value = Clamp(conveyor.Frequency, udFrequency);
-            chkRecordable.Checked = conveyor.Recordable;
-            chkTimeouted.Checked = conveyor.Timeouted;
-            chkRdm.Checked = conveyor.RdmEnabled;
-            udSumBFrom.Value = Clamp(conveyor.SumBFrom, udSumBFrom);
-            udSumBTo.Value = Clamp(conveyor.SumBTo, udSumBTo);
-            udSumCFrom.Value = Clamp(conveyor.SumCFrom, udSumCFrom);
-            udSumCTo.Value = Clamp(conveyor.SumCTo, udSumCTo);
-        }
-
-        private static decimal Clamp(int value, NumericUpDown ud)
-            => Math.Max(ud.Minimum, Math.Min(ud.Maximum, value));
-
-        private void OkButton_Click(object sender, EventArgs e)
+            Protocol = cbSourceAProtocol.SelectedItem?.ToString() ?? "нет",
+            Universe = (int)(udSourceAUniverse.Value ?? 0)
+        };
+        Conveyor.SourceB = new NetGateSourceCfg
         {
-            Conveyor.SourceA = new NetGateSourceCfg
-            {
-                Protocol = cbSourceAProtocol.SelectedItem?.ToString() ?? "нет",
-                Universe = (int)udSourceAUniverse.Value
-            };
-            Conveyor.SourceB = new NetGateSourceCfg
-            {
-                Protocol = cbSourceBProtocol.SelectedItem?.ToString() ?? "нет",
-                Universe = (int)udSourceBUniverse.Value
-            };
-            Conveyor.SourceC = new NetGateSourceCfg
-            {
-                Protocol = cbSourceCProtocol.SelectedItem?.ToString() ?? "нет",
-                Universe = (int)udSourceCUniverse.Value
-            };
-            Conveyor.Destination = new NetGateSourceCfg
-            {
-                Protocol = cbDestProtocol.SelectedItem?.ToString() ?? "нет",
-                Universe = (int)udDestUniverse.Value
-            };
-
-            Conveyor.SourceSelect = cbSourceSelect.SelectedIndex;
-            Conveyor.SumType = cbSumType.SelectedIndex;
-            Conveyor.Frequency = (int)udFrequency.Value;
-            Conveyor.Recordable = chkRecordable.Checked;
-            Conveyor.Timeouted = chkTimeouted.Checked;
-            Conveyor.RdmEnabled = chkRdm.Checked;
-            Conveyor.SumBFrom = (int)udSumBFrom.Value;
-            Conveyor.SumBTo = (int)udSumBTo.Value;
-            Conveyor.SumCFrom = (int)udSumCFrom.Value;
-            Conveyor.SumCTo = (int)udSumCTo.Value;
-
-            DialogResult = DialogResult.OK;
-            Close();
-        }
-
-        private void CancelButton_Click(object sender, EventArgs e)
+            Protocol = cbSourceBProtocol.SelectedItem?.ToString() ?? "нет",
+            Universe = (int)(udSourceBUniverse.Value ?? 0)
+        };
+        Conveyor.SourceC = new NetGateSourceCfg
         {
-            DialogResult = DialogResult.Cancel;
-            Close();
-        }
+            Protocol = cbSourceCProtocol.SelectedItem?.ToString() ?? "нет",
+            Universe = (int)(udSourceCUniverse.Value ?? 0)
+        };
+        Conveyor.Destination = new NetGateSourceCfg
+        {
+            Protocol = cbDestProtocol.SelectedItem?.ToString() ?? "нет",
+            Universe = (int)(udDestUniverse.Value ?? 0)
+        };
+
+        Conveyor.SourceSelect = Math.Max(0, cbSourceSelect.SelectedIndex);
+        Conveyor.SumType = Math.Max(0, cbSumType.SelectedIndex);
+        Conveyor.Frequency = (int)(udFrequency.Value ?? 0);
+        Conveyor.Recordable = chkRecordable.IsChecked == true;
+        Conveyor.Timeouted = chkTimeouted.IsChecked == true;
+        Conveyor.RdmEnabled = chkRdm.IsChecked == true;
+        Conveyor.SumBFrom = (int)(udSumBFrom.Value ?? 0);
+        Conveyor.SumBTo = (int)(udSumBTo.Value ?? 0);
+        Conveyor.SumCFrom = (int)(udSumCFrom.Value ?? 0);
+        Conveyor.SumCTo = (int)(udSumCTo.Value ?? 0);
+
+        return Task.FromResult(true);
     }
 }

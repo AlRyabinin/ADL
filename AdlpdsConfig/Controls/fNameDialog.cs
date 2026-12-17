@@ -1,31 +1,25 @@
-using System.ComponentModel;
+using Avalonia.Controls;
 
 namespace AdlpdsConfig.Controls;
 
-public partial class fNameDialog : Form
+public sealed class fNameDialog : DialogWindow
 {
-    public string DeviceName => tbName.Text.Trim();
+    private readonly TextBox tbName;
 
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public string CurrentName { get; set; } = "";
+    public string DeviceName => (tbName.Text ?? "").Trim();
 
-    public fNameDialog()
+    public fNameDialog(string currentName = "") : base("Имя устройства", 340)
     {
-        InitializeComponent();
+        tbName = AddText("Имя устройства:", currentName, maxLength: 32);
     }
 
-    protected override void OnLoad(EventArgs e)
+    protected override async Task<bool> ValidateAsync()
     {
-        base.OnLoad(e);
-        tbName.Text = CurrentName;
-    }
-
-    private void btnOk_Click(object? sender, EventArgs e)
-    {
-        if (DeviceName.Length == 0)
+        if(DeviceName.Length == 0)
         {
-            MessageBox.Show("Name cannot be empty.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            DialogResult = DialogResult.None;
+            await Warn("Имя не может быть пустым.");
+            return false;
         }
+        return true;
     }
 }

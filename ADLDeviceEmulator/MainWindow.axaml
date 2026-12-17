@@ -1,0 +1,86 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ADLDeviceEmulator.MainWindow"
+        x:CompileBindings="False"
+        Title="ADL Device Emulator"
+        Width="1550" Height="900"
+        MinWidth="1120" MinHeight="680"
+        WindowStartupLocation="CenterScreen">
+
+  <Window.Styles>
+    <Style Selector="WrapPanel.toolbar > Button">
+      <Setter Property="Margin" Value="4,2" />
+    </Style>
+    <Style Selector="WrapPanel.toolbar > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </Window.Styles>
+
+  <Grid Margin="8" RowDefinitions="Auto,2*,Auto,Auto,*">
+
+    <!-- Панель управления -->
+    <WrapPanel Grid.Row="0" Classes="toolbar" Margin="0,0,0,8">
+      <TextBlock Text="Локальный интерфейс:" Margin="4,0,4,0" />
+      <ComboBox x:Name="_bindAddress" Width="300" Margin="2,2,8,2" />
+      <TextBlock Text="Куда отправлять STATUS:" Margin="8,0,4,0" />
+      <TextBox x:Name="_targetAddress" Width="150" Text="255.255.255.255" Margin="2,2,4,2" />
+      <TextBlock Text="Порт:" Margin="4,0,4,0" />
+      <NumericUpDown x:Name="_targetPort" Width="130" Minimum="1" Maximum="65535"
+                     Value="20000" FormatString="0" Margin="2,2,8,2" />
+      <Button x:Name="createDeviceButton" Content="Создать устройство" />
+      <Button x:Name="_editButton" Content="Изменить" />
+      <Button x:Name="_partsButton" Content="Состав устройства…" />
+      <Button x:Name="_deleteButton" Content="Удалить" />
+      <Button x:Name="demoSetButton" Content="Демо-набор" />
+      <Button x:Name="loadButton" Content="Загрузить" />
+      <Button x:Name="saveButton" Content="Сохранить" />
+      <Button x:Name="_startSelectedButton" Content="Запустить выбранное" />
+      <Button x:Name="_stopSelectedButton" Content="Остановить выбранное" />
+      <Button x:Name="_startAllButton" Content="Запустить все" />
+      <Button x:Name="_stopAllButton" Content="Остановить все" />
+    </WrapPanel>
+
+    <!-- Таблица виртуальных устройств -->
+    <DataGrid x:Name="_grid" Grid.Row="1"
+              AutoGenerateColumns="False"
+              IsReadOnly="True"
+              SelectionMode="Single"
+              CanUserReorderColumns="True"
+              CanUserSortColumns="True"
+              CanUserResizeColumns="True"
+              GridLinesVisibility="All"
+              BorderThickness="1"
+              BorderBrush="Gray">
+      <DataGrid.Columns>
+        <DataGridCheckBoxColumn Header="Вкл." Binding="{Binding Enabled}" Width="60" />
+        <DataGridTextColumn Header="Тип" Binding="{Binding Type}" Width="90" />
+        <DataGridTextColumn Header="Название" Binding="{Binding DeviceName}" Width="160" />
+        <DataGridTextColumn Header="UUID" Binding="{Binding Uuid}" Width="300" />
+        <DataGridTextColumn Header="Блок" Binding="{Binding Block}" Width="65" />
+        <DataGridTextColumn Header="UDP-порт" Binding="{Binding Port}" Width="90" />
+        <DataGridTextColumn Header="IP устройства" Binding="{Binding IpAddress}" Width="130" />
+        <DataGridTextColumn Header="MAC" Binding="{Binding Mac}" Width="150" />
+        <DataGridTextColumn Header="Индексы каналов" Binding="{Binding ChannelIndexes}" Width="170" />
+        <DataGridTextColumn Header="Свой multicast" Binding="{Binding OwnAddress}" Width="140" />
+        <DataGridTextColumn Header="Подписки" Binding="{Binding Subscriptions}" Width="200" />
+        <DataGridTextColumn Header="Состояние" Binding="{Binding RuntimeStatus}" Width="120"
+                            CanUserSort="False" />
+      </DataGrid.Columns>
+    </DataGrid>
+
+    <GridSplitter Grid.Row="2" Height="6" HorizontalAlignment="Stretch" ResizeDirection="Rows" />
+
+    <TextBlock x:Name="_status" Grid.Row="3" Margin="3,4"
+               Text="Остановлено. Создай устройство или загрузи демо-набор." />
+
+    <!-- Журнал -->
+    <TextBox x:Name="_log" Grid.Row="4"
+             IsReadOnly="True"
+             AcceptsReturn="True"
+             TextWrapping="NoWrap"
+             FontFamily="Consolas, DejaVu Sans Mono, Liberation Mono, monospace"
+             FontSize="12"
+             ScrollViewer.HorizontalScrollBarVisibility="Auto"
+             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+  </Grid>
+</Window>

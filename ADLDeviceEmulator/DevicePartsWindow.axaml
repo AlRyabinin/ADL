@@ -1,0 +1,47 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ADLDeviceEmulator.DevicePartsWindow"
+        Title="Состав устройства"
+        Width="760" Height="520"
+        MinWidth="620" MinHeight="420"
+        WindowStartupLocation="CenterOwner">
+
+  <Window.Styles>
+    <Style Selector="WrapPanel.parts > Button">
+      <Setter Property="MinWidth" Value="220" />
+      <Setter Property="MinHeight" Value="42" />
+      <Setter Property="Margin" Value="6" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+  </Window.Styles>
+
+  <Grid Margin="12" RowDefinitions="Auto,*,Auto,Auto">
+    <TextBlock x:Name="_deviceLabel" Grid.Row="0" Margin="0,0,0,8" FontWeight="SemiBold"
+               TextWrapping="Wrap" Text="Тип / имя / UUID" />
+
+    <ScrollViewer Grid.Row="1">
+      <WrapPanel Classes="parts">
+        <Button x:Name="_deviceParametersButton" Content="Параметры протокола…" />
+        <Button x:Name="_execChannelsButton" Content="Каналы EXEC…" />
+        <Button x:Name="_streamsButton" Content="Потоки…" />
+        <Button x:Name="_controlChannelsButton" Content="Каналы ПУ…" />
+        <Button x:Name="_groupsButton" Content="Группы…" />
+        <Button x:Name="_picturesButton" Content="Картины…" />
+        <Button x:Name="_buttonsButton" Content="Кнопки…" />
+        <Button x:Name="_pixelgateChannelsButton" Content="Каналы PixelGate…" />
+        <Button x:Name="_gateConveyorsButton" Content="Конвейеры Gate…" />
+        <Button x:Name="_igmpButton" Content="IGMP-подписки…" />
+      </WrapPanel>
+    </ScrollViewer>
+
+    <TextBlock Grid.Row="2" Margin="0,8" TextWrapping="Wrap"
+               Text="Каждый раздел открывается в отдельном окне. Изменения передаются эмулятору после нажатия «Готово»." />
+
+    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button x:Name="_closeButton" Content="Готово" MinWidth="100"
+              HorizontalContentAlignment="Center" IsDefault="True" />
+      <Button x:Name="_cancelButton" Content="Отмена" MinWidth="100"
+              HorizontalContentAlignment="Center" IsCancel="True" />
+    </StackPanel>
+  </Grid>
+</Window>

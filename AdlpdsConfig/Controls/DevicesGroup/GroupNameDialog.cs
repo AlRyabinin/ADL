@@ -1,46 +1,27 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+using Avalonia.Controls;
 
-namespace AdlpdsConfig.Controls.DevicesGroup
+namespace AdlpdsConfig.Controls.DevicesGroup;
+
+public sealed class GroupNameDialog : DialogWindow
 {
-    public partial class GroupNameDialog : Form
+    private readonly TextBox _groupName;
+
+    public string GroupName { get; private set; } = "";
+
+    public GroupNameDialog(string initial = "") : base("Название группы", 360)
     {
-        public string GroupName { get; private set; }
+        _groupName = AddText("Название:", initial ?? "");
+    }
 
-        public GroupNameDialog(string initial = "")
+    protected override async Task<bool> ValidateAsync()
+    {
+        var v = _groupName.Text?.Trim();
+        if(string.IsNullOrEmpty(v))
         {
-            InitializeComponent();
-            _groupName.Text = initial ?? "";
+            await Warn("Название не может быть пустым.", "Проверка");
+            return false;
         }
-
-        private void btnOk_Click(object sender, EventArgs e)
-        {
-            var v = _groupName.Text?.Trim();
-            if(string.IsNullOrEmpty(v))
-            {
-                MessageBox.Show(this,
-                    "Название не может быть пустым.",
-                    "Проверка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                DialogResult = DialogResult.None;
-                return;
-            }
-            GroupName = v;
-
-            DialogResult = DialogResult.OK;
-            return;
-        }
-
-        private void binCancel_Click(object sender, EventArgs e)
-        {
-            DialogResult = DialogResult.Cancel;
-            return;
-        }
+        GroupName = v;
+        return true;
     }
 }
