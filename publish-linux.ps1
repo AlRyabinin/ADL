@@ -19,28 +19,104 @@ function Stop-Build([string]$Message) {
     exit 1
 }
 
+
 function New-ReleaseZip {
     param([string]$SourceDirectory, [string]$DestinationZip)
+
     Add-Type -AssemblyName System.IO.Compression
-    if (Test-Path -LiteralPath $DestinationZip) { Remove-Item -LiteralPath $DestinationZip -Force }
+
+    if (Test-Path -LiteralPath $DestinationZip) {
+        Remove-Item -LiteralPath $DestinationZip -Force
+    }
+
     $packageRoot = (Split-Path -Leaf $SourceDirectory) + '/'
-    $zipStream = [System.IO.File]::Open($DestinationZip, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
-    $archive = [System.IO.Compression.ZipArchive]::new($zipStream, [System.IO.Compression.ZipArchiveMode]::Create, $true, [System.Text.Encoding]::UTF8)
+
+    $zipStream = [System.IO.File]::Open(
+        $DestinationZip,
+        [System.IO.FileMode]::CreateNew,
+        [System.IO.FileAccess]::ReadWrite,
+        [System.IO.FileShare]::None
+    )
+
+    $archive = [System.IO.Compression.ZipArchive]::new(
+        $zipStream,
+        [System.IO.Compression.ZipArchiveMode]::Create,
+        $true,
+        [System.Text.Encoding]::UTF8
+    )
+
     try {
-        $files = @(Get-ChildItem -LiteralPath $SourceDirectory -File -Recurse -Force | Sort-Object FullName)
+        # Сохраняем пустые каталоги в ZIP.
+        $directories = @(
+            Get-ChildItem -LiteralPath $SourceDirectory -Directory -Recurse -Force |
+            Sort-Object FullName
+        )
+
+        foreach ($directory in $directories) {
+            $relativePath = $directory.FullName.Substring(
+                $SourceDirectory.Length
+            ).TrimStart([char[]]@('\', '/'))
+
+            $entry = $archive.CreateEntry(
+                $packageRoot + $relativePath.Replace('\', '/') + '/'
+            )
+
+            $entry.ExternalAttributes = [System.BitConverter]::ToInt32(
+                [System.BitConverter]::GetBytes(
+                    [uint32]([long]0x41ED * 65536)
+                ), 0
+            )
+        }
+
+        # Добавляем файлы.
+        $files = @(
+            Get-ChildItem -LiteralPath $SourceDirectory -File -Recurse -Force |
+            Sort-Object FullName
+        )
+
         foreach ($file in $files) {
-            $relativePath = $file.FullName.Substring($SourceDirectory.Length).TrimStart([char[]]@('\', '/'))
-            $entry = $archive.CreateEntry($packageRoot + $relativePath.Replace('\', '/'), [System.IO.Compression.CompressionLevel]::Optimal)
-            $isExecutable = ($relativePath -in @('ADL.Server', 'AdlpdsConfig', 'AdlpDBConfigurator', $LauncherPackageName) -or $relativePath -match '^Setup/.*\.sh$')
+            $relativePath = $file.FullName.Substring(
+                $SourceDirectory.Length
+            ).TrimStart([char[]]@('\', '/'))
+
+            $entry = $archive.CreateEntry(
+                $packageRoot + $relativePath.Replace('\', '/'),
+                [System.IO.Compression.CompressionLevel]::Optimal
+            )
+
+            $isExecutable = (
+                $relativePath -in @(
+                    'ADL.Server',
+                    'AdlpdsConfig',
+                    'AdlpDBConfigurator',
+                    $LauncherPackageName
+                ) -or $relativePath -match '^Setup/.*\.sh$'
+            )
+
             $unixMode = if ($isExecutable) { 0x81ED } else { 0x81A4 }
-            $entry.ExternalAttributes = [System.BitConverter]::ToInt32([System.BitConverter]::GetBytes([uint32]([long]$unixMode * 65536)), 0)
+
+            $entry.ExternalAttributes = [System.BitConverter]::ToInt32(
+                [System.BitConverter]::GetBytes(
+                    [uint32]([long]$unixMode * 65536)
+                ), 0
+            )
+
             $inputStream = [System.IO.File]::OpenRead($file.FullName)
             $entryStream = $entry.Open()
-            try { $inputStream.CopyTo($entryStream) }
-            finally { $entryStream.Dispose(); $inputStream.Dispose() }
+
+            try {
+                $inputStream.CopyTo($entryStream)
+            }
+            finally {
+                $entryStream.Dispose()
+                $inputStream.Dispose()
+            }
         }
     }
-    finally { $archive.Dispose(); $zipStream.Dispose() }
+    finally {
+        $archive.Dispose()
+        $zipStream.Dispose()
+    }
 }
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { Stop-Build '.NET SDK was not found.' }
