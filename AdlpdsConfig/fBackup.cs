@@ -92,7 +92,13 @@ internal sealed class fBackup : Window
         dgSections.GridLinesVisibility = DataGridGridLinesVisibility.All;
         dgSections.CanUserSortColumns = false;
         dgSections.MinHeight = 200;
-        dgSections.Columns.Add(new DataGridCheckBoxColumn { Header = "Сохранять", Binding = new Binding(nameof(SectionRow.Selected), BindingMode.TwoWay), Width = new DataGridLength(90) });
+        dgSections.Columns.Add(new DataGridCheckBoxColumn { 
+            Header = "Сохранять",
+            Binding = new Binding(nameof(SectionRow.Selected))
+                {
+                    Mode = BindingMode.TwoWay
+                }, 
+            Width = new DataGridLength(90) });
         void Col(string h, string p, double w = 0) => dgSections.Columns.Add(new DataGridTextColumn
         {
             Header = h, Binding = new Binding(p), IsReadOnly = true,
