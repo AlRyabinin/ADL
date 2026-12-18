@@ -46,6 +46,12 @@ internal sealed class fPuEditor : Window
     private const double ButtonCanvasHeight = 490;
     private const double ButtonVisualWidth = 120;
     private const double ButtonVisualHeight = 110;
+    private const int ButtonGridColumns = 6;
+    private const int ButtonGridRows = 4;
+    private const int ButtonGridCapacity = ButtonGridColumns * ButtonGridRows;
+
+    private bool _gridLayoutEnabled;
+    private readonly Dictionary<int, (int X, int Y)> _freeButtonPositions = new();
 
     private readonly Canvas _buttonCanvas = new()
     {
@@ -58,6 +64,12 @@ internal sealed class fPuEditor : Window
     private readonly NumericUpDown _udCanvasPage = new()
     {
         Minimum = 1, Maximum = 255, Value = 1, FormatString = "0", Width = 150
+    };
+    private readonly ComboBox _buttonLayoutMode = new()
+    {
+        Width = 175,
+        ItemsSource = new[] { "Свободное перемещение", "Сетка 6 × 4" },
+        SelectedIndex = 0
     };
     private readonly NumericUpDown _udButtonPage = new()
     {
@@ -353,6 +365,13 @@ internal sealed class fPuEditor : Window
             VerticalAlignment = VerticalAlignment.Center
         });
         pageRow.Children.Add(_udCanvasPage);
+        pageRow.Children.Add(new TextBlock
+        {
+            Text = "Размещение:",
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(12, 0, 0, 0)
+        });
+        pageRow.Children.Add(_buttonLayoutMode);
 
         var canvasFrame = new Border
         {
@@ -461,6 +480,12 @@ internal sealed class fPuEditor : Window
             RefreshButtonCanvas();
         };
 
+        _buttonLayoutMode.SelectionChanged += (_, _) =>
+        {
+            if(_buttonLayoutMode.SelectedIndex >= 0)
+                ChangeButtonLayoutMode(_buttonLayoutMode.SelectedIndex == 1);
+        };
+
         _buttonSelector.SelectionChanged += (_, _) =>
         {
             if(_syncingButtonEditor ||
@@ -505,8 +530,8 @@ internal sealed class fPuEditor : Window
             _removeButton.IsEnabled = hasSelection;
             _udButtonPage.IsEnabled = hasSelection;
             _udButtonChannel.IsEnabled = hasSelection;
-            _udButtonX.IsEnabled = hasSelection;
-            _udButtonY.IsEnabled = hasSelection;
+            _udButtonX.IsEnabled = hasSelection && !_gridLayoutEnabled;
+            _udButtonY.IsEnabled = hasSelection && !_gridLayoutEnabled;
             _udButtonIcon.IsEnabled = hasSelection;
             _udButtonColor.IsEnabled = hasSelection;
 
@@ -538,8 +563,12 @@ internal sealed class fPuEditor : Window
 
         _selectedButton.Page = (int)(_udButtonPage.Value ?? 1);
         _selectedButton.LocalChannel = (int)(_udButtonChannel.Value ?? 0);
-        _selectedButton.PosX = (int)(_udButtonX.Value ?? 0);
-        _selectedButton.PosY = (int)(_udButtonY.Value ?? 0);
+
+        if(!_gridLayoutEnabled)
+        {
+            _selectedButton.PosX = (int)(_udButtonX.Value ?? 0);
+            _selectedButton.PosY = (int)(_udButtonY.Value ?? 0);
+        }
         _selectedButton.Icon = (int)(_udButtonIcon.Value ?? 0);
         _selectedButton.Color = (int)(_udButtonColor.Value ?? 0);
 
@@ -574,6 +603,13 @@ internal sealed class fPuEditor : Window
 
         int page = (int)(_udCanvasPage.Value ?? 1);
         int pageButtonCount = _buttonItems.Count(button => button.Page == page);
+
+        if(_gridLayoutEnabled && pageButtonCount >= ButtonGridCapacity)
+        {
+            lStatus.Text = "В сетке 6 × 4 на одной странице можно разместить не более 24 кнопок.";
+            return;
+        }
+
         int column = pageButtonCount % 8;
         int row = pageButtonCount / 8;
 
@@ -639,11 +675,27 @@ internal sealed class fPuEditor : Window
         _buttonCanvas.Children.Clear();
         _buttonVisuals.Clear();
 
-        int page = (int)(_udCanvasPage.Value ?? 1);
+        if(_gridLayoutEnabled)
+            ApplyGridPositionsForAllPages();
 
-        foreach(var button in _buttonItems
+        int page = (int)(_udCanvasPage.Value ?? 1);
+        var pageButtons = _buttonItems
             .Where(button => button.Page == page && IsButtonConfigured(button))
-            .OrderBy(button => button.Local))
+            .OrderBy(button => button.Local)
+            .ToList();
+
+        if(_gridLayoutEnabled)
+        {
+            AddGridGuides();
+
+            if(pageButtons.Count > ButtonGridCapacity)
+            {
+                pageButtons = pageButtons.Take(ButtonGridCapacity).ToList();
+                lStatus.Text = "В сетке 6 × 4 отображаются первые 24 настроенные кнопки страницы.";
+            }
+        }
+
+        foreach(var button in pageButtons)
         {
             // PosX/PosY — координаты левого верхнего угла визуального элемента.
             button.PosX = Math.Clamp(button.PosX, 0, (int)(ButtonCanvasWidth - ButtonVisualWidth));
@@ -651,7 +703,7 @@ internal sealed class fPuEditor : Window
 
             var label = new TextBlock
             {
-                Text = $"Канал {button.LocalChannel}\nКанал {button.LocalChannel}",
+                Text = $"Канал {button.LocalChannel}",
                 Foreground = Brushes.Black,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -680,7 +732,126 @@ internal sealed class fPuEditor : Window
             _buttonVisuals[button.Local] = visual;
         }
 
-        _addButton.IsEnabled = _buttonItems.Count < LiveConfigDefaults.ControlButtons;
+        if(_selectedButton != null && _selectedButton.Page == page && _gridLayoutEnabled)
+        {
+            _syncingButtonEditor = true;
+            try
+            {
+                SetUpDown(_udButtonX, _selectedButton.PosX);
+                SetUpDown(_udButtonY, _selectedButton.PosY);
+            }
+            finally
+            {
+                _syncingButtonEditor = false;
+            }
+        }
+
+        bool hasGridSpace = !_gridLayoutEnabled ||
+            _buttonItems.Count(button => button.Page == page) < ButtonGridCapacity;
+        _addButton.IsEnabled =
+            _buttonItems.Count < LiveConfigDefaults.ControlButtons && hasGridSpace;
+    }
+
+    /// <summary>Переключает свободное размещение и фиксированную сетку 6×4.</summary>
+    private void ChangeButtonLayoutMode(bool useGrid)
+    {
+        if(_gridLayoutEnabled == useGrid)
+            return;
+
+        if(useGrid)
+        {
+            _freeButtonPositions.Clear();
+            foreach(var button in _buttonItems)
+                _freeButtonPositions[button.Local] = (button.PosX, button.PosY);
+
+            _gridLayoutEnabled = true;
+            lStatus.Text = "Включена фиксированная сетка 6 × 4. Перетаскивание и ручной ввод X/Y отключены.";
+        }
+        else
+        {
+            _gridLayoutEnabled = false;
+            foreach(var button in _buttonItems)
+            {
+                if(_freeButtonPositions.TryGetValue(button.Local, out var position))
+                {
+                    button.PosX = position.X;
+                    button.PosY = position.Y;
+                }
+            }
+
+            _freeButtonPositions.Clear();
+            lStatus.Text = "Включено свободное перемещение кнопок.";
+        }
+
+        _draggingButton = null;
+        _draggingVisual = null;
+
+        RefreshButtonCanvas();
+        UpdateButtonEditor();
+    }
+
+    /// <summary>Рассчитывает координаты ячейки сетки по её порядковому номеру.</summary>
+    private static (int X, int Y) GetButtonGridPosition(int index)
+    {
+        int column = index % ButtonGridColumns;
+        int row = index / ButtonGridColumns;
+
+        double cellWidth = ButtonCanvasWidth / ButtonGridColumns;
+        double cellHeight = ButtonCanvasHeight / ButtonGridRows;
+
+        int x = (int)Math.Round(column * cellWidth + (cellWidth - ButtonVisualWidth) / 2);
+        int y = (int)Math.Round(row * cellHeight + (cellHeight - ButtonVisualHeight) / 2);
+
+        return (x, y);
+    }
+
+    /// <summary>Расставляет настроенные кнопки всех страниц по ячейкам сетки 6×4.</summary>
+    private void ApplyGridPositionsForAllPages()
+    {
+        foreach(var page in _buttonItems
+            .Where(IsButtonConfigured)
+            .GroupBy(button => button.Page))
+        {
+            int index = 0;
+            foreach(var button in page.OrderBy(button => button.Local).Take(ButtonGridCapacity))
+            {
+                var position = GetButtonGridPosition(index++);
+                button.PosX = position.X;
+                button.PosY = position.Y;
+            }
+        }
+    }
+
+    /// <summary>Добавляет линии-разделители ячеек сетки на макет.</summary>
+    private void AddGridGuides()
+    {
+        for(int column = 1; column < ButtonGridColumns; column++)
+        {
+            var line = new Border
+            {
+                Width = 1,
+                Height = ButtonCanvasHeight,
+                Background = Brushes.LightGray,
+                IsHitTestVisible = false
+            };
+            Canvas.SetLeft(line, column * ButtonCanvasWidth / ButtonGridColumns);
+            Canvas.SetTop(line, 0);
+            _buttonCanvas.Children.Add(line);
+        }
+
+        for(int row = 1; row < ButtonGridRows; row++)
+        {
+            var line = new Border
+            {
+                Width = ButtonCanvasWidth,
+                Height = 1,
+                Background = Brushes.LightGray,
+                IsHitTestVisible = false
+            };
+            Canvas.SetLeft(line, 0);
+            Canvas.SetTop(line, row * ButtonCanvasHeight / ButtonGridRows);
+            _buttonCanvas.Children.Add(line);
+        }
     }
 
     /// <summary>Выбирает кнопку и начинает её перетаскивание.</summary>
@@ -690,6 +861,15 @@ internal sealed class fPuEditor : Window
         PointerPressedEventArgs e)
     {
         _selectedButton = button;
+
+        if(_gridLayoutEnabled)
+        {
+            UpdateButtonEditor();
+            UpdateButtonVisualSelection();
+            e.Handled = true;
+            return;
+        }
+
         _draggingButton = button;
         _draggingVisual = visual;
         _dragOffset = e.GetPosition(_buttonCanvas) - new Point(button.PosX, button.PosY);
