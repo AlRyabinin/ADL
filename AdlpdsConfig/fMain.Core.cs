@@ -1,5 +1,3 @@
-using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -20,34 +18,6 @@ using AdlpLib.Models.Devices.PU;
 using AdlpLib.Models.DevicesGroup;
 
 namespace AdlpdsConfig;
-
-/// <summary>Строка списка найденных устройств (замена ListViewItem с подэлементами).</summary>
-public sealed class DeviceListRow : INotifyPropertyChanged
-{
-    private string _type = "", _ip = "", _uuid = "", _preset = "", _backup = "";
-    private int _block;
-
-    /// <summary>Идентификатор устройства (EndpointKey) — аналог ListViewItem.Tag.</summary>
-    public string Key { get; init; } = "";
-
-    public string Type { get => _type; set => Set(ref _type, value, nameof(Type)); }
-    public int Block { get => _block; set { if(_block != value) { _block = value; Raise(nameof(Block)); } } }
-    public string Ip { get => _ip; set => Set(ref _ip, value, nameof(Ip)); }
-    public string Uuid { get => _uuid; set => Set(ref _uuid, value, nameof(Uuid)); }
-    public string Preset { get => _preset; set => Set(ref _preset, value, nameof(Preset)); }
-    public string Backup { get => _backup; set => Set(ref _backup, value, nameof(Backup)); }
-
-    private void Set(ref string field, string value, string name)
-    {
-        if(field == value) return;
-        field = value;
-        Raise(name);
-    }
-
-    private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-}
 
 public sealed partial class fMain : Window
 {
@@ -77,7 +47,7 @@ public sealed partial class fMain : Window
 
     private DevicesGroupRepository? _devicesGroupRepository;
 
-    private readonly ObservableCollection<DeviceListRow> _rows = new();
+    public Pages.Main.MainViewModel ViewModel { get; } = new();
 
     private readonly DispatcherTimer tTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
 
@@ -90,7 +60,7 @@ public sealed partial class fMain : Window
         if(Design.IsDesignMode)
             return;
 
-        lDevices.ItemsSource = _rows;
+        DataContext = ViewModel;
 
         miSetMac.IsEnabled = false;
         miSetNet.IsEnabled = false;
