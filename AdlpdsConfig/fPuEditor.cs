@@ -133,8 +133,9 @@ internal sealed class fPuEditor : Window
     private readonly TextBlock lBaseChannel = new() { Text = "Блок 1: базовый канал 1", VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock lStatus = new() { Margin = new Thickness(12, 6) };
 
-    private NumericUpDown udPriority = null!, udPicSwitch = null!, udPageCount = null!, udSwapX = null!,
-        udSwapY = null!, udBrightness = null!, udBrightnessSleep = null!, udSleepTimeout = null!;
+    private NumericUpDown udPriority = null!, udPicSwitch = null!, udPageCount = null!,
+        udBrightness = null!, udBrightnessSleep = null!, udSleepTimeout = null!;
+    private CheckBox chkSwapX = null!, chkSwapY = null!;
 
     private readonly MenuItem miRead = new() { Header = "Загрузить с устройства" };
     private readonly MenuItem miDefault = new() { Header = "По умолчанию" };
@@ -283,11 +284,22 @@ internal sealed class fPuEditor : Window
             return num;
         }
 
+        CheckBox AddCheckRow(string label)
+        {
+            table.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            int r = table.RowDefinitions.Count - 1;
+            var lbl = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
+            var checkBox = new CheckBox { VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetRow(lbl, r); Grid.SetRow(checkBox, r); Grid.SetColumn(checkBox, 1);
+            table.Children.Add(lbl); table.Children.Add(checkBox);
+            return checkBox;
+        }
+
         udPriority = AddRow("Приоритет", 0, 254, 5);
         udPicSwitch = AddRow("Переход между картинами, мс", 0, 20000, 0, 10);
         udPageCount = AddRow("Число страниц", 1, 4, 1);
-        udSwapX = AddRow("Поменять ось X сенсора (0-1)", 0, 1, 0);
-        udSwapY = AddRow("Поменять ось Y сенсора (0-1)", 0, 1, 0);
+        chkSwapX = AddCheckRow("Поменять ось X сенсора");
+        chkSwapY = AddCheckRow("Поменять ось Y сенсора");
         udBrightness = AddRow("Яркость, %", 0, 100, 100);
         udBrightnessSleep = AddRow("Яркость при сне, %", 0, 100, 100);
         udSleepTimeout = AddRow("Время до сна, с", 0, 120, 0);
@@ -1132,8 +1144,8 @@ internal sealed class fPuEditor : Window
         SetUpDown(udPriority, cfg.Priority);
         SetUpDown(udPicSwitch, cfg.PictureSwitchTime);
         SetUpDown(udPageCount, cfg.PageCount);
-        SetUpDown(udSwapX, cfg.SwapX);
-        SetUpDown(udSwapY, cfg.SwapY);
+        chkSwapX.IsChecked = cfg.SwapX != 0;
+        chkSwapY.IsChecked = cfg.SwapY != 0;
         SetUpDown(udBrightness, cfg.Brightness);
         SetUpDown(udBrightnessSleep, cfg.BrightnessSleep);
         SetUpDown(udSleepTimeout, cfg.SleepTimeout);
@@ -1153,8 +1165,8 @@ internal sealed class fPuEditor : Window
             Priority = (int)(udPriority.Value ?? 0),
             PictureSwitchTime = (int)(udPicSwitch.Value ?? 0),
             PageCount = (int)(udPageCount.Value ?? 1),
-            SwapX = (int)(udSwapX.Value ?? 0),
-            SwapY = (int)(udSwapY.Value ?? 0),
+            SwapX = chkSwapX.IsChecked == true ? 1 : 0,
+            SwapY = chkSwapY.IsChecked == true ? 1 : 0,
             Brightness = (int)(udBrightness.Value ?? 0),
             BrightnessSleep = (int)(udBrightnessSleep.Value ?? 0),
             SleepTimeout = (int)(udSleepTimeout.Value ?? 0),
