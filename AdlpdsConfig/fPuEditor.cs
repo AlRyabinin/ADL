@@ -326,6 +326,14 @@ internal sealed class fPuEditor : Window
         _buttonItems = btn.OrderBy(x => x.Page).ThenBy(x => x.Local).ToList();
         _selectedButton = null;
 
+        // При повторной загрузке конфигурации обновляем снимок свободных координат.
+        _freeButtonPositions.Clear();
+        if(_gridLayoutEnabled)
+        {
+            foreach(var button in _buttonItems)
+                _freeButtonPositions[button.Local] = (button.PosX, button.PosY);
+        }
+
         // При загрузке конфигурации показываем первую страницу, на которой есть кнопки.
         int initialPage = _buttonItems.FirstOrDefault(IsButtonConfigured)?.Page
             ?? _buttonItems.FirstOrDefault()?.Page
@@ -545,7 +553,11 @@ internal sealed class fPuEditor : Window
                 SetUpDown(_udButtonColor, _selectedButton.Color);
             }
 
-            _addButton.IsEnabled = _buttonItems.Count < LiveConfigDefaults.ControlButtons;
+            int currentPage = (int)(_udCanvasPage.Value ?? 1);
+            bool hasGridSpace = !_gridLayoutEnabled ||
+                _buttonItems.Count(button => button.Page == currentPage) < ButtonGridCapacity;
+            _addButton.IsEnabled =
+                _buttonItems.Count < LiveConfigDefaults.ControlButtons && hasGridSpace;
         }
         finally
         {
@@ -627,12 +639,17 @@ internal sealed class fPuEditor : Window
         };
 
         _buttonItems.Add(button);
+        if(_gridLayoutEnabled)
+            _freeButtonPositions[button.Local] = (button.PosX, button.PosY);
+
         _selectedButton = button;
 
         UpdateButtonEditor();
         RefreshButtonCanvas();
 
-        lStatus.Text = $"Добавлена кнопка №{button.Local}. Перетащите её в нужное место.";
+        lStatus.Text = _gridLayoutEnabled
+            ? $"Кнопка №{button.Local} добавлена в сетку."
+            : $"Добавлена кнопка №{button.Local}. Перетащите её в нужное место.";
     }
 
     /// <summary>Удаляет выбранную кнопку из конфигурации.</summary>
@@ -643,6 +660,7 @@ internal sealed class fPuEditor : Window
 
         int local = _selectedButton.Local;
         _buttonItems.Remove(_selectedButton);
+        _freeButtonPositions.Remove(local);
         _selectedButton = null;
 
         UpdateButtonEditor();
