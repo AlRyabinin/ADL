@@ -44,8 +44,8 @@ internal sealed class fPuEditor : Window
 
     private const double ButtonCanvasWidth = 800;
     private const double ButtonCanvasHeight = 400;
-    private const double ButtonVisualWidth = 78;
-    private const double ButtonVisualHeight = 58;
+    private const double ButtonVisualWidth = 120;
+    private const double ButtonVisualHeight = 110;
 
     private readonly Canvas _buttonCanvas = new()
     {
@@ -69,11 +69,11 @@ internal sealed class fPuEditor : Window
     };
     private readonly NumericUpDown _udButtonX = new()
     {
-        Minimum = 0, Maximum = 800, Value = 16, FormatString = "0", Width = 150
+        Minimum = 0, Maximum = 680, Value = 16, FormatString = "0", Width = 150
     };
     private readonly NumericUpDown _udButtonY = new()
     {
-        Minimum = 0, Maximum = 400, Value = 16, FormatString = "0", Width = 150
+        Minimum = 0, Maximum = 290, Value = 16, FormatString = "0", Width = 150
     };
     private readonly NumericUpDown _udButtonIcon = new()
     {
@@ -96,6 +96,10 @@ internal sealed class fPuEditor : Window
         MinWidth = 120,
         HorizontalContentAlignment = HorizontalAlignment.Center,
         IsEnabled = false
+    };
+    private readonly ComboBox _buttonSelector = new()
+    {
+        HorizontalAlignment = HorizontalAlignment.Stretch
     };
     private readonly TextBlock _buttonEditorTitle = new()
     {
@@ -397,6 +401,7 @@ internal sealed class fPuEditor : Window
             fields.Children.Add(editor);
         }
 
+        AddField("Выбор кнопки", _buttonSelector);
         AddField("Страница", _udButtonPage);
         AddField("Локальный канал", _udButtonChannel);
         AddField("X от левого края", _udButtonX);
@@ -465,6 +470,17 @@ internal sealed class fPuEditor : Window
             RefreshButtonCanvas();
         };
 
+        _buttonSelector.SelectionChanged += (_, _) =>
+        {
+            if(_syncingButtonEditor ||
+               _buttonSelector.SelectedItem is not LiveControlButtonCfg selected)
+                return;
+
+            _selectedButton = selected;
+            UpdateButtonEditor();
+            RefreshButtonCanvas();
+        };
+
         _udButtonPage.ValueChanged += (_, _) => UpdateSelectedButtonFromEditor();
         _udButtonChannel.ValueChanged += (_, _) => UpdateSelectedButtonFromEditor();
         _udButtonX.ValueChanged += (_, _) => UpdateSelectedButtonFromEditor();
@@ -486,6 +502,10 @@ internal sealed class fPuEditor : Window
         try
         {
             bool hasSelection = _selectedButton != null;
+
+            _buttonSelector.ItemsSource = _buttonItems;
+            _buttonSelector.SelectedItem = _selectedButton;
+            _buttonSelector.IsEnabled = _buttonItems.Count > 0;
 
             _buttonEditorTitle.Text = hasSelection
                 ? $"Кнопка №{_selectedButton!.Local}"
@@ -570,9 +590,11 @@ internal sealed class fPuEditor : Window
         {
             Local = local,
             Page = page,
-            LocalChannel = Channels.Items.FirstOrDefault()?.Local ?? 1,
-            PosX = Math.Min(12 + column * 90, (int)(ButtonCanvasWidth - ButtonVisualWidth)),
-            PosY = Math.Min(12 + row * 68, (int)(ButtonCanvasHeight - ButtonVisualHeight)),
+            LocalChannel = Channels.Items.FirstOrDefault(channel => channel.Index != 0)?.Local
+                ?? Channels.Items.FirstOrDefault()?.Local
+                ?? 0,
+            PosX = Math.Min(12 + column * 135, (int)(ButtonCanvasWidth - ButtonVisualWidth)),
+            PosY = Math.Min(12 + row * 120, (int)(ButtonCanvasHeight - ButtonVisualHeight)),
             Icon = 0,
             Color = 0
         };
@@ -602,7 +624,25 @@ internal sealed class fPuEditor : Window
         lStatus.Text = $"Кнопка №{local} удалена.";
     }
 
-    /// <summary>Перерисовывает все кнопки выбранной страницы.</summary>
+    /// <summary>
+    /// Возвращает ADL-индекс канала, назначенного кнопке.
+    /// LocalChannel указывает на локальный канал ПУ, а его Index содержит ADL-индекс.
+    /// </summary>
+    private int GetButtonAdlIndex(LiveControlButtonCfg button)
+    {
+        return Channels.Items
+            .FirstOrDefault(channel => channel.Local == button.LocalChannel)
+            ?.Index ?? 0;
+    }
+
+    /// <summary>
+    /// Кнопка считается настроенной только при наличии локального канала
+    /// с ненулевым ADL-индексом.
+    /// </summary>
+    private bool IsButtonConfigured(LiveControlButtonCfg button) =>
+        GetButtonAdlIndex(button) != 0;
+
+    /// <summary>Перерисовывает настроенные кнопки выбранной страницы.</summary>
     private void RefreshButtonCanvas()
     {
         _buttonCanvas.Children.Clear();
@@ -611,12 +651,17 @@ internal sealed class fPuEditor : Window
         int page = (int)(_udCanvasPage.Value ?? 1);
 
         foreach(var button in _buttonItems
-            .Where(button => button.Page == page)
+            .Where(button => button.Page == page && IsButtonConfigured(button))
             .OrderBy(button => button.Local))
         {
+            // PosX/PosY — координаты левого верхнего угла визуального элемента.
+            button.PosX = Math.Clamp(button.PosX, 0, (int)(ButtonCanvasWidth - ButtonVisualWidth));
+            button.PosY = Math.Clamp(button.PosY, 0, (int)(ButtonCanvasHeight - ButtonVisualHeight));
+
+            int adlIndex = GetButtonAdlIndex(button);
             var label = new TextBlock
             {
-                Text = $"Кнопка {button.Local}\nКанал {button.LocalChannel}",
+                Text = $"Кнопка {button.Local}\nADL: {adlIndex}\nКанал {button.LocalChannel}",
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextAlignment = Avalonia.Media.TextAlignment.Center,
