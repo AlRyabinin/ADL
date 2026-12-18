@@ -726,7 +726,7 @@ internal sealed class fPuEditor : Window
 
             string channelNumber = channel != null
                 ? $"Канал {channel.Index}"
-                : $"Канал {button.LocalChannel}";
+                : $"Канал ADLP: {button.LocalChannel}";
 
             string channelName = channel?.Name?.Trim() ?? "";
             string labelText = string.IsNullOrWhiteSpace(channelName) ||
