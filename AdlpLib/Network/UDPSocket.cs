@@ -152,7 +152,7 @@ namespace Network
             {
                 U.Client.ReceiveBufferSize = 4096 * 8;
                 U.DontFragment = true;
-                U.ExclusiveAddressUse = false;
+                U.ExclusiveAddressUse = true;
                 U.EnableBroadcast = true;
                 U.MulticastLoopback = false;
 
