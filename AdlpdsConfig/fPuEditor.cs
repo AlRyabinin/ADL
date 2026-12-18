@@ -721,9 +721,22 @@ internal sealed class fPuEditor : Window
             button.PosX = Math.Clamp(button.PosX, 0, (int)(ButtonCanvasWidth - ButtonVisualWidth));
             button.PosY = Math.Clamp(button.PosY, 0, (int)(ButtonCanvasHeight - ButtonVisualHeight));
 
+            var channel = Channels.Items.FirstOrDefault(
+                item => item.Local == button.LocalChannel);
+
+            string channelNumber = channel != null
+                ? $"Канал {channel.Index}"
+                : $"Канал {button.LocalChannel}";
+
+            string channelName = channel?.Name?.Trim() ?? "";
+            string labelText = string.IsNullOrWhiteSpace(channelName) ||
+                               string.Equals(channelName, channelNumber, StringComparison.OrdinalIgnoreCase)
+                ? channelNumber
+                : $"{channelName}\n{channelNumber}";
+
             var label = new TextBlock
             {
-                Text = $"Канал {button.LocalChannel}",
+                Text = labelText,
                 Foreground = Brushes.Black,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -1085,6 +1098,11 @@ internal sealed class fPuEditor : Window
             LoadConfig(LiveConfigDefaults.CreateControlDefault(block, IsColor));
         }
         UpdatePresetButton();
+
+        // При открытии редактора сначала показываем пресет/значения по умолчанию,
+        // затем автоматически запрашиваем актуальную конфигурацию у устройства.
+        if(HasDevice)
+            _ = ReadAsync();
     }
 
     private void UpdateBaseChannel()
