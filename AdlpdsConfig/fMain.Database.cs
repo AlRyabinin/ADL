@@ -86,7 +86,7 @@ public sealed partial class fMain
         }
 
         Store = new JsonDeviceConfigStore(fileName);
-        lDbPath.Text = fileName;
+        ViewModel.DatabasePath = fileName;
         AppSettings.ActiveConfigDb = fileName;
         AppSettings.Save();
     }
@@ -147,7 +147,7 @@ public sealed partial class fMain
             return;
 
         var devices = Svc.GetDevices();
-        lStatusDevCount.Text = $"Devices: {devices.Length}";
+        ViewModel.DeviceCountText = $"Devices: {devices.Length}";
 
         var newKeys = new Dictionary<string, Device>();
         foreach(var d in devices)
