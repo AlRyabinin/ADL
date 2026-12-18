@@ -57,7 +57,7 @@ internal sealed class fPuEditor : Window
 
     private readonly NumericUpDown _udCanvasPage = new()
     {
-        Minimum = 1, Maximum = 255, Value = 1, FormatString = "0", Width = 90
+        Minimum = 1, Maximum = 255, Value = 1, FormatString = "0", Width = 150
     };
     private readonly NumericUpDown _udButtonPage = new()
     {
