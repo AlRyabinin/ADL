@@ -125,6 +125,8 @@ internal sealed class fPuEditor : Window
     private LiveControlButtonCfg? _draggingButton;
     private Border? _draggingVisual;
     private Point _dragOffset;
+    private int _dragStartX;
+    private int _dragStartY;
     private bool _syncingButtonEditor;
 
     private readonly NumericUpDown udBlock = new() { Minimum = 1, Maximum = 999, Value = 1, FormatString = "0", Width = 120 };
@@ -694,7 +696,7 @@ internal sealed class fPuEditor : Window
         _buttonVisuals.Clear();
 
         if(_gridLayoutEnabled)
-            ApplyGridPositionsForAllPages();
+            EnsureGridPositionsForAllPages();
 
         int page = (int)(_udCanvasPage.Value ?? 1);
         var pageButtons = _buttonItems
@@ -783,7 +785,8 @@ internal sealed class fPuEditor : Window
                 _freeButtonPositions[button.Local] = (button.PosX, button.PosY);
 
             _gridLayoutEnabled = true;
-            lStatus.Text = "Включена фиксированная сетка 6 × 4. Перетаскивание и ручной ввод X/Y отключены.";
+            ApplyGridPositionsForAllPages();
+            lStatus.Text = "Включена сетка 6 × 4. Перетаскивайте кнопки между ячейками — они будут привязываться к сетке.";
         }
         else
         {
@@ -840,6 +843,80 @@ internal sealed class fPuEditor : Window
         }
     }
 
+    /// <summary>
+    /// Возвращает номер ячейки, если координаты соответствуют её фиксированному положению.
+    /// Иначе возвращает -1.
+    /// </summary>
+    private static int GetGridCellIndexFromCoordinates(int x, int y)
+    {
+        for(int index = 0; index < ButtonGridCapacity; index++)
+        {
+            var expected = GetButtonGridPosition(index);
+            if(Math.Abs(x - expected.X) <= 3 && Math.Abs(y - expected.Y) <= 3)
+                return index;
+        }
+
+        return -1;
+    }
+
+    /// <summary>Определяет ячейку по центру перемещаемой кнопки.</summary>
+    private static int GetGridCellIndexAtButtonPosition(int x, int y)
+    {
+        double cellWidth = ButtonCanvasWidth / ButtonGridColumns;
+        double cellHeight = ButtonCanvasHeight / ButtonGridRows;
+
+        int column = Math.Clamp(
+            (int)Math.Floor((x + ButtonVisualWidth / 2) / cellWidth),
+            0,
+            ButtonGridColumns - 1);
+
+        int row = Math.Clamp(
+            (int)Math.Floor((y + ButtonVisualHeight / 2) / cellHeight),
+            0,
+            ButtonGridRows - 1);
+
+        return row * ButtonGridColumns + column;
+    }
+
+    /// <summary>
+    /// Проверяет размещение кнопок по ячейкам и назначает свободные ячейки
+    /// новым или ранее не размещённым настроенным кнопкам.
+    /// </summary>
+    private void EnsureGridPositionsForAllPages()
+    {
+        foreach(var page in _buttonItems
+            .Where(IsButtonConfigured)
+            .GroupBy(button => button.Page))
+        {
+            var occupied = new HashSet<int>();
+
+            foreach(var button in page.OrderBy(button => button.Local))
+            {
+                int currentCell = GetGridCellIndexFromCoordinates(button.PosX, button.PosY);
+                if(currentCell >= 0 && occupied.Add(currentCell))
+                    continue;
+
+                int freeCell = -1;
+                for(int index = 0; index < ButtonGridCapacity; index++)
+                {
+                    if(!occupied.Contains(index))
+                    {
+                        freeCell = index;
+                        break;
+                    }
+                }
+
+                if(freeCell < 0)
+                    continue;
+
+                var position = GetButtonGridPosition(freeCell);
+                button.PosX = position.X;
+                button.PosY = position.Y;
+                occupied.Add(freeCell);
+            }
+        }
+    }
+
     /// <summary>Добавляет линии-разделители ячеек сетки на макет.</summary>
     private void AddGridGuides()
     {
@@ -879,17 +956,10 @@ internal sealed class fPuEditor : Window
         PointerPressedEventArgs e)
     {
         _selectedButton = button;
-
-        if(_gridLayoutEnabled)
-        {
-            UpdateButtonEditor();
-            UpdateButtonVisualSelection();
-            e.Handled = true;
-            return;
-        }
-
         _draggingButton = button;
         _draggingVisual = visual;
+        _dragStartX = button.PosX;
+        _dragStartY = button.PosY;
         _dragOffset = e.GetPosition(_buttonCanvas) - new Point(button.PosX, button.PosY);
 
         UpdateButtonEditor();
@@ -932,18 +1002,58 @@ internal sealed class fPuEditor : Window
         }
     }
 
-    /// <summary>Завершает перетаскивание.</summary>
+    /// <summary>Завершает перетаскивание и при необходимости привязывает кнопку к ячейке сетки.</summary>
     private void OnButtonCanvasPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
         if(_draggingButton == null)
             return;
 
-        int local = _draggingButton.Local;
+        var button = _draggingButton;
+        int local = button.Local;
+
+        if(_gridLayoutEnabled)
+        {
+            int sourceCell = GetGridCellIndexFromCoordinates(_dragStartX, _dragStartY);
+            int targetCell = GetGridCellIndexAtButtonPosition(button.PosX, button.PosY);
+            var targetPosition = GetButtonGridPosition(targetCell);
+
+            var targetButton = _buttonItems.FirstOrDefault(candidate =>
+                candidate != button &&
+                candidate.Page == button.Page &&
+                IsButtonConfigured(candidate) &&
+                GetGridCellIndexFromCoordinates(candidate.PosX, candidate.PosY) == targetCell);
+
+            if(targetButton != null && sourceCell >= 0)
+            {
+                var sourcePosition = GetButtonGridPosition(sourceCell);
+                targetButton.PosX = sourcePosition.X;
+                targetButton.PosY = sourcePosition.Y;
+            }
+
+            button.PosX = targetPosition.X;
+            button.PosY = targetPosition.Y;
+        }
+
         _draggingButton = null;
         _draggingVisual = null;
 
         e.Pointer.Capture(null);
-        lStatus.Text = $"Кнопка №{local} перемещена: X={_selectedButton?.PosX}, Y={_selectedButton?.PosY}.";
+
+        if(_gridLayoutEnabled)
+        {
+            RefreshButtonCanvas();
+            UpdateButtonEditor();
+
+            int cell = GetGridCellIndexFromCoordinates(button.PosX, button.PosY);
+            int row = cell / ButtonGridColumns + 1;
+            int column = cell % ButtonGridColumns + 1;
+            lStatus.Text = $"Кнопка №{local} закреплена в ячейке {row}:{column}.";
+        }
+        else
+        {
+            lStatus.Text = $"Кнопка №{local} перемещена: X={button.PosX}, Y={button.PosY}.";
+        }
+
         e.Handled = true;
     }
 
