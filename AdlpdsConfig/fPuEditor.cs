@@ -310,6 +310,18 @@ internal sealed class fPuEditor : Window
         _buttonItems = btn.OrderBy(x => x.Page).ThenBy(x => x.Local).ToList();
         _selectedButton = null;
 
+        // При загрузке конфигурации показываем первую страницу, на которой есть кнопки.
+        int initialPage = _buttonItems.FirstOrDefault()?.Page ?? 1;
+        _syncingButtonEditor = true;
+        try
+        {
+            SetUpDown(_udCanvasPage, initialPage);
+        }
+        finally
+        {
+            _syncingButtonEditor = false;
+        }
+
         if(IsColor && _hostButtons.Content == null)
             _hostButtons.Content = BuildButtonsTab();
 
