@@ -63,17 +63,17 @@ internal sealed class fPuEditor : Window
 
     private readonly NumericUpDown _udCanvasPage = new()
     {
-        Minimum = 1, Maximum = 255, Value = 1, FormatString = "0", Width = 150
+        Minimum = 1, Maximum = 4, Value = 1, FormatString = "0", Width = 150
     };
     private readonly ComboBox _buttonLayoutMode = new()
     {
-        Width = 175,
+        Width = 250,
         ItemsSource = new[] { "Свободное перемещение", "Сетка 6 × 4" },
         SelectedIndex = 0
     };
     private readonly NumericUpDown _udButtonPage = new()
     {
-        Minimum = 1, Maximum = 255, Value = 1, FormatString = "0", Width = 150
+        Minimum = 1, Maximum = 4, Value = 1, FormatString = "0", Width = 150
     };
     private readonly NumericUpDown _udButtonChannel = new()
     {
@@ -285,7 +285,7 @@ internal sealed class fPuEditor : Window
 
         udPriority = AddRow("Приоритет", 0, 254, 5);
         udPicSwitch = AddRow("Переход между картинами, мс", 0, 20000, 0, 10);
-        udPageCount = AddRow("Число страниц", 1, 255, 1);
+        udPageCount = AddRow("Число страниц", 1, 4, 1);
         udSwapX = AddRow("Поменять ось X сенсора (0-1)", 0, 1, 0);
         udSwapY = AddRow("Поменять ось Y сенсора (0-1)", 0, 1, 0);
         udBrightness = AddRow("Яркость, %", 0, 100, 100);
