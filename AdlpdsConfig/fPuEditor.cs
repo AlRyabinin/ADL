@@ -297,6 +297,8 @@ internal sealed class fPuEditor : Window
                 new ComboItem((int)ChannelType.CHTYPE_GROUP, "Группа"),
                 new ComboItem((int)ChannelType.CHTYPE_PICTURE, "Картина")
             });
+        // После редактирования ADL-индекса обновляем видимость кнопок на макете.
+        Channels.Grid.CellEditEnded += (_, _) => RefreshButtonCanvas();
         _hostChannels.Content = Channels;
 
         EditableGrid<LiveControlGroupCfg>? groups = null;
@@ -315,7 +317,9 @@ internal sealed class fPuEditor : Window
         _selectedButton = null;
 
         // При загрузке конфигурации показываем первую страницу, на которой есть кнопки.
-        int initialPage = _buttonItems.FirstOrDefault()?.Page ?? 1;
+        int initialPage = _buttonItems.FirstOrDefault(IsButtonConfigured)?.Page
+            ?? _buttonItems.FirstOrDefault()?.Page
+            ?? 1;
         _syncingButtonEditor = true;
         try
         {
