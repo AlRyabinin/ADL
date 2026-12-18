@@ -6,6 +6,7 @@ using Avalonia.VisualTree;
 using AdlpdsConfig.Controls;
 using AdlpdsConfig.Controls.Database;
 using AdlpdsConfig.Utils;
+using AdlpdsConfig.Pages.Main;
 using AdlpLib.Configuration.Application;
 using AdlpLib.Core;
 using AdlpLib.LiveConfig;
@@ -167,15 +168,15 @@ public sealed partial class fMain
         }
 
         // Удаляем исчезнувшие устройства; уже известные убираем из newKeys.
-        for(int i = _rows.Count - 1; i >= 0; i--)
+        for(int i = ViewModel.Devices.Count - 1; i >= 0; i--)
         {
-            var key = _rows[i].Key;
+            var key = ViewModel.Devices[i].Key;
             if(!newKeys.ContainsKey(key))
             {
                 mBackupSupport.Remove(key);
                 mBackupProbed.Remove(key);
                 mRowDbKey.Remove(key);
-                _rows.RemoveAt(i);
+                ViewModel.Devices.RemoveAt(i);
             }
             else
                 newKeys.Remove(key);
@@ -196,11 +197,11 @@ public sealed partial class fMain
                 Backup = "…"
             };
             mRowDbKey[row.Key] = DbKey(d);
-            _rows.Add(row);
+            ViewModel.Devices.Add(row);
         }
 
         // Обновляем пресет и статус поддержки бэкапа
-        foreach(var row in _rows)
+        foreach(var row in ViewModel.Devices)
         {
             var devKey = row.Key;
             var dev = devices.FirstOrDefault(ds => EndpointKey(ds) == devKey);
