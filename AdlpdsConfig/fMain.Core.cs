@@ -8,6 +8,7 @@ using AdlpdsConfig.Controls;
 using AdlpdsConfig.Controls.Database;
 using AdlpdsConfig.Controls.DevicesGroup;
 using AdlpdsConfig.Utils;
+using AdlpdsConfig.Pages.Main;
 using AdlpLib.Configuration.Application;
 using AdlpLib.Core;
 using AdlpLib.Devices;
