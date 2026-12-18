@@ -43,7 +43,7 @@ internal sealed class fPuEditor : Window
     private readonly ContentControl _hostChannels = new(), _hostGroups = new(), _hostPictures = new(), _hostButtons = new();
 
     private const double ButtonCanvasWidth = 800;
-    private const double ButtonCanvasHeight = 400;
+    private const double ButtonCanvasHeight = 490;
     private const double ButtonVisualWidth = 120;
     private const double ButtonVisualHeight = 110;
 
@@ -73,7 +73,7 @@ internal sealed class fPuEditor : Window
     };
     private readonly NumericUpDown _udButtonY = new()
     {
-        Minimum = 0, Maximum = 290, Value = 16, FormatString = "0", Width = 150
+        Minimum = 0, Maximum = 380, Value = 16, FormatString = "0", Width = 150
     };
     private readonly NumericUpDown _udButtonIcon = new()
     {
@@ -336,7 +336,7 @@ internal sealed class fPuEditor : Window
     }
 
     /// <summary>
-    /// Создаёт редактор кнопок цветного ПУ: слева область экрана 800×400,
+    /// Создаёт редактор кнопок цветного ПУ: слева область экрана 800×490,
     /// справа поля выбранной кнопки. Координаты считаются от левого верхнего угла.
     /// </summary>
     private Control BuildButtonsTab()
@@ -709,7 +709,7 @@ internal sealed class fPuEditor : Window
 
         Point point = e.GetPosition(_buttonCanvas);
 
-        // PosX/PosY — координаты левого верхнего угла кнопки относительно области 800×400.
+        // PosX/PosY — координаты левого верхнего угла кнопки относительно области 800×490.
         int x = (int)Math.Round(point.X - _dragOffset.X);
         int y = (int)Math.Round(point.Y - _dragOffset.Y);
 
