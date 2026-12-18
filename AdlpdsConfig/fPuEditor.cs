@@ -380,8 +380,10 @@ internal sealed class fPuEditor : Window
 
         var fields = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("105,*"),
-            ColumnSpacing = 8,
+            // Более широкая колонка подписей не даёт полям NumericUpDown
+            // заходить на текст справа.
+            ColumnDefinitions = new ColumnDefinitions("135,185"),
+            ColumnSpacing = 10,
             RowSpacing = 9
         };
 
@@ -423,7 +425,7 @@ internal sealed class fPuEditor : Window
 
         var editorPanel = new StackPanel
         {
-            Width = 280,
+            Width = 340,
             Spacing = 12,
             Children =
             {
@@ -448,7 +450,7 @@ internal sealed class fPuEditor : Window
 
         var layout = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("Auto,280"),
+            ColumnDefinitions = new ColumnDefinitions("Auto,340"),
             ColumnSpacing = 18,
             VerticalAlignment = VerticalAlignment.Top,
             Children = { previewPanel, editorPanel }
@@ -662,10 +664,10 @@ internal sealed class fPuEditor : Window
             button.PosX = Math.Clamp(button.PosX, 0, (int)(ButtonCanvasWidth - ButtonVisualWidth));
             button.PosY = Math.Clamp(button.PosY, 0, (int)(ButtonCanvasHeight - ButtonVisualHeight));
 
-            int adlIndex = GetButtonAdlIndex(button);
             var label = new TextBlock
             {
-                Text = $"Кнопка {button.Local}\nADL: {adlIndex}\nКанал {button.LocalChannel}",
+                Text = $"Канал {button.LocalChannel}",
+                Foreground = Brushes.Black,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextAlignment = Avalonia.Media.TextAlignment.Center,
