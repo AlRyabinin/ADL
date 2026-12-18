@@ -4,6 +4,8 @@ using System.Text.Unicode;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
 using AdlpdsConfig.Controls;
 using AdlpdsConfig.Service;
@@ -37,8 +39,77 @@ internal sealed class fPuEditor : Window
     private EditableGrid<LiveControlChannelCfg> Channels = null!;
     private EditableGrid<LiveControlGroupCfg> Groups = null!;
     private EditableGrid<LiveControlPictureCfg> Pictures = null!;
-    private EditableGrid<LiveControlButtonCfg> Buttons = null!;
+    private List<LiveControlButtonCfg> _buttonItems = new();
     private readonly ContentControl _hostChannels = new(), _hostGroups = new(), _hostPictures = new(), _hostButtons = new();
+
+    private const double ButtonCanvasWidth = 800;
+    private const double ButtonCanvasHeight = 400;
+    private const double ButtonVisualWidth = 78;
+    private const double ButtonVisualHeight = 58;
+
+    private readonly Canvas _buttonCanvas = new()
+    {
+        Width = ButtonCanvasWidth,
+        Height = ButtonCanvasHeight,
+        Background = Brushes.White,
+        ClipToBounds = true
+    };
+
+    private readonly NumericUpDown _udCanvasPage = new()
+    {
+        Minimum = 1, Maximum = 255, Value = 1, FormatString = "0", Width = 90
+    };
+    private readonly NumericUpDown _udButtonPage = new()
+    {
+        Minimum = 1, Maximum = 255, Value = 1, FormatString = "0", Width = 150
+    };
+    private readonly NumericUpDown _udButtonChannel = new()
+    {
+        Minimum = 0, Maximum = ushort.MaxValue, Value = 1, FormatString = "0", Width = 150
+    };
+    private readonly NumericUpDown _udButtonX = new()
+    {
+        Minimum = 0, Maximum = 800, Value = 16, FormatString = "0", Width = 150
+    };
+    private readonly NumericUpDown _udButtonY = new()
+    {
+        Minimum = 0, Maximum = 400, Value = 16, FormatString = "0", Width = 150
+    };
+    private readonly NumericUpDown _udButtonIcon = new()
+    {
+        Minimum = 0, Maximum = byte.MaxValue, Value = 0, FormatString = "0", Width = 150
+    };
+    private readonly NumericUpDown _udButtonColor = new()
+    {
+        Minimum = 0, Maximum = byte.MaxValue, Value = 0, FormatString = "0", Width = 150
+    };
+
+    private readonly Button _addButton = new()
+    {
+        Content = "Добавить",
+        MinWidth = 120,
+        HorizontalContentAlignment = HorizontalAlignment.Center
+    };
+    private readonly Button _removeButton = new()
+    {
+        Content = "Удалить",
+        MinWidth = 120,
+        HorizontalContentAlignment = HorizontalAlignment.Center,
+        IsEnabled = false
+    };
+    private readonly TextBlock _buttonEditorTitle = new()
+    {
+        Text = "Кнопка не выбрана",
+        FontWeight = FontWeight.SemiBold,
+        Margin = new Thickness(0, 0, 0, 4)
+    };
+
+    private readonly Dictionary<int, Border> _buttonVisuals = new();
+    private LiveControlButtonCfg? _selectedButton;
+    private LiveControlButtonCfg? _draggingButton;
+    private Border? _draggingVisual;
+    private Point _dragOffset;
+    private bool _syncingButtonEditor;
 
     private readonly NumericUpDown udBlock = new() { Minimum = 1, Maximum = 999, Value = 1, FormatString = "0", Width = 120 };
     private readonly TextBlock lBaseChannel = new() { Text = "Блок 1: базовый канал 1", VerticalAlignment = VerticalAlignment.Center };
@@ -74,10 +145,12 @@ internal sealed class fPuEditor : Window
         Title = HasDevice
             ? $"Редактор управляющего устройства — {Device!.Name} ({Device.Endpoint})"
             : "Редактор управляющего устройства";
-        Width = 960;
-        Height = 680;
-        MinWidth = 780;
-        MinHeight = 540;
+        // Область сенсорного экрана на вкладке «Кнопки» имеет точный размер 800×400.
+        // Окно шире этой области, поскольку справа расположена панель редактирования.
+        Width = 1200;
+        Height = 760;
+        MinWidth = 1120;
+        MinHeight = 650;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         BuildLayout();
@@ -234,12 +307,410 @@ internal sealed class fPuEditor : Window
         pictures.AddText("№", "Local", readOnly: true).AddText("Имя", "Name");
         _hostPictures.Content = pictures;
 
-        EditableGrid<LiveControlButtonCfg>? buttons = null;
-        buttons = Buttons = new EditableGrid<LiveControlButtonCfg>(btn,
-            () => new LiveControlButtonCfg { Local = buttons!.Next(x => x.Local) });
-        buttons.AddText("№", "Local", readOnly: true).AddText("Стр.", "Page").AddText("Канал", "LocalChannel")
-            .AddText("X", "PosX").AddText("Y", "PosY").AddText("Иконка", "Icon").AddText("Цвет", "Color");
-        _hostButtons.Content = buttons;
+        _buttonItems = btn.OrderBy(x => x.Page).ThenBy(x => x.Local).ToList();
+        _selectedButton = null;
+
+        if(IsColor && _hostButtons.Content == null)
+            _hostButtons.Content = BuildButtonsTab();
+
+        UpdateButtonEditor();
+        RefreshButtonCanvas();
+    }
+
+    /// <summary>
+    /// Создаёт редактор кнопок цветного ПУ: слева область экрана 800×400,
+    /// справа поля выбранной кнопки. Координаты считаются от левого верхнего угла.
+    /// </summary>
+    private Control BuildButtonsTab()
+    {
+        var pageRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        pageRow.Children.Add(new TextBlock
+        {
+            Text = "Страница:",
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        pageRow.Children.Add(_udCanvasPage);
+        pageRow.Children.Add(new TextBlock
+        {
+            Text = "Область 800 × 400 px · начало координат (0, 0) — слева сверху",
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(12, 0, 0, 0)
+        });
+
+        var canvasFrame = new Border
+        {
+            Width = ButtonCanvasWidth + 2,
+            Height = ButtonCanvasHeight + 2,
+            BorderThickness = new Thickness(1),
+            BorderBrush = Brushes.Gray,
+            Background = Brushes.White,
+            Child = _buttonCanvas
+        };
+
+        var previewPanel = new StackPanel
+        {
+            Spacing = 8,
+            Children = { pageRow, canvasFrame }
+        };
+
+        var fields = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("105,*"),
+            ColumnSpacing = 8,
+            RowSpacing = 9
+        };
+
+        void AddField(string caption, Control editor)
+        {
+            int row = fields.RowDefinitions.Count;
+            fields.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+
+            var label = new TextBlock
+            {
+                Text = caption,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            Grid.SetRow(label, row);
+            Grid.SetColumn(label, 0);
+            Grid.SetRow(editor, row);
+            Grid.SetColumn(editor, 1);
+
+            fields.Children.Add(label);
+            fields.Children.Add(editor);
+        }
+
+        AddField("Страница", _udButtonPage);
+        AddField("Локальный канал", _udButtonChannel);
+        AddField("X от левого края", _udButtonX);
+        AddField("Y от верхнего края", _udButtonY);
+        AddField("Иконка", _udButtonIcon);
+        AddField("Цвет", _udButtonColor);
+
+        var actionRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8
+        };
+        actionRow.Children.Add(_addButton);
+        actionRow.Children.Add(_removeButton);
+
+        var editorPanel = new StackPanel
+        {
+            Width = 280,
+            Spacing = 12,
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = "Настройка кнопки",
+                    FontSize = 16,
+                    FontWeight = FontWeight.SemiBold
+                },
+                _buttonEditorTitle,
+                actionRow,
+                fields,
+                new TextBlock
+                {
+                    Text = "Переместите кнопку мышью на области слева. X и Y задаются по её левому верхнему углу.",
+                    TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+                    Opacity = 0.75,
+                    Margin = new Thickness(0, 8, 0, 0)
+                }
+            }
+        };
+
+        var layout = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("Auto,280"),
+            ColumnSpacing = 18,
+            VerticalAlignment = VerticalAlignment.Top,
+            Children = { previewPanel, editorPanel }
+        };
+        Grid.SetColumn(previewPanel, 0);
+        Grid.SetColumn(editorPanel, 1);
+
+        _buttonCanvas.PointerMoved += OnButtonCanvasPointerMoved;
+        _buttonCanvas.PointerReleased += OnButtonCanvasPointerReleased;
+
+        _udCanvasPage.ValueChanged += (_, _) =>
+        {
+            if(_syncingButtonEditor)
+                return;
+
+            if(_selectedButton != null &&
+               _selectedButton.Page != (int)(_udCanvasPage.Value ?? 1))
+            {
+                _selectedButton = null;
+                UpdateButtonEditor();
+            }
+
+            RefreshButtonCanvas();
+        };
+
+        _udButtonPage.ValueChanged += (_, _) => UpdateSelectedButtonFromEditor();
+        _udButtonChannel.ValueChanged += (_, _) => UpdateSelectedButtonFromEditor();
+        _udButtonX.ValueChanged += (_, _) => UpdateSelectedButtonFromEditor();
+        _udButtonY.ValueChanged += (_, _) => UpdateSelectedButtonFromEditor();
+        _udButtonIcon.ValueChanged += (_, _) => UpdateSelectedButtonFromEditor();
+        _udButtonColor.ValueChanged += (_, _) => UpdateSelectedButtonFromEditor();
+
+        _addButton.Click += (_, _) => AddButton();
+        _removeButton.Click += (_, _) => RemoveSelectedButton();
+
+        return layout;
+    }
+
+    /// <summary>Обновляет редактор справа после выбора кнопки.</summary>
+    private void UpdateButtonEditor()
+    {
+        _syncingButtonEditor = true;
+
+        try
+        {
+            bool hasSelection = _selectedButton != null;
+
+            _buttonEditorTitle.Text = hasSelection
+                ? $"Кнопка №{_selectedButton!.Local}"
+                : "Кнопка не выбрана";
+
+            _removeButton.IsEnabled = hasSelection;
+            _udButtonPage.IsEnabled = hasSelection;
+            _udButtonChannel.IsEnabled = hasSelection;
+            _udButtonX.IsEnabled = hasSelection;
+            _udButtonY.IsEnabled = hasSelection;
+            _udButtonIcon.IsEnabled = hasSelection;
+            _udButtonColor.IsEnabled = hasSelection;
+
+            if(_selectedButton != null)
+            {
+                SetUpDown(_udButtonPage, _selectedButton.Page);
+                SetUpDown(_udButtonChannel, _selectedButton.LocalChannel);
+                SetUpDown(_udButtonX, _selectedButton.PosX);
+                SetUpDown(_udButtonY, _selectedButton.PosY);
+                SetUpDown(_udButtonIcon, _selectedButton.Icon);
+                SetUpDown(_udButtonColor, _selectedButton.Color);
+            }
+
+            _addButton.IsEnabled = _buttonItems.Count < LiveConfigDefaults.ControlButtons;
+        }
+        finally
+        {
+            _syncingButtonEditor = false;
+        }
+
+        UpdateButtonVisualSelection();
+    }
+
+    /// <summary>Переносит значения полей редактора в выбранную кнопку.</summary>
+    private void UpdateSelectedButtonFromEditor()
+    {
+        if(_syncingButtonEditor || _selectedButton == null)
+            return;
+
+        _selectedButton.Page = (int)(_udButtonPage.Value ?? 1);
+        _selectedButton.LocalChannel = (int)(_udButtonChannel.Value ?? 0);
+        _selectedButton.PosX = (int)(_udButtonX.Value ?? 0);
+        _selectedButton.PosY = (int)(_udButtonY.Value ?? 0);
+        _selectedButton.Icon = (int)(_udButtonIcon.Value ?? 0);
+        _selectedButton.Color = (int)(_udButtonColor.Value ?? 0);
+
+        _syncingButtonEditor = true;
+        try
+        {
+            SetUpDown(_udCanvasPage, _selectedButton.Page);
+        }
+        finally
+        {
+            _syncingButtonEditor = false;
+        }
+
+        RefreshButtonCanvas();
+        lStatus.Text = $"Кнопка №{_selectedButton.Local}: страница {_selectedButton.Page}, X={_selectedButton.PosX}, Y={_selectedButton.PosY}";
+    }
+
+    /// <summary>Добавляет новую кнопку на текущую страницу.</summary>
+    private void AddButton()
+    {
+        if(_buttonItems.Count >= LiveConfigDefaults.ControlButtons)
+        {
+            lStatus.Text = $"Достигнут предел: {LiveConfigDefaults.ControlButtons} кнопок.";
+            return;
+        }
+
+        int local = Enumerable.Range(1, LiveConfigDefaults.ControlButtons)
+            .FirstOrDefault(candidate => _buttonItems.All(button => button.Local != candidate));
+
+        if(local == 0)
+            return;
+
+        int page = (int)(_udCanvasPage.Value ?? 1);
+        int pageButtonCount = _buttonItems.Count(button => button.Page == page);
+        int column = pageButtonCount % 8;
+        int row = pageButtonCount / 8;
+
+        var button = new LiveControlButtonCfg
+        {
+            Local = local,
+            Page = page,
+            LocalChannel = Channels.Items.FirstOrDefault()?.Local ?? 1,
+            PosX = Math.Min(12 + column * 90, (int)(ButtonCanvasWidth - ButtonVisualWidth)),
+            PosY = Math.Min(12 + row * 68, (int)(ButtonCanvasHeight - ButtonVisualHeight)),
+            Icon = 0,
+            Color = 0
+        };
+
+        _buttonItems.Add(button);
+        _selectedButton = button;
+
+        UpdateButtonEditor();
+        RefreshButtonCanvas();
+
+        lStatus.Text = $"Добавлена кнопка №{button.Local}. Перетащите её в нужное место.";
+    }
+
+    /// <summary>Удаляет выбранную кнопку из конфигурации.</summary>
+    private void RemoveSelectedButton()
+    {
+        if(_selectedButton == null)
+            return;
+
+        int local = _selectedButton.Local;
+        _buttonItems.Remove(_selectedButton);
+        _selectedButton = null;
+
+        UpdateButtonEditor();
+        RefreshButtonCanvas();
+
+        lStatus.Text = $"Кнопка №{local} удалена.";
+    }
+
+    /// <summary>Перерисовывает все кнопки выбранной страницы.</summary>
+    private void RefreshButtonCanvas()
+    {
+        _buttonCanvas.Children.Clear();
+        _buttonVisuals.Clear();
+
+        int page = (int)(_udCanvasPage.Value ?? 1);
+
+        foreach(var button in _buttonItems
+            .Where(button => button.Page == page)
+            .OrderBy(button => button.Local))
+        {
+            var label = new TextBlock
+            {
+                Text = $"Кнопка {button.Local}\nКанал {button.LocalChannel}",
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextAlignment = Avalonia.Media.TextAlignment.Center,
+                FontSize = 12
+            };
+
+            var visual = new Border
+            {
+                Width = ButtonVisualWidth,
+                Height = ButtonVisualHeight,
+                Padding = new Thickness(4),
+                CornerRadius = new CornerRadius(5),
+                BorderThickness = new Thickness(button == _selectedButton ? 2 : 1),
+                BorderBrush = button == _selectedButton ? Brushes.DodgerBlue : Brushes.Gray,
+                Background = button == _selectedButton ? Brushes.LightBlue : Brushes.LightGray,
+                Child = label
+            };
+
+            visual.PointerPressed += (_, e) => BeginButtonDrag(button, visual, e);
+
+            Canvas.SetLeft(visual, button.PosX);
+            Canvas.SetTop(visual, button.PosY);
+
+            _buttonCanvas.Children.Add(visual);
+            _buttonVisuals[button.Local] = visual;
+        }
+
+        _addButton.IsEnabled = _buttonItems.Count < LiveConfigDefaults.ControlButtons;
+    }
+
+    /// <summary>Выбирает кнопку и начинает её перетаскивание.</summary>
+    private void BeginButtonDrag(
+        LiveControlButtonCfg button,
+        Border visual,
+        PointerPressedEventArgs e)
+    {
+        _selectedButton = button;
+        _draggingButton = button;
+        _draggingVisual = visual;
+        _dragOffset = e.GetPosition(_buttonCanvas) - new Point(button.PosX, button.PosY);
+
+        UpdateButtonEditor();
+        _buttonCanvas.Focus();
+
+        e.Pointer.Capture(_buttonCanvas);
+        e.Handled = true;
+    }
+
+    /// <summary>Обновляет координаты кнопки при перетаскивании.</summary>
+    private void OnButtonCanvasPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if(_draggingButton == null || _draggingVisual == null)
+            return;
+
+        Point point = e.GetPosition(_buttonCanvas);
+
+        // PosX/PosY — координаты левого верхнего угла кнопки относительно области 800×400.
+        int x = (int)Math.Round(point.X - _dragOffset.X);
+        int y = (int)Math.Round(point.Y - _dragOffset.Y);
+
+        x = Math.Clamp(x, 0, (int)(ButtonCanvasWidth - ButtonVisualWidth));
+        y = Math.Clamp(y, 0, (int)(ButtonCanvasHeight - ButtonVisualHeight));
+
+        _draggingButton.PosX = x;
+        _draggingButton.PosY = y;
+
+        Canvas.SetLeft(_draggingVisual, x);
+        Canvas.SetTop(_draggingVisual, y);
+
+        _syncingButtonEditor = true;
+        try
+        {
+            SetUpDown(_udButtonX, x);
+            SetUpDown(_udButtonY, y);
+        }
+        finally
+        {
+            _syncingButtonEditor = false;
+        }
+    }
+
+    /// <summary>Завершает перетаскивание.</summary>
+    private void OnButtonCanvasPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if(_draggingButton == null)
+            return;
+
+        int local = _draggingButton.Local;
+        _draggingButton = null;
+        _draggingVisual = null;
+
+        e.Pointer.Capture(null);
+        lStatus.Text = $"Кнопка №{local} перемещена: X={_selectedButton?.PosX}, Y={_selectedButton?.PosY}.";
+        e.Handled = true;
+    }
+
+    /// <summary>Обновляет оформление выделенной кнопки.</summary>
+    private void UpdateButtonVisualSelection()
+    {
+        foreach(var item in _buttonVisuals)
+        {
+            bool selected = _selectedButton?.Local == item.Key;
+            item.Value.BorderBrush = selected ? Brushes.DodgerBlue : Brushes.Gray;
+            item.Value.Background = selected ? Brushes.LightBlue : Brushes.LightGray;
+            item.Value.BorderThickness = new Thickness(selected ? 2 : 1);
+        }
     }
 
     private void OnLoaded()
@@ -302,12 +773,12 @@ internal sealed class fPuEditor : Window
 
         UpdateBaseChannel();
         lStatus.Text = $"Загружено: {Channels.Items.Count} каналов, {Groups.Items.Count} групп, {Pictures.Items.Count} картин" +
-                       (IsColor ? $", {Buttons.Items.Count} кнопок" : "");
+                       (IsColor ? $", {_buttonItems.Count} кнопок" : "");
     }
 
     private LiveControlConfig BuildConfig()
     {
-        Channels.Commit(); Groups.Commit(); Pictures.Commit(); Buttons.Commit();
+        Channels.Commit(); Groups.Commit(); Pictures.Commit();
 
         return new LiveControlConfig
         {
@@ -323,7 +794,7 @@ internal sealed class fPuEditor : Window
             Channels = Channels.Items.Select(CloneChannel).ToList(),
             Groups = Groups.Items.Select(CloneGroup).ToList(),
             Pictures = Pictures.Items.Select(ClonePicture).ToList(),
-            Buttons = Buttons.Items.Select(CloneButton).ToList()
+            Buttons = _buttonItems.Select(CloneButton).ToList()
         };
     }
 
