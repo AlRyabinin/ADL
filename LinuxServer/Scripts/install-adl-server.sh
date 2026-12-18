@@ -213,7 +213,11 @@ log "Установка завершена"
 printf '\nADL Server установлен без systemd-службы.\n'
 printf 'Запуск в терминале: adl-server\n'
 printf 'Открыть отдельное окно: adl-server-window\n'
-printf 'Ярлык рабочего стола: %s\n' "$DESKTOP_SHORTCUT"
+if [[ -n "${DESKTOP_SHORTCUT:-}" ]]; then
+    printf 'Ярлык рабочего стола: %s\n' "$DESKTOP_SHORTCUT"
+else
+    printf 'Ярлык рабочего стола: не создавался\n'
+fi
 printf 'Веб-интерфейс: http://<IP-СЕРВЕРА>:5080\n'
 printf 'Постоянные данные: %s\n' "$DATA_DIR"
 printf 'MySQL продолжает работать как системная служба.\n'

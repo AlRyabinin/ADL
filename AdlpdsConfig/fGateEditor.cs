@@ -40,14 +40,20 @@ internal sealed class fGateEditor : Window
     private readonly TextBlock lBaseChannel = new() { Text = "Блок 1: базовый канал 1", VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock lStatus = new() { Margin = new Thickness(12, 6) };
 
-    private readonly Button bRead = new() { Content = "Загрузить с устройства" };
-    private readonly Button bDefault = new() { Content = "По умолчанию" };
-    private readonly Button bOpenFile = new() { Content = "Открыть файл…" };
-    private readonly Button bLoadPreset = new() { Content = "Текущий пресет" };
-    private readonly Button bWrite = new() { Content = "Записать на устройство" };
-    private readonly Button bSavePreset = new() { Content = "Сохранить пресет…" };
-    private readonly Button bSaveFile = new() { Content = "Сохранить в файл…" };
-    private readonly Button bClose = new() { Content = "Закрыть", MinWidth = 100 };
+    private readonly MenuItem miRead = new() { Header = "Загрузить с устройства" };
+    private readonly MenuItem miDefault = new() { Header = "По умолчанию" };
+    private readonly MenuItem miOpenFile = new() { Header = "Открыть файл…" };
+    private readonly MenuItem miLoadPreset = new() { Header = "Загрузить текущий пресет" };
+    private readonly MenuItem miWrite = new() { Header = "Записать на устройство" };
+    private readonly MenuItem miSavePreset = new() { Header = "Сохранить пресет…" };
+    private readonly MenuItem miSaveFile = new() { Header = "Сохранить в файл…" };
+    private readonly Button bClose = new()
+    {
+        Content = "Закрыть",
+        MinWidth = 100,
+        HorizontalContentAlignment = HorizontalAlignment.Center,
+        VerticalContentAlignment = VerticalAlignment.Center
+    };
 
     public fGateEditor(AdlpdsService svc, Device? device, Guid dbKey, IDeviceConfigStore? store)
     {
@@ -76,56 +82,85 @@ internal sealed class fGateEditor : Window
 
     private void BuildLayout()
     {
-        static StackPanel Row(params Control[] items)
+        var menu = new Menu
         {
-            var p = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            foreach(var i in items) p.Children.Add(i);
-            return p;
+            Items =
+        {
+            new MenuItem
+            {
+                Header = "Файл",
+                Items = { miOpenFile, miSaveFile }
+            },
+            new MenuItem
+            {
+                Header = "Конфигурация",
+                Items = { miDefault, miLoadPreset, miSavePreset }
+            },
+            new MenuItem
+            {
+                Header = "Устройство",
+                Items = { miRead, miWrite }
+            }
         }
-        static Border Group(string title, Control content) => new()
-        {
-            BorderBrush = Avalonia.Media.Brushes.Gray,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(3),
-            Padding = new Thickness(10),
-            Child = new StackPanel { Spacing = 6, Children = { new TextBlock { Text = title, FontWeight = Avalonia.Media.FontWeight.SemiBold }, content } }
         };
 
-        var source = Group("Источник", Row(bRead, bDefault, bOpenFile, bLoadPreset));
-        var write = Group("Запись", Row(bWrite, bSavePreset, bSaveFile));
-        var blockRow = Row(new TextBlock { Text = "Блок:", VerticalAlignment = VerticalAlignment.Center }, udBlock, lBaseChannel);
+        var blockRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            Margin = new Thickness(12, 8)
+        };
+
+        blockRow.Children.Add(new TextBlock
+        {
+            Text = "Блок:",
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        blockRow.Children.Add(udBlock);
+        blockRow.Children.Add(lBaseChannel);
 
         var tabs = new TabControl { Margin = new Thickness(12, 6) };
-        tabs.Items.Add(new TabItem { Header = "Линии управления", Content = _channelsHost });
-
-        var top = new StackPanel { Spacing = 8, Margin = new Thickness(12, 12, 12, 0) };
-        top.Children.Add(source);
-        top.Children.Add(write);
-        top.Children.Add(blockRow);
+        tabs.Items.Add(new TabItem
+        {
+            Header = "Линии управления",
+            Content = _channelsHost
+        });
 
         var bottom = new DockPanel { Margin = new Thickness(12) };
         DockPanel.SetDock(bClose, Dock.Right);
-        bClose.HorizontalContentAlignment = HorizontalAlignment.Center;
         bottom.Children.Add(bClose);
         bottom.Children.Add(lStatus);
 
         var root = new DockPanel();
-        DockPanel.SetDock(top, Dock.Top);
+
+        DockPanel.SetDock(menu, Dock.Top);
+        DockPanel.SetDock(blockRow, Dock.Top);
         DockPanel.SetDock(bottom, Dock.Bottom);
-        root.Children.Add(top);
+
+        root.Children.Add(menu);
+        root.Children.Add(blockRow);
         root.Children.Add(bottom);
         root.Children.Add(tabs);
+
         Content = root;
 
         udBlock.ValueChanged += (_, _) => UpdateBaseChannel();
-        bDefault.Click += (_, _) => LoadConfig(LiveConfigDefaults.CreateGateDefault((int)(udBlock.Value ?? 1)));
+
+        miDefault.Click += (_, _) =>
+            LoadConfig(LiveConfigDefaults.CreateGateDefault((int)(udBlock.Value ?? 1)));
+
+        miRead.Click += async (_, _) => await ReadAsync();
+        miWrite.Click += async (_, _) => await WriteAsync();
+        miOpenFile.Click += async (_, _) => await OpenFileAsync();
+        miSaveFile.Click += async (_, _) => await SaveFileAsync();
+        miLoadPreset.Click += async (_, _) => await LoadPresetAsync();
+        miSavePreset.Click += async (_, _) => await SavePresetAsync();
+
         bClose.Click += (_, _) => Close();
-        bRead.Click += async (_, _) => await ReadAsync();
-        bWrite.Click += async (_, _) => await WriteAsync();
-        bOpenFile.Click += async (_, _) => await OpenFileAsync();
-        bSaveFile.Click += async (_, _) => await SaveFileAsync();
-        bLoadPreset.Click += async (_, _) => await LoadPresetAsync();
-        bSavePreset.Click += async (_, _) => await SavePresetAsync();
+
+        miRead.IsEnabled = HasDevice;
+        miWrite.IsEnabled = HasDevice;
+        miLoadPreset.IsEnabled = Store?.GetCurrentPreset(DbKey)?.Gate != null;
     }
 
     private Task Info(string text) => Dialogs.Message(this, text, Title ?? "");
@@ -192,13 +227,24 @@ internal sealed class fGateEditor : Window
     private void SetBusy(bool busy, string text)
     {
         lStatus.Text = text;
-        bRead.IsEnabled = !busy;
-        bDefault.IsEnabled = !busy;
-        bOpenFile.IsEnabled = !busy;
-        bWrite.IsEnabled = !busy;
-        bSavePreset.IsEnabled = !busy;
-        bLoadPreset.IsEnabled = !busy;
-        bSaveFile.IsEnabled = !busy;
+
+        miRead.IsEnabled = !busy && HasDevice;
+        miDefault.IsEnabled = !busy;
+        miOpenFile.IsEnabled = !busy;
+        miWrite.IsEnabled = !busy && HasDevice;
+        miSavePreset.IsEnabled = !busy;
+        miLoadPreset.IsEnabled = !busy && Store?.GetCurrentPreset(DbKey)?.Gate != null;
+        miSaveFile.IsEnabled = !busy;
+    }
+
+    private void UpdatePresetButton()
+    {
+        string? current = Store?.GetCurrentPreset(DbKey)?.PresetName;
+
+        miLoadPreset.IsEnabled = !string.IsNullOrEmpty(current);
+        miLoadPreset.Header = current != null
+            ? $"Загрузить текущий пресет: {current}"
+            : "Загрузить текущий пресет";
     }
 
     private async Task ReadAsync()
@@ -290,13 +336,6 @@ internal sealed class fGateEditor : Window
         {
             await Info("Не удалось сохранить файл:\n" + ex.Message);
         }
-    }
-
-    private void UpdatePresetButton()
-    {
-        string? current = Store?.GetCurrentPreset(DbKey)?.PresetName;
-        bLoadPreset.IsEnabled = !string.IsNullOrEmpty(current);
-        bLoadPreset.Content = current != null ? $"Текущий пресет: {current}" : "Текущий пресет";
     }
 
     private async Task LoadPresetAsync()
