@@ -724,15 +724,8 @@ internal sealed class fPuEditor : Window
             var channel = Channels.Items.FirstOrDefault(
                 item => item.Local == button.LocalChannel);
 
-            string channelNumber = channel != null
-                ? $"Канал {channel.Index}"
-                : $"Канал ADLP: {button.LocalChannel}";
-
-            string channelName = channel?.Name?.Trim() ?? "";
-            string labelText = string.IsNullOrWhiteSpace(channelName) ||
-                               string.Equals(channelName, channelNumber, StringComparison.OrdinalIgnoreCase)
-                ? channelNumber
-                : $"{channelName}\n{channelNumber}";
+            int adlpIndex = channel?.Index ?? 0;
+            string labelText = $"Кнопка {button.Local}\nADLP: {adlpIndex}";
 
             var label = new TextBlock
             {
