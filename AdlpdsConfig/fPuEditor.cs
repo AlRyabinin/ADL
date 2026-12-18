@@ -725,7 +725,7 @@ internal sealed class fPuEditor : Window
                 item => item.Local == button.LocalChannel);
 
             int adlpIndex = channel?.Index ?? 0;
-            string labelText = $"Кнопка {button.Local}\nADLP: {adlpIndex}";
+            string labelText = $"Кнопка {button.Local}\nКанал: {adlpIndex}";
 
             var label = new TextBlock
             {
