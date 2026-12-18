@@ -651,7 +651,7 @@ internal sealed class fPuEditor : Window
 
             var label = new TextBlock
             {
-                Text = $"Канал {button.LocalChannel}",
+                Text = $"Канал {button.LocalChannel}\nКанал {button.LocalChannel}",
                 Foreground = Brushes.Black,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
