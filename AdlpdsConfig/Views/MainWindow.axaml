@@ -1,0 +1,75 @@
+<infra:ViewWindow xmlns="https://github.com/avaloniaui"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                  xmlns:infra="using:AdlpdsConfig.Infrastructure"
+                  x:Class="AdlpdsConfig.Views.MainWindow"
+                  x:CompileBindings="False"
+                  Title="{Binding Title}"
+                  Width="900" Height="560"
+                  MinWidth="700" MinHeight="400"
+                  WindowStartupLocation="CenterScreen">
+
+  <DockPanel>
+    <Menu DockPanel.Dock="Top">
+      <MenuItem Header="_База">
+        <MenuItem Header="Открыть базу…" Command="{Binding DbOpenCommand}" />
+        <MenuItem Header="Создать базу…" Command="{Binding DbNewCommand}" />
+      </MenuItem>
+      <MenuItem Header="База _данных">
+        <MenuItem Header="Открыть" Command="{Binding BdOpenCommand}" />
+        <MenuItem Header="Удалить" Command="{Binding BdDeleteCommand}" />
+      </MenuItem>
+      <MenuItem Header="_Устройство">
+        <MenuItem Header="Редактор настроек…" Command="{Binding OpenEditorCommand}" />
+        <MenuItem Header="Сохранить конфигурацию" Command="{Binding SaveConfigurationCommand}"
+                  IsEnabled="{Binding HasSelection}" />
+        <MenuItem Header="Сохранить конфигурацию в БД" Command="{Binding SaveConfigurationToDbCommand}"
+                  IsEnabled="{Binding CanSaveToDb}" />
+        <MenuItem Header="Загрузить конфигурацию" Command="{Binding LoadConfigurationCommand}"
+                  IsEnabled="{Binding HasSelection}" />
+        <MenuItem Header="Мультикаст" Command="{Binding MulticastCommand}"
+                  IsEnabled="{Binding HasSelection}" />
+        <MenuItem Header="Группа устройств" Command="{Binding DevicesGroupCommand}" />
+        <MenuItem Header="MAC-адрес…" Command="{Binding SetMacCommand}"
+                  IsEnabled="{Binding HasSelection}" />
+        <MenuItem Header="IP / маска / шлюз…" Command="{Binding SetNetCommand}"
+                  IsEnabled="{Binding HasSelection}" />
+        <MenuItem Header="Имя…" Command="{Binding SetNameCommand}"
+                  IsEnabled="{Binding HasSelection}" />
+        <MenuItem Header="UUID…" Command="{Binding SetUuidCommand}"
+                  IsEnabled="{Binding HasSelection}" />
+        <MenuItem Header="Прошивка…" Command="{Binding FirmwareCommand}"
+                  IsEnabled="{Binding HasSelection}" />
+        <MenuItem Header="Бэкап настроек…" Command="{Binding BackupCommand}"
+                  IsEnabled="{Binding CanBackup}" />
+        <MenuItem Header="Перепроверить возможности устройства" Command="{Binding ResetBackupCommand}" />
+      </MenuItem>
+    </Menu>
+
+    <Border DockPanel.Dock="Bottom" BorderBrush="Gray" BorderThickness="0,1,0,0" Padding="8,4">
+      <TextBlock Text="{Binding DeviceCountText}" />
+    </Border>
+
+    <TextBlock DockPanel.Dock="Top" Margin="8,6" Text="{Binding DatabasePath}"
+               TextTrimming="CharacterEllipsis" />
+
+    <DataGrid x:Name="DevicesGrid"
+              ItemsSource="{Binding Devices}"
+              SelectedItem="{Binding SelectedDevice, Mode=TwoWay}"
+              AutoGenerateColumns="False"
+              IsReadOnly="True"
+              SelectionMode="Single"
+              CanUserReorderColumns="True"
+              CanUserResizeColumns="True"
+              GridLinesVisibility="All"
+              Margin="8,0,8,8">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="Тип" Binding="{Binding Type}" Width="90" />
+        <DataGridTextColumn Header="Блок" Binding="{Binding Block}" Width="65" />
+        <DataGridTextColumn Header="IP" Binding="{Binding Ip}" Width="130" />
+        <DataGridTextColumn Header="UUID" Binding="{Binding Uuid}" Width="290" />
+        <DataGridTextColumn Header="Конфигурация" Binding="{Binding Preset}" Width="*" />
+        <DataGridTextColumn Header="Backup" Binding="{Binding Backup}" Width="80" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</infra:ViewWindow>

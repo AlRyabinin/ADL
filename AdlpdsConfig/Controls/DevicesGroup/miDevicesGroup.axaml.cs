@@ -206,8 +206,9 @@ public sealed partial class miDevicesGroup : Window
 
     private async Task<string?> AskGroupName(string initial)
     {
-        var dlg = new GroupNameDialog(initial);
-        return await dlg.ShowDialog<bool>(this) ? dlg.GroupName : null;
+        var vm = new AdlpdsConfig.ViewModels.GroupNameDialogViewModel(
+            AdlpdsConfig.Infrastructure.AppServices.Dialogs, initial);
+        return await AdlpdsConfig.Infrastructure.AppServices.Dialogs.ShowDialogAsync(vm) ? vm.GroupName : null;
     }
 
     private async Task DeleteGroupAsync()

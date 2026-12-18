@@ -1,0 +1,28 @@
+<infra:ViewWindow xmlns="https://github.com/avaloniaui"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                  xmlns:infra="using:AdlpdsConfig.Infrastructure"
+                  x:Class="AdlpdsConfig.Views.NetDialogWindow"
+                  x:CompileBindings="False"
+                  Title="{Binding Title}"
+                  Width="340"
+                  SizeToContent="Height"
+                  CanResize="False"
+                  ShowInTaskbar="False"
+                  WindowStartupLocation="CenterOwner">
+
+  <StackPanel Margin="16" Spacing="14">
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+      <TextBlock Classes="label" Text="IP-адрес:" />
+      <TextBox Grid.Column="1" Text="{Binding IpText, Mode=TwoWay}" />
+      <TextBlock Grid.Row="1" Classes="label" Text="Маска:" />
+      <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding MaskText, Mode=TwoWay}" />
+      <TextBlock Grid.Row="2" Classes="label" Text="Шлюз:" />
+      <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding GatewayText, Mode=TwoWay}" />
+    </Grid>
+
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button Classes="dlg" Content="OK" Command="{Binding OkCommand}" IsDefault="True" />
+      <Button Classes="dlg" Content="Отмена" Command="{Binding CancelCommand}" IsCancel="True" />
+    </StackPanel>
+  </StackPanel>
+</infra:ViewWindow>

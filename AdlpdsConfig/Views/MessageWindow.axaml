@@ -1,0 +1,22 @@
+<infra:ViewWindow xmlns="https://github.com/avaloniaui"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                  xmlns:infra="using:AdlpdsConfig.Infrastructure"
+                  x:Class="AdlpdsConfig.Views.MessageWindow"
+                  x:CompileBindings="False"
+                  Title="{Binding Title}"
+                  SizeToContent="WidthAndHeight"
+                  CanResize="False"
+                  ShowInTaskbar="False"
+                  WindowStartupLocation="CenterOwner">
+
+  <StackPanel Margin="16" Spacing="16">
+    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" MaxWidth="520" />
+
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button Content="{Binding OkText}" Command="{Binding OkCommand}"
+              MinWidth="90" HorizontalContentAlignment="Center" IsDefault="True" />
+      <Button Content="Нет" Command="{Binding CancelCommand}" IsVisible="{Binding YesNo}"
+              MinWidth="90" HorizontalContentAlignment="Center" IsCancel="True" />
+    </StackPanel>
+  </StackPanel>
+</infra:ViewWindow>

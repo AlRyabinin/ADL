@@ -1,0 +1,16 @@
+<infra:ViewWindow xmlns="https://github.com/avaloniaui"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                  xmlns:infra="using:AdlpdsConfig.Infrastructure"
+                  x:Class="AdlpdsConfig.Views.ConfigMissingWindow"
+                  x:CompileBindings="False"
+                  Title="{Binding Title}"
+                  SizeToContent="WidthAndHeight"
+                  CanResize="False"
+                  WindowStartupLocation="CenterScreen">
+
+  <StackPanel Margin="16" Spacing="16">
+    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" MaxWidth="480" />
+    <Button Classes="dlg" Content="OK" Command="{Binding OkCommand}"
+            HorizontalAlignment="Right" IsDefault="True" />
+  </StackPanel>
+</infra:ViewWindow>

@@ -1,0 +1,24 @@
+<infra:ViewWindow xmlns="https://github.com/avaloniaui"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                  xmlns:infra="using:AdlpdsConfig.Infrastructure"
+                  x:Class="AdlpdsConfig.Views.GroupNameDialogWindow"
+                  x:CompileBindings="False"
+                  Title="{Binding Title}"
+                  Width="360"
+                  SizeToContent="Height"
+                  CanResize="False"
+                  ShowInTaskbar="False"
+                  WindowStartupLocation="CenterOwner">
+
+  <StackPanel Margin="16" Spacing="14">
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto" RowSpacing="8" ColumnSpacing="10">
+      <TextBlock Classes="label" Text="Название:" />
+      <TextBox Grid.Column="1" Text="{Binding Name, Mode=TwoWay}" />
+    </Grid>
+
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button Classes="dlg" Content="OK" Command="{Binding OkCommand}" IsDefault="True" />
+      <Button Classes="dlg" Content="Отмена" Command="{Binding CancelCommand}" IsCancel="True" />
+    </StackPanel>
+  </StackPanel>
+</infra:ViewWindow>

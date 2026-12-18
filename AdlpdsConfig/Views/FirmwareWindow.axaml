@@ -1,0 +1,51 @@
+<infra:ViewWindow xmlns="https://github.com/avaloniaui"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                  xmlns:infra="using:AdlpdsConfig.Infrastructure"
+                  x:Class="AdlpdsConfig.Views.FirmwareWindow"
+                  x:CompileBindings="False"
+                  Title="{Binding Title}"
+                  Width="760" Height="640"
+                  MinWidth="640" MinHeight="520"
+                  WindowStartupLocation="CenterOwner">
+
+  <ScrollViewer>
+    <StackPanel Margin="12" Spacing="10">
+      <TextBlock Text="{Binding DeviceInfo}" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding TypeText}" FontWeight="Bold" />
+
+      <Border Classes="group">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="heading" Text="Файл прошивки (.adlfw) или спека (.yaml/.yml)" />
+          <ListBox MinHeight="120"
+                   ItemsSource="{Binding Files}"
+                   SelectedItem="{Binding SelectedFile, Mode=TwoWay}">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Display}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="dlg" MinWidth="110" Content="Открыть…"
+                    Command="{Binding OpenCommand}" IsEnabled="{Binding CanOpen}" />
+            <Button Classes="dlg" MinWidth="110" Content="Обновить"
+                    Command="{Binding RefreshCommand}" IsEnabled="{Binding CanRefresh}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Text="{Binding FirmwareInfoText}" TextWrapping="Wrap" MinHeight="120" />
+      <ProgressBar Minimum="0" Maximum="100" Height="20" Value="{Binding Progress}" />
+      <TextBlock Text="{Binding StateText}" />
+
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button Classes="dlg" MinWidth="110" Content="Прошить"
+                Command="{Binding FlashCommand}" IsEnabled="{Binding CanFlash}" />
+        <Button Classes="dlg" MinWidth="110" Content="Закрыть"
+                Command="{Binding CloseWindowCommand}" />
+      </StackPanel>
+
+      <TextBlock Classes="status" Text="{Binding StatusText}" />
+    </StackPanel>
+  </ScrollViewer>
+</infra:ViewWindow>

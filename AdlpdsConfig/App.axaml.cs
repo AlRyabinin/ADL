@@ -1,15 +1,35 @@
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
+using AdlpdsConfig.Infrastructure;
+using AdlpdsConfig.ViewModels;
+using AdlpdsConfig.Views;
 using AdlpLib.Configuration.Application;
 
 namespace AdlpdsConfig;
 
 public sealed class App : Avalonia.Application
 {
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+        RegisterViews();
+    }
+
+    /// <summary>Соответствие ViewModel → окно; по нему <see cref="IDialogService"/> создаёт диалоги.</summary>
+    private static void RegisterViews()
+    {
+        ViewRegistry.Register<MessageViewModel, MessageWindow>();
+        ViewRegistry.Register<PromptViewModel, PromptWindow>();
+        ViewRegistry.Register<NameDialogViewModel, NameDialogWindow>();
+        ViewRegistry.Register<UuidDialogViewModel, UuidDialogWindow>();
+        ViewRegistry.Register<MacDialogViewModel, MacDialogWindow>();
+        ViewRegistry.Register<NetDialogViewModel, NetDialogWindow>();
+        ViewRegistry.Register<GroupNameDialogViewModel, GroupNameDialogWindow>();
+        ViewRegistry.Register<NetSelectViewModel, NetSelectWindow>();
+        ViewRegistry.Register<BackupViewModel, BackupWindow>();
+        ViewRegistry.Register<FirmwareViewModel, FirmwareWindow>();
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {
@@ -18,37 +38,10 @@ public sealed class App : Avalonia.Application
             // Без сохранённой конфигурации БД показываем подсказку вместо главного окна
             // (в WinForms-версии это был MessageBox до Application.Run).
             desktop.MainWindow = File.Exists(AppConfigService.ConfigFilePath)
-                ? new fMain()
-                : CreateConfigMissingWindow();
+                ? new MainWindow { DataContext = new MainViewModel(AppServices.Dialogs) }
+                : new ConfigMissingWindow { DataContext = new ConfigMissingViewModel() };
         }
 
         base.OnFrameworkInitializationCompleted();
-    }
-
-    private static Window CreateConfigMissingWindow()
-    {
-        var ok = new Button { Content = "OK", MinWidth = 90, HorizontalAlignment = HorizontalAlignment.Right, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = true };
-        var body = new StackPanel { Margin = new Thickness(16), Spacing = 16 };
-        body.Children.Add(new TextBlock
-        {
-            Text = "Конфигурация не найдена.\n\n" +
-                   "Запустите приложение-конфигуратор AdlpDBConfigurator, " +
-                   "чтобы настроить подключение к базе данных, после чего запустите " +
-                   "это приложение снова.",
-            TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-            MaxWidth = 480
-        });
-        body.Children.Add(ok);
-
-        var window = new Window
-        {
-            Title = "Требуется настройка",
-            Content = body,
-            SizeToContent = SizeToContent.WidthAndHeight,
-            CanResize = false,
-            WindowStartupLocation = WindowStartupLocation.CenterScreen
-        };
-        ok.Click += (_, _) => window.Close();
-        return window;
     }
 }

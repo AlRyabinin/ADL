@@ -1,0 +1,68 @@
+<infra:ViewWindow xmlns="https://github.com/avaloniaui"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                  xmlns:infra="using:AdlpdsConfig.Infrastructure"
+                  x:Class="AdlpdsConfig.Views.BackupWindow"
+                  x:CompileBindings="False"
+                  Title="{Binding Title}"
+                  Width="920" Height="700"
+                  MinWidth="760" MinHeight="560"
+                  WindowStartupLocation="CenterOwner">
+
+  <DockPanel Margin="12">
+
+    <!-- Нижняя строка: статус и «Закрыть» -->
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+      <Button DockPanel.Dock="Right" Classes="dlg" Content="Закрыть"
+              Command="{Binding CloseWindowCommand}" MinWidth="100" />
+      <TextBlock Classes="status" Text="{Binding StatusText}" VerticalAlignment="Center" />
+    </DockPanel>
+
+    <!-- Сверху: сведения об устройстве -->
+    <StackPanel DockPanel.Dock="Top" Spacing="8">
+      <TextBlock Text="{Binding DeviceInfo}" TextWrapping="Wrap" />
+      <TextBlock Classes="heading" Text="Секции устройства" />
+    </StackPanel>
+
+    <!-- Под таблицей: кнопки секций и список сохранённых бэкапов -->
+    <StackPanel DockPanel.Dock="Bottom" Spacing="4">
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+        <Button Content="Скан секций" Command="{Binding ScanCommand}" IsEnabled="{Binding CanScan}" />
+        <Button Content="Все / снять" Command="{Binding SelectAllCommand}" IsEnabled="{Binding CanSelectAll}" />
+        <Button Content="Сохранить бэкап…" Command="{Binding SaveBackupCommand}" IsEnabled="{Binding CanSave}" />
+      </StackPanel>
+
+      <TextBlock Classes="heading" Text="Сохранённые бэкапы устройства" Margin="0,10,0,0" />
+      <ListBox MinHeight="100"
+               ItemsSource="{Binding Backups}"
+               SelectedItem="{Binding SelectedBackupItem, Mode=TwoWay}">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <TextBlock Text="{Binding Display}" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+        <Button Content="Загрузить на устройство" Command="{Binding LoadBackupCommand}" IsEnabled="{Binding CanLoad}" />
+        <Button Content="Из файла…" Command="{Binding FromFileCommand}" IsEnabled="{Binding CanFromFile}" />
+        <Button Content="Обновить" Command="{Binding RefreshCommand}" IsEnabled="{Binding CanRefresh}" />
+      </StackPanel>
+    </StackPanel>
+
+    <DataGrid MinHeight="200"
+              ItemsSource="{Binding Sections}"
+              AutoGenerateColumns="False"
+              CanUserSortColumns="False"
+              GridLinesVisibility="All">
+      <DataGrid.Columns>
+        <DataGridCheckBoxColumn Header="Сохранять" Binding="{Binding Selected, Mode=TwoWay}" Width="90" />
+        <DataGridTextColumn Header="№" Binding="{Binding Index}" IsReadOnly="True" Width="60" />
+        <DataGridTextColumn Header="Тип" Binding="{Binding Type}" IsReadOnly="True" Width="110" />
+        <DataGridTextColumn Header="Название" Binding="{Binding Name}" IsReadOnly="True" Width="*" />
+        <DataGridTextColumn Header="Блоков" Binding="{Binding BlockCount}" IsReadOnly="True" Width="80" />
+        <DataGridTextColumn Header="Размер блока" Binding="{Binding BlockSize}" IsReadOnly="True" Width="110" />
+        <DataGridTextColumn Header="Всего, байт" Binding="{Binding Nominal}" IsReadOnly="True" Width="110" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</infra:ViewWindow>
