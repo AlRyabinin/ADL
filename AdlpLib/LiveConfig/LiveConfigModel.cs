@@ -316,7 +316,7 @@ namespace AdlpLib.LiveConfig
 
         public override string ToString()
         {
-            return $"Btn{Local} (p{Page} ch{LocalChannel} x{PosX} y{PosY} i{Icon} c{Color})";
+            return $"Кнопка {Local} (p{Page} ch{LocalChannel} x{PosX} y{PosY} i{Icon} c{Color})";
         }
     }
 

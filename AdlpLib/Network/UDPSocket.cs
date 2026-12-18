@@ -13,12 +13,9 @@ namespace Network
     public class UDPSocket : UDP
     {
         private UdpState mState = null;
-        private UdpFromState mFromState = null;
         private UdpClient mUDP;
-        private IPEndPoint mBroadcast;
+        private IPEndPoint[] mBroadcast = Array.Empty<IPEndPoint>();
         private object Locker = new object();
-
-        private byte[] mBuffer = new byte[24];
 
         /// <summary>
         /// Привязался ли порт
@@ -38,19 +35,6 @@ namespace Network
             public bool StopRequest = false;
 
             public UdpState(IPEndPoint E, UdpClient C)
-            {
-                e = E;
-                u = C;
-            }
-        }
-
-        private class UdpFromState
-        {
-            public EndPoint e;
-            public UdpClient u;
-            public bool StopRequest = false;
-
-            public UdpFromState(EndPoint E, UdpClient C)
             {
                 e = E;
                 u = C;
@@ -81,13 +65,25 @@ namespace Network
         /// <param name="Packet"></param>
         public override void Send(int Port, byte[] Packet)
         {
-            try
+            var socket = mUDP;
+
+            if(socket == null)
+                return;
+
+            foreach(var endpoint in mBroadcast)
             {
-                mUDP.Send(Packet, Packet.Length, new IPEndPoint(mBroadcast.Address, Port));
-            }
-            catch (Exception E)
-            {
-                Debug.WriteLine($"UDP Socket broadcast send error: {E}");
+                try
+                {
+                    socket.Send(
+                        Packet,
+                        Packet.Length,
+                        new IPEndPoint(endpoint.Address, Port));
+                }
+                catch(Exception E)
+                {
+                    Debug.WriteLine(
+                        $"UDP Socket broadcast error ({endpoint.Address}): {E}");
+                }
             }
         }
 
@@ -106,6 +102,102 @@ namespace Network
             {
                 Debug.WriteLine($"UDP Socket send error: {E}");
             }
+        }
+
+        /// <summary>
+        /// Вычисляет широковещательные адреса активных IPv4-интерфейсов.
+        /// Если выбран конкретный интерфейс, возвращает адрес только для него.
+        /// При автоматическом выборе возвращает адреса всех активных интерфейсов.
+        /// </summary>
+        private static IPEndPoint[] GetBroadcastAddresses(
+            IPAddress selectedAddress,
+            int port)
+        {
+            var addresses = new HashSet<IPAddress>();
+
+            foreach(var adapter in System.Net.NetworkInformation.NetworkInterface
+                .GetAllNetworkInterfaces())
+            {
+                if(adapter.OperationalStatus !=
+                   System.Net.NetworkInformation.OperationalStatus.Up)
+                    continue;
+
+                if(adapter.NetworkInterfaceType ==
+                   System.Net.NetworkInformation.NetworkInterfaceType.Loopback)
+                    continue;
+
+                System.Net.NetworkInformation.IPInterfaceProperties properties;
+
+                try
+                {
+                    properties = adapter.GetIPProperties();
+                }
+                catch
+                {
+                    continue;
+                }
+
+                foreach(var unicast in properties.UnicastAddresses)
+                {
+                    var address = unicast.Address;
+
+                    if(address.AddressFamily !=
+                       System.Net.Sockets.AddressFamily.InterNetwork)
+                        continue;
+
+                    if(IPAddress.IsLoopback(address))
+                        continue;
+
+                    // При выборе конкретного интерфейса остальные пропускаем.
+                    if(!selectedAddress.Equals(IPAddress.Any) &&
+                       !selectedAddress.Equals(address))
+                        continue;
+
+                    var mask = unicast.IPv4Mask;
+
+                    if(mask == null)
+                        continue;
+
+                    byte[] ipBytes = address.GetAddressBytes();
+                    byte[] maskBytes = mask.GetAddressBytes();
+
+                    if(ipBytes.Length != 4 || maskBytes.Length != 4)
+                        continue;
+
+                    // Для сетей /31 и /32 широковещательная рассылка недоступна.
+                    int hostBits = 0;
+
+                    foreach(byte maskByte in maskBytes)
+                    {
+                        for(int bit = 0; bit < 8; bit++)
+                        {
+                            if((maskByte & (1 << bit)) == 0)
+                                hostBits++;
+                        }
+                    }
+
+                    if(hostBits < 2)
+                        continue;
+
+                    byte[] broadcastBytes = new byte[4];
+
+                    for(int i = 0; i < 4; i++)
+                    {
+                        broadcastBytes[i] = (byte)(
+                            ipBytes[i] | (byte)~maskBytes[i]);
+                    }
+
+                    addresses.Add(new IPAddress(broadcastBytes));
+                }
+            }
+
+            // Резервный вариант, если не удалось получить маски интерфейсов.
+            if(addresses.Count == 0)
+                addresses.Add(IPAddress.Broadcast);
+
+            return addresses
+                .Select(address => new IPEndPoint(address, port))
+                .ToArray();
         }
 
         /// <summary>
@@ -130,8 +222,8 @@ namespace Network
 
             var client = mUDP;
             mUDP = null;
+            mBroadcast = Array.Empty<IPEndPoint>();
             mState = null;
-            mFromState = null;
 
             // Close immediately: waiting for another UDP packet to release the port is unsafe.
             client?.Close();
@@ -156,68 +248,36 @@ namespace Network
                 U.EnableBroadcast = true;
                 U.MulticastLoopback = false;
 
-                // Linux: сокет, привязанный к конкретному unicast-адресу, не получает broadcast-пакеты
-                // (Windows получает), а устройства рассылают STATUS именно broadcast'ом.
-                // Поэтому на Linux слушаем порт на всех адресах; адрес интерфейса остаётся в localEp.
-                U.Client.Bind(OperatingSystem.IsLinux() ? new IPEndPoint(IPAddress.Any, Port) : localEp);
+                // На Linux принимаем пакеты на всех адресах,
+                // чтобы получать широковещательные сообщения.
+                U.Client.Bind(
+                    OperatingSystem.IsLinux()
+                        ? new IPEndPoint(IPAddress.Any, Port)
+                        : localEp);
 
                 Debug.WriteLine("Bind to " + A + ":" + Port);
+
                 mState = new UdpState(localEp, U);
-                mFromState = new UdpFromState(remEp, U);
+
                 U.BeginReceive(new AsyncCallback(DataReceived), mState);
                 mUDP = U;
 
-                if (A.getLong() == 0)
-                {
-                    mBroadcast = new IPEndPoint(IPAddress.Broadcast, Port);
-                }
-                else
-                {
-                    var mBroadcastAddress = A.GetAddressBytes();
-                    if (mBroadcastAddress[0] < 100)
-                    {
-                        mBroadcastAddress[1] = 255;
-                        mBroadcastAddress[2] = 255;
-                    }
+                // Формируем широковещательные адреса.
+                mBroadcast = GetBroadcastAddresses(A, Port);
 
-                    mBroadcastAddress[3] = 255;
-                    mBroadcast = new IPEndPoint(new IPAddress(mBroadcastAddress), Port);
+                foreach(var endpoint in mBroadcast)
+                {
+                    Debug.WriteLine($"UDP broadcast: {endpoint}");
                 }
             }
             catch(Exception E)
             {
-                // Dispose sockets for ports that could not be bound during the port scan.
                 U.Dispose();
                 mUDP = null;
                 mState = null;
-                mFromState = null;
+                mBroadcast = Array.Empty<IPEndPoint>();
+
                 Debug.WriteLine($"UDP Socket bind error: {E}");
-            }
-        }
-
-        /// <summary>
-        /// Принят пакет
-        /// </summary>
-        /// <param name="R"></param>
-        private void DataFromReceived(IAsyncResult R)
-        {
-            UdpFromState S = R.AsyncState as UdpFromState;
-
-            Debug.WriteLine("DataFromReceived from ");
-            try
-            {
-                if (S.u != null)
-                {
-                    S.u.Client.EndReceiveFrom(R, ref S.e);
-                }
-            }
-            catch (ObjectDisposedException E)
-            {
-                Debug.WriteLine("UDPSocket: " + E.Message);
-            }
-            catch (Exception E)
-            {
-                Debug.WriteLine("UDPSocket: " + E.Message);
             }
         }
 

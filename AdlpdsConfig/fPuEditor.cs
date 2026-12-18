@@ -149,8 +149,6 @@ internal sealed class fPuEditor : Window
         Title = HasDevice
             ? $"Редактор управляющего устройства — {Device!.Name} ({Device.Endpoint})"
             : "Редактор управляющего устройства";
-        // Область сенсорного экрана на вкладке «Кнопки» имеет точный размер 800×400.
-        // Окно шире этой области, поскольку справа расположена панель редактирования.
         Width = 1200;
         Height = 760;
         MinWidth = 1120;
@@ -355,12 +353,6 @@ internal sealed class fPuEditor : Window
             VerticalAlignment = VerticalAlignment.Center
         });
         pageRow.Children.Add(_udCanvasPage);
-        pageRow.Children.Add(new TextBlock
-        {
-            Text = "Область 800 × 400 px · начало координат (0, 0) — слева сверху",
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(12, 0, 0, 0)
-        });
 
         var canvasFrame = new Border
         {
@@ -435,14 +427,7 @@ internal sealed class fPuEditor : Window
                 },
                 _buttonEditorTitle,
                 actionRow,
-                fields,
-                new TextBlock
-                {
-                    Text = "Переместите кнопку мышью на области слева. X и Y задаются по её левому верхнему углу.",
-                    TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-                    Opacity = 0.75,
-                    Margin = new Thickness(0, 8, 0, 0)
-                }
+                fields
             }
         };
 
