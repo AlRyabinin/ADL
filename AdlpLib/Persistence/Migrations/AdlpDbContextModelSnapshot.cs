@@ -62,6 +62,13 @@ namespace AdlpLib.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("varchar(50)");
 
+                    b.Property<string>("ObjectType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)")
+                        .HasDefaultValue("DEVICE");
+
                     b.Property<string>("DeviceType")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -83,8 +90,9 @@ namespace AdlpLib.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DeviceCode", "Index")
-                        .IsUnique();
+                    b.HasIndex("DeviceCode", "ObjectType", "Index")
+                        .IsUnique()
+                        .HasDatabaseName("IX_DeviceParameters_DeviceCode_ObjectType_Index");
 
                     b.ToTable("DeviceParameters", (string)null);
                 });
