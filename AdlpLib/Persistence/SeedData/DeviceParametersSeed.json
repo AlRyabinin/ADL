@@ -3260,6 +3260,46 @@
     "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ✅; SET: ✅. Целевой глобальный номер канала ADLDC; 0 — не задан."
   },
   {
+    "Index": 12,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "CHANNEL",
+    "DataType": "U8",
+    "JsonName": "ChannelControl",
+    "Name": "Тип управления каналом",
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U8 взят из общей спецификации каналов."
+  },
+  {
+    "Index": 13,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "CHANNEL",
+    "DataType": "U32",
+    "JsonName": "ChannelStreamId",
+    "Name": "Поток канала",
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U32 взят из общей спецификации каналов."
+  },
+  {
+    "Index": 14,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "CHANNEL",
+    "DataType": "U16",
+    "JsonName": "ChannelPatch",
+    "Name": "DMX-патч",
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U16 взят из общей спецификации каналов."
+  },
+  {
+    "Index": 15,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "CHANNEL",
+    "DataType": "U8",
+    "JsonName": "ChannelWide",
+    "Name": "Разрядность канала",
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U8 взят из общей спецификации каналов."
+  },
+  {
     "Index": 16,
     "DeviceType": "Пульт PU24",
     "DeviceCode": "PU24",
@@ -3268,6 +3308,46 @@
     "JsonName": "ChannelType",
     "Name": "Тип канала",
     "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ✅; SET: ✅. 0 — нет, 1 — канал, 2 — группа, 3 — локальная картина. При загрузке значения >3 сбрасываются в «нет»."
+  },
+  {
+    "Index": 17,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "CHANNEL",
+    "DataType": "U8",
+    "JsonName": "ChannelCurve",
+    "Name": "Кривая канала",
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U8 взят из общей спецификации каналов."
+  },
+  {
+    "Index": 18,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "CHANNEL",
+    "DataType": "U8",
+    "JsonName": "ChannelPreheat",
+    "Name": "Преднакал",
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U8 взят из общей спецификации каналов."
+  },
+  {
+    "Index": 19,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "CHANNEL",
+    "DataType": "U8",
+    "JsonName": "ChannelLimit",
+    "Name": "Ограничение уровня",
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U8 взят из общей спецификации каналов."
+  },
+  {
+    "Index": 20,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "CHANNEL",
+    "DataType": "U32",
+    "JsonName": "ChannelSwitchDelay",
+    "Name": "Задержка переключения",
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U32 взят из общей спецификации каналов."
   },
   {
     "Index": 100,
@@ -3438,6 +3518,16 @@
     "JsonName": "DevicePriority",
     "Name": "Приоритет устройства",
     "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Приоритет пульта, допустимо 1..254; 0 и 255 отклоняются."
+  },
+  {
+    "Index": 31,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "DEVICE",
+    "DataType": "U16",
+    "JsonName": "DeviceStartChannel",
+    "Name": "Базовый канал",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в PU24 как не реализованный; тип U16 взят из общей спецификации исполнительных устройств."
   },
   {
     "Index": 32,
@@ -4668,6 +4758,86 @@
     "JsonName": "PictureName",
     "Name": "Название картины",
     "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ✅; SET: ✅. Имя локальной картины, до 31 байта."
+  },
+  {
+    "Index": 91,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "PICTURE",
+    "DataType": "UNKNOWN",
+    "JsonName": "PictureTriggerPresetWrite",
+    "Name": "Запись preset картины",
+    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
+  },
+  {
+    "Index": 92,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "PICTURE",
+    "DataType": "UNKNOWN",
+    "JsonName": "PictureFadeIn",
+    "Name": "Время Fade In",
+    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
+  },
+  {
+    "Index": 93,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "PICTURE",
+    "DataType": "UNKNOWN",
+    "JsonName": "PictureFadeOut",
+    "Name": "Время Fade Out",
+    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
+  },
+  {
+    "Index": 94,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "PICTURE",
+    "DataType": "UNKNOWN",
+    "JsonName": "PicturePreset",
+    "Name": "Номер preset",
+    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
+  },
+  {
+    "Index": 95,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "PICTURE",
+    "DataType": "UNKNOWN",
+    "JsonName": "PictureMux1",
+    "Name": "Мультиплексор 1",
+    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
+  },
+  {
+    "Index": 96,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "PICTURE",
+    "DataType": "UNKNOWN",
+    "JsonName": "PictureMux2",
+    "Name": "Мультиплексор 2",
+    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
+  },
+  {
+    "Index": 97,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "PICTURE",
+    "DataType": "UNKNOWN",
+    "JsonName": "PictureMux3",
+    "Name": "Мультиплексор 3",
+    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
+  },
+  {
+    "Index": 98,
+    "DeviceType": "Пульт PU24",
+    "DeviceCode": "PU24",
+    "ObjectType": "PICTURE",
+    "DataType": "UNKNOWN",
+    "JsonName": "PictureMux4",
+    "Name": "Мультиплексор 4",
+    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
   },
   {
     "Index": 10,
