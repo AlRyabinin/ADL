@@ -40,6 +40,55 @@ namespace AdlpLib.Persistence.Migrations
                     b.ToTable("_audit_context", (string)null);
                 });
 
+            modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceParameterEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("DataType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("DeviceCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("DeviceType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<int>("Index")
+                        .HasColumnName("ParameterIndex")
+                        .HasColumnType("int");
+
+                    b.Property<string>("JsonName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceCode", "Index")
+                        .IsUnique();
+
+                    b.ToTable("DeviceParameters", (string)null);
+                });
+
             modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceEntity", b =>
                 {
                     b.Property<long>("Id")
