@@ -102,6 +102,8 @@ public static class AdlpDatabaseInitializer
                         DeviceType TEXT NOT NULL,
                         DeviceCode TEXT NOT NULL,
                         ObjectType TEXT NOT NULL DEFAULT 'DEVICE',
+                        CanGet INTEGER NULL,
+                        CanSet INTEGER NULL,
                         DataType TEXT NOT NULL,
                         JsonName TEXT NOT NULL,
                         Name TEXT NOT NULL,
@@ -110,6 +112,7 @@ public static class AdlpDatabaseInitializer
                     cancellationToken).ConfigureAwait(false);
 
                 await EnsureSqliteObjectTypeColumnAsync(db, cancellationToken).ConfigureAwait(false);
+                await EnsureSqliteAccessFlagColumnsAsync(db, cancellationToken).ConfigureAwait(false);
 
                 await db.Database.ExecuteSqlRawAsync(
                     "DROP INDEX IF EXISTS IX_DeviceParameters_DeviceCode_Index;",
@@ -164,6 +167,47 @@ public static class AdlpDatabaseInitializer
             {
                 await db.Database.ExecuteSqlRawAsync(
                     "ALTER TABLE DeviceParameters ADD COLUMN ObjectType TEXT NOT NULL DEFAULT 'DEVICE';",
+                    cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync().ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Adds nullable GET/SET columns to an existing SQLite parameter catalog.
+    /// </summary>
+    private static async Task EnsureSqliteAccessFlagColumnsAsync(
+        AdlpDbContext db,
+        CancellationToken cancellationToken)
+    {
+        await db.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var connection = db.Database.GetDbConnection();
+            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            await using(var command = connection.CreateCommand())
+            {
+                command.CommandText = "PRAGMA table_info('DeviceParameters');";
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                while(await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    columns.Add(reader.GetString(1));
+            }
+
+            if(!columns.Contains("CanGet"))
+            {
+                await db.Database.ExecuteSqlRawAsync(
+                    "ALTER TABLE DeviceParameters ADD COLUMN CanGet INTEGER NULL;",
+                    cancellationToken).ConfigureAwait(false);
+            }
+
+            if(!columns.Contains("CanSet"))
+            {
+                await db.Database.ExecuteSqlRawAsync(
+                    "ALTER TABLE DeviceParameters ADD COLUMN CanSet INTEGER NULL;",
                     cancellationToken).ConfigureAwait(false);
             }
         }
