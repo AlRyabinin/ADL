@@ -210,6 +210,16 @@
     "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Флаг запроса прошивки, не сохранение. См. §8."
   },
   {
+    "Index": 30,
+    "DeviceType": "Диммерный кабинет DC96",
+    "DeviceCode": "DC96",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DevicePriority",
+    "Name": "Приоритет устройства",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DC96; тип данных взят из одноимённого описания PU24."
+  },
+  {
     "Index": 31,
     "DeviceType": "Диммерный кабинет DC96",
     "DeviceCode": "DC96",
@@ -220,6 +230,36 @@
     "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Базовый канал; глобальный канал = base + local - 1."
   },
   {
+    "Index": 32,
+    "DeviceType": "Диммерный кабинет DC96",
+    "DeviceCode": "DC96",
+    "ObjectType": "DEVICE",
+    "DataType": "U16",
+    "JsonName": "DevicePictureSwitchTime",
+    "Name": "Время перехода между картинами",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DC96; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 33,
+    "DeviceType": "Диммерный кабинет DC96",
+    "DeviceCode": "DC96",
+    "ObjectType": "DEVICE",
+    "DataType": "U32",
+    "JsonName": "DevicePictureStream",
+    "Name": "Поток локальных картин",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DC96; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 34,
+    "DeviceType": "Диммерный кабинет DC96",
+    "DeviceCode": "DC96",
+    "ObjectType": "DEVICE",
+    "DataType": "U16",
+    "JsonName": "DevicePictureFrameTime",
+    "Name": "Период кадров картины",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DC96; тип данных взят из одноимённого описания PU24."
+  },
+  {
     "Index": 35,
     "DeviceType": "Диммерный кабинет DC96",
     "DeviceCode": "DC96",
@@ -228,6 +268,26 @@
     "JsonName": "DeviceSystemId",
     "Name": "Идентификатор системы",
     "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Номер системы."
+  },
+  {
+    "Index": 36,
+    "DeviceType": "Диммерный кабинет DC96",
+    "DeviceCode": "DC96",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DeviceTimeRequest",
+    "Name": "Запрос синхронизации времени",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DC96; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 37,
+    "DeviceType": "Диммерный кабинет DC96",
+    "DeviceCode": "DC96",
+    "ObjectType": "DEVICE",
+    "DataType": "STR",
+    "JsonName": "DeviceLocation",
+    "Name": "Местоположение устройства",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DC96; тип данных взят из одноимённого описания PU24."
   },
   {
     "Index": 80,
@@ -288,6 +348,66 @@
     "JsonName": "DeviceArtnetNet10Netmask",
     "Name": "Маска Art-Net 10.x",
     "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Маска Art-Net 10.x."
+  },
+  {
+    "Index": 120,
+    "DeviceType": "Диммерный кабинет DC96",
+    "DeviceCode": "DC96",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DevicePageCount",
+    "Name": "Количество страниц",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DC96; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 121,
+    "DeviceType": "Диммерный кабинет DC96",
+    "DeviceCode": "DC96",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DeviceTouchscreenSwapX",
+    "Name": "Инверсия оси X сенсора",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DC96; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 122,
+    "DeviceType": "Диммерный кабинет DC96",
+    "DeviceCode": "DC96",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DeviceTouchscreenSwapY",
+    "Name": "Инверсия оси Y сенсора",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DC96; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 123,
+    "DeviceType": "Диммерный кабинет DC96",
+    "DeviceCode": "DC96",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DeviceBrightness",
+    "Name": "Яркость",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DC96; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 124,
+    "DeviceType": "Диммерный кабинет DC96",
+    "DeviceCode": "DC96",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DeviceBrightnessSleep",
+    "Name": "Яркость в режиме сна",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DC96; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 125,
+    "DeviceType": "Диммерный кабинет DC96",
+    "DeviceCode": "DC96",
+    "ObjectType": "DEVICE",
+    "DataType": "U16",
+    "JsonName": "DeviceSleepTimeout",
+    "Name": "Время до перехода в сон",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DC96; тип данных взят из одноимённого описания PU24."
   },
   {
     "Index": 127,
@@ -560,6 +680,16 @@
     "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Флаг запроса прошивки, не сохранение. См. §8."
   },
   {
+    "Index": 30,
+    "DeviceType": "Диммер DIM220",
+    "DeviceCode": "DIM220",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DevicePriority",
+    "Name": "Приоритет устройства",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DIM220; тип данных взят из одноимённого описания PU24."
+  },
+  {
     "Index": 31,
     "DeviceType": "Диммер DIM220",
     "DeviceCode": "DIM220",
@@ -570,6 +700,36 @@
     "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Базовый канал; глобальный канал = base + local - 1."
   },
   {
+    "Index": 32,
+    "DeviceType": "Диммер DIM220",
+    "DeviceCode": "DIM220",
+    "ObjectType": "DEVICE",
+    "DataType": "U16",
+    "JsonName": "DevicePictureSwitchTime",
+    "Name": "Время перехода между картинами",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DIM220; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 33,
+    "DeviceType": "Диммер DIM220",
+    "DeviceCode": "DIM220",
+    "ObjectType": "DEVICE",
+    "DataType": "U32",
+    "JsonName": "DevicePictureStream",
+    "Name": "Поток локальных картин",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DIM220; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 34,
+    "DeviceType": "Диммер DIM220",
+    "DeviceCode": "DIM220",
+    "ObjectType": "DEVICE",
+    "DataType": "U16",
+    "JsonName": "DevicePictureFrameTime",
+    "Name": "Период кадров картины",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DIM220; тип данных взят из одноимённого описания PU24."
+  },
+  {
     "Index": 35,
     "DeviceType": "Диммер DIM220",
     "DeviceCode": "DIM220",
@@ -578,6 +738,26 @@
     "JsonName": "DeviceSystemId",
     "Name": "Идентификатор системы",
     "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Номер системы."
+  },
+  {
+    "Index": 36,
+    "DeviceType": "Диммер DIM220",
+    "DeviceCode": "DIM220",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DeviceTimeRequest",
+    "Name": "Запрос синхронизации времени",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DIM220; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 37,
+    "DeviceType": "Диммер DIM220",
+    "DeviceCode": "DIM220",
+    "ObjectType": "DEVICE",
+    "DataType": "STR",
+    "JsonName": "DeviceLocation",
+    "Name": "Местоположение устройства",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DIM220; тип данных взят из одноимённого описания PU24."
   },
   {
     "Index": 80,
@@ -638,6 +818,66 @@
     "JsonName": "DeviceArtnetNet10Netmask",
     "Name": "Маска Art-Net 10.x",
     "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Маска Art-Net 10.x."
+  },
+  {
+    "Index": 120,
+    "DeviceType": "Диммер DIM220",
+    "DeviceCode": "DIM220",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DevicePageCount",
+    "Name": "Количество страниц",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DIM220; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 121,
+    "DeviceType": "Диммер DIM220",
+    "DeviceCode": "DIM220",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DeviceTouchscreenSwapX",
+    "Name": "Инверсия оси X сенсора",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DIM220; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 122,
+    "DeviceType": "Диммер DIM220",
+    "DeviceCode": "DIM220",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DeviceTouchscreenSwapY",
+    "Name": "Инверсия оси Y сенсора",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DIM220; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 123,
+    "DeviceType": "Диммер DIM220",
+    "DeviceCode": "DIM220",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DeviceBrightness",
+    "Name": "Яркость",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DIM220; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 124,
+    "DeviceType": "Диммер DIM220",
+    "DeviceCode": "DIM220",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DeviceBrightnessSleep",
+    "Name": "Яркость в режиме сна",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DIM220; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 125,
+    "DeviceType": "Диммер DIM220",
+    "DeviceCode": "DIM220",
+    "ObjectType": "DEVICE",
+    "DataType": "U16",
+    "JsonName": "DeviceSleepTimeout",
+    "Name": "Время до перехода в сон",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DIM220; тип данных взят из одноимённого описания PU24."
   },
   {
     "Index": 127,
@@ -4300,6 +4540,66 @@
     "Description": "CHANNEL (object_type=2), индекс объекта: 1..6. GET: ✅; SET: ✅. Глобальный номер управляемого канала ADLDC."
   },
   {
+    "Index": 100,
+    "DeviceType": "Пульт PU6",
+    "DeviceCode": "PU6",
+    "ObjectType": "CONTROL_BUTTON",
+    "DataType": "U8",
+    "JsonName": "ControlButtonPage",
+    "Name": "Страница кнопки",
+    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
+  },
+  {
+    "Index": 101,
+    "DeviceType": "Пульт PU6",
+    "DeviceCode": "PU6",
+    "ObjectType": "CONTROL_BUTTON",
+    "DataType": "U16",
+    "JsonName": "ControlButtonLocal",
+    "Name": "Локальный канал кнопки",
+    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
+  },
+  {
+    "Index": 102,
+    "DeviceType": "Пульт PU6",
+    "DeviceCode": "PU6",
+    "ObjectType": "CONTROL_BUTTON",
+    "DataType": "U16",
+    "JsonName": "ControlButtonPosX",
+    "Name": "Координата X кнопки",
+    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
+  },
+  {
+    "Index": 103,
+    "DeviceType": "Пульт PU6",
+    "DeviceCode": "PU6",
+    "ObjectType": "CONTROL_BUTTON",
+    "DataType": "U16",
+    "JsonName": "ControlButtonPosY",
+    "Name": "Координата Y кнопки",
+    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
+  },
+  {
+    "Index": 104,
+    "DeviceType": "Пульт PU6",
+    "DeviceCode": "PU6",
+    "ObjectType": "CONTROL_BUTTON",
+    "DataType": "U8",
+    "JsonName": "ControlButtonIcon",
+    "Name": "Иконка кнопки",
+    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
+  },
+  {
+    "Index": 105,
+    "DeviceType": "Пульт PU6",
+    "DeviceCode": "PU6",
+    "ObjectType": "CONTROL_BUTTON",
+    "DataType": "U8",
+    "JsonName": "ControlButtonColor",
+    "Name": "Цвет кнопки",
+    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
+  },
+  {
     "Index": 0,
     "DeviceType": "Пульт PU6",
     "DeviceCode": "PU6",
@@ -4398,6 +4698,26 @@
     "JsonName": "DevicePictureSwitchTime",
     "Name": "DevicePictureSwitchTime",
     "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Принудительно запрещён в прошивке: картин у PU6 нет; GET/SET отклоняются."
+  },
+  {
+    "Index": 33,
+    "DeviceType": "Пульт PU6",
+    "DeviceCode": "PU6",
+    "ObjectType": "DEVICE",
+    "DataType": "U32",
+    "JsonName": "DevicePictureStream",
+    "Name": "Поток локальных картин",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр запрещён прошивкой PU6; тип данных указан по общему описанию одноимённого параметра PU24."
+  },
+  {
+    "Index": 34,
+    "DeviceType": "Пульт PU6",
+    "DeviceCode": "PU6",
+    "ObjectType": "DEVICE",
+    "DataType": "U16",
+    "JsonName": "DevicePictureFrameTime",
+    "Name": "Период кадров картины",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр запрещён прошивкой PU6; тип данных указан по общему описанию одноимённого параметра PU24."
   },
   {
     "Index": 35,
