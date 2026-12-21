@@ -342,6 +342,36 @@ public sealed class TaypeDeviceEntity
 /// <summary>
 /// Пользователь ADL Server.
 /// </summary>
+/// <summary>
+/// Описание параметра протокола устройства.
+/// </summary>
+public sealed class DeviceParameterEntity
+{
+    /// <summary>Внутренний идентификатор записи.</summary>
+    public long Id { get; set; }
+
+    /// <summary>Числовой индекс параметра в протоколе.</summary>
+    public int Index { get; set; }
+
+    /// <summary>Отображаемый тип устройства.</summary>
+    public string DeviceType { get; set; } = string.Empty;
+
+    /// <summary>Код типа устройства.</summary>
+    public string DeviceCode { get; set; } = string.Empty;
+
+    /// <summary>Тип данных параметра (U8, U16, U32, STR и т. д.).</summary>
+    public string DataType { get; set; } = string.Empty;
+
+    /// <summary>Имя свойства в JSON.</summary>
+    public string JsonName { get; set; } = string.Empty;
+
+    /// <summary>Отображаемое название параметра.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Описание параметра.</summary>
+    public string Description { get; set; } = string.Empty;
+}
+
 public sealed class UserEntity
 {
     /// <summary>
