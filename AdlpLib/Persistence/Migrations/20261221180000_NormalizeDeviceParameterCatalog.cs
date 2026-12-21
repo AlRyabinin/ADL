@@ -34,9 +34,9 @@ public partial class NormalizeDeviceParameterCatalog : Migration
             PRIMARY KEY (`DeviceType`,`ParameterId`),
             KEY `IX_DeviceTypeParameters_ParameterId` (`ParameterId`),
             KEY `IX_DeviceTypeParameters_DescriptionKey` (`DescriptionKey`),
-            CONSTRAINT `FK_DeviceTypeParameters_DeviceParameters`
+            CONSTRAINT `FK_DeviceTypeParameters_DeviceParameters_ParameterId`
                 FOREIGN KEY (`ParameterId`) REFERENCES `DeviceParameters` (`Id`) ON DELETE CASCADE,
-            CONSTRAINT `FK_DeviceTypeParameters_DeviceParameterDescriptions`
+            CONSTRAINT `FK_DeviceTypeParameters_DeviceParameterDescriptions_DescriptionKey`
                 FOREIGN KEY (`DescriptionKey`) REFERENCES `DeviceParameterDescriptions` (`Key`) ON DELETE RESTRICT
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
