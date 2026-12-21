@@ -105,88 +105,6 @@ public static class AdlpDatabaseInitializer
         }
     }
 
-    /// <summary>
-    /// Adds the ObjectType column to an existing SQLite catalog without recreating the database.
-    /// </summary>
-    private static async Task EnsureSqliteObjectTypeColumnAsync(
-        AdlpDbContext db,
-        CancellationToken cancellationToken)
-    {
-        await db.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            var connection = db.Database.GetDbConnection();
-            bool hasObjectType = false;
-
-            await using(var command = connection.CreateCommand())
-            {
-                command.CommandText = "PRAGMA table_info('DeviceParameters');";
-                await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-                while(await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                {
-                    if(string.Equals(reader.GetString(1), "ObjectType", StringComparison.OrdinalIgnoreCase))
-                    {
-                        hasObjectType = true;
-                        break;
-                    }
-                }
-            }
-
-            if(!hasObjectType)
-            {
-                await db.Database.ExecuteSqlRawAsync(
-                    "ALTER TABLE DeviceParameters ADD COLUMN ObjectType TEXT NOT NULL DEFAULT 'DEVICE';",
-                    cancellationToken).ConfigureAwait(false);
-            }
-        }
-        finally
-        {
-            await db.Database.CloseConnectionAsync().ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>
-    /// Adds nullable GET/SET columns to an existing SQLite parameter catalog.
-    /// </summary>
-    private static async Task EnsureSqliteAccessFlagColumnsAsync(
-        AdlpDbContext db,
-        CancellationToken cancellationToken)
-    {
-        await db.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            var connection = db.Database.GetDbConnection();
-            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            await using(var command = connection.CreateCommand())
-            {
-                command.CommandText = "PRAGMA table_info('DeviceParameters');";
-                await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-                while(await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                    columns.Add(reader.GetString(1));
-            }
-
-            if(!columns.Contains("CanGet"))
-            {
-                await db.Database.ExecuteSqlRawAsync(
-                    "ALTER TABLE DeviceParameters ADD COLUMN CanGet INTEGER NULL;",
-                    cancellationToken).ConfigureAwait(false);
-            }
-
-            if(!columns.Contains("CanSet"))
-            {
-                await db.Database.ExecuteSqlRawAsync(
-                    "ALTER TABLE DeviceParameters ADD COLUMN CanSet INTEGER NULL;",
-                    cancellationToken).ConfigureAwait(false);
-            }
-        }
-        finally
-        {
-            await db.Database.CloseConnectionAsync().ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>Создаёт нормализованные таблицы SQLite и переносит данные прежнего каталога.</summary>
     /// <summary>Переводит старый трёхтабличный каталог параметров SQLite на схему из двух таблиц.</summary>
     private static async Task EnsureSqliteDeviceParameterCatalogAsync(
         AdlpDbContext db,
@@ -251,7 +169,16 @@ public static class AdlpDatabaseInitializer
                 DescriptionKey TEXT NOT NULL,
                 CanGet INTEGER NULL,
                 CanSet INTEGER NULL,
-                IsPresent_dc96 INTEGER NOT NULL DEFAULT 0,\n                IsPresent_dim220 INTEGER NOT NULL DEFAULT 0,\n                IsPresent_ikb INTEGER NOT NULL DEFAULT 0,\n                IsPresent_pixelgate INTEGER NOT NULL DEFAULT 0,\n                IsPresent_mobigate INTEGER NOT NULL DEFAULT 0,\n                IsPresent_netgate INTEGER NOT NULL DEFAULT 0,\n                IsPresent_netgate8 INTEGER NOT NULL DEFAULT 0,\n                IsPresent_pictgate INTEGER NOT NULL DEFAULT 0,\n                IsPresent_pu24 INTEGER NOT NULL DEFAULT 0,\n                IsPresent_pu6 INTEGER NOT NULL DEFAULT 0,
+                IsPresent_dc96 INTEGER NOT NULL DEFAULT 0,
+                IsPresent_dim220 INTEGER NOT NULL DEFAULT 0,
+                IsPresent_ikb INTEGER NOT NULL DEFAULT 0,
+                IsPresent_pixelgate INTEGER NOT NULL DEFAULT 0,
+                IsPresent_mobigate INTEGER NOT NULL DEFAULT 0,
+                IsPresent_netgate INTEGER NOT NULL DEFAULT 0,
+                IsPresent_netgate8 INTEGER NOT NULL DEFAULT 0,
+                IsPresent_pictgate INTEGER NOT NULL DEFAULT 0,
+                IsPresent_pu24 INTEGER NOT NULL DEFAULT 0,
+                IsPresent_pu6 INTEGER NOT NULL DEFAULT 0,
                 FOREIGN KEY (DescriptionKey) REFERENCES DeviceParameterDescriptions(`Key`) ON DELETE RESTRICT
             );", ct).ConfigureAwait(false);
 
@@ -274,10 +201,14 @@ public static class AdlpDatabaseInitializer
                 {
                     insert.CommandText = @"INSERT INTO DeviceParameters_New
                         (Id, ParameterIndex, ObjectType, DataType, JsonName, Name, ValueRange,
-                         DescriptionKey, CanGet, CanSet, IsPresent_dc96,IsPresent_dim220,IsPresent_ikb,IsPresent_pixelgate,IsPresent_mobigate,IsPresent_netgate,IsPresent_netgate8,IsPresent_pictgate,IsPresent_pu24,IsPresent_pu6)
+                         DescriptionKey, CanGet, CanSet,
+                         IsPresent_dc96, IsPresent_dim220, IsPresent_ikb, IsPresent_pixelgate, IsPresent_mobigate,
+                         IsPresent_netgate, IsPresent_netgate8, IsPresent_pictgate, IsPresent_pu24, IsPresent_pu6)
                         VALUES
                         (@id, @index, @objectType, @dataType, @jsonName, @name, '',
-                         @descriptionKey, @canGet, @canSet, @dc96,@dim220,@ikb,@pixelgate,@mobigate,@netgate,@netgate8,@pictgate,@pu24,@pu6);";
+                         @descriptionKey, @canGet, @canSet,
+                         @dc96, @dim220, @ikb, @pixelgate, @mobigate,
+                         @netgate, @netgate8, @pictgate, @pu24, @pu6);";
                     AddSqliteParameter(insert, "@id", sample.Id);
                     AddSqliteParameter(insert, "@index", sample.Index);
                     AddSqliteParameter(insert, "@objectType", sample.ObjectType);
@@ -287,16 +218,16 @@ public static class AdlpDatabaseInitializer
                     AddSqliteParameter(insert, "@descriptionKey", descriptionKey);
                     AddSqliteParameter(insert, "@canGet", MergeSqliteAccessFlag(group.Select(x => x.CanGet)) is bool canGet ? (object)(canGet ? 1 : 0) : DBNull.Value);
                     AddSqliteParameter(insert, "@canSet", MergeSqliteAccessFlag(group.Select(x => x.CanSet)) is bool canSet ? (object)(canSet ? 1 : 0) : DBNull.Value);
-                AddSqliteParameter(insert, "@dc96", IsPresent(group, "dc96") ? 1 : 0);
-                AddSqliteParameter(insert, "@dim220", IsPresent(group, "dim220") ? 1 : 0);
-                AddSqliteParameter(insert, "@ikb", IsPresent(group, "ikb") ? 1 : 0);
-                AddSqliteParameter(insert, "@pixelgate", IsPresent(group, "pixelgate") ? 1 : 0);
-                AddSqliteParameter(insert, "@mobigate", IsPresent(group, "mobigate") ? 1 : 0);
-                AddSqliteParameter(insert, "@netgate", IsPresent(group, "netgate") ? 1 : 0);
-                AddSqliteParameter(insert, "@netgate8", IsPresent(group, "netgate8") ? 1 : 0);
-                AddSqliteParameter(insert, "@pictgate", IsPresent(group, "pictgate") ? 1 : 0);
-                AddSqliteParameter(insert, "@pu24", IsPresent(group, "pu24") ? 1 : 0);
-                AddSqliteParameter(insert, "@pu6", IsPresent(group, "pu6") ? 1 : 0);
+                    AddSqliteParameter(insert, "@dc96", IsPresent(group, "dc96") ? 1 : 0);
+                    AddSqliteParameter(insert, "@dim220", IsPresent(group, "dim220") ? 1 : 0);
+                    AddSqliteParameter(insert, "@ikb", IsPresent(group, "ikb") ? 1 : 0);
+                    AddSqliteParameter(insert, "@pixelgate", IsPresent(group, "pixelgate") ? 1 : 0);
+                    AddSqliteParameter(insert, "@mobigate", IsPresent(group, "mobigate") ? 1 : 0);
+                    AddSqliteParameter(insert, "@netgate", IsPresent(group, "netgate") ? 1 : 0);
+                    AddSqliteParameter(insert, "@netgate8", IsPresent(group, "netgate8") ? 1 : 0);
+                    AddSqliteParameter(insert, "@pictgate", IsPresent(group, "pictgate") ? 1 : 0);
+                    AddSqliteParameter(insert, "@pu24", IsPresent(group, "pu24") ? 1 : 0);
+                    AddSqliteParameter(insert, "@pu6", IsPresent(group, "pu6") ? 1 : 0);
                     await insert.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
                 }
             }
@@ -387,100 +318,6 @@ public static class AdlpDatabaseInitializer
         command.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name=@name LIMIT 1;";
         AddSqliteParameter(command, "@name", table);
         return await command.ExecuteScalarAsync(ct).ConfigureAwait(false) is not null;
-    }
-
-    private static async Task<HashSet<string>> GetSqliteColumnsAsync(DbConnection connection, string table, CancellationToken ct)
-    {
-        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        await using var command = connection.CreateCommand();
-        command.CommandText = $"PRAGMA table_info('{table.Replace("'", "''")}');";
-        await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        while(await reader.ReadAsync(ct).ConfigureAwait(false))
-            columns.Add(reader.GetString(1));
-        return columns;
-    }
-
-    private static async Task<List<LegacyDeviceParameterRow>> ReadLegacyDeviceParametersAsync(
-        DbConnection connection, HashSet<string> columns, CancellationToken ct)
-    {
-        string objectType = columns.Contains("ObjectType") ? "ObjectType" : "'DEVICE'";
-        string canGet = columns.Contains("CanGet") ? "CanGet" : "NULL";
-        string canSet = columns.Contains("CanSet") ? "CanSet" : "NULL";
-        await using var command = connection.CreateCommand();
-        command.CommandText = $@"SELECT ParameterIndex, DeviceType, {objectType}, {canGet}, {canSet},
-            DataType, JsonName, Name, Description FROM DeviceParameters;";
-        var rows = new List<LegacyDeviceParameterRow>();
-        await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        while(await reader.ReadAsync(ct).ConfigureAwait(false))
-            rows.Add(new LegacyDeviceParameterRow
-            {
-                Index = Convert.ToInt32(reader.GetValue(0)),
-                DeviceType = Convert.ToString(reader.GetValue(1)) ?? string.Empty,
-                ObjectType = Convert.ToString(reader.GetValue(2)) ?? "DEVICE",
-                CanGet = reader.IsDBNull(3) ? null : Convert.ToBoolean(reader.GetValue(3)),
-                CanSet = reader.IsDBNull(4) ? null : Convert.ToBoolean(reader.GetValue(4)),
-                DataType = Convert.ToString(reader.GetValue(5)) ?? string.Empty,
-                JsonName = Convert.ToString(reader.GetValue(6)) ?? string.Empty,
-                Name = Convert.ToString(reader.GetValue(7)) ?? string.Empty,
-                Description = reader.IsDBNull(8) ? string.Empty : Convert.ToString(reader.GetValue(8)) ?? string.Empty
-            });
-        return rows;
-    }
-
-    private static async Task CopyLegacyDeviceParametersAsync(
-        DbConnection connection, IReadOnlyCollection<LegacyDeviceParameterRow> rows, CancellationToken ct)
-    {
-        var ids = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-        foreach(var group in rows.GroupBy(x => $"{x.ObjectType.Trim().ToUpperInvariant()}\u001f{x.Index}", StringComparer.OrdinalIgnoreCase))
-        {
-            var sample = group.First();
-            var name = group.Where(x => !string.Equals(x.Name, x.JsonName, StringComparison.OrdinalIgnoreCase))
-                .Select(x => x.Name).FirstOrDefault() ?? sample.Name;
-            await using(var insert = connection.CreateCommand())
-            {
-                insert.CommandText = @"INSERT OR IGNORE INTO DeviceParameters
-                    (ParameterIndex,ObjectType,DataType,JsonName,Name) VALUES (@i,@o,@d,@j,@n);";
-                AddSqliteParameter(insert, "@i", sample.Index);
-                AddSqliteParameter(insert, "@o", sample.ObjectType);
-                AddSqliteParameter(insert, "@d", sample.DataType);
-                AddSqliteParameter(insert, "@j", sample.JsonName);
-                AddSqliteParameter(insert, "@n", name);
-                await insert.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-            }
-            await using(var query = connection.CreateCommand())
-            {
-                query.CommandText = "SELECT Id FROM DeviceParameters WHERE ObjectType=@o AND ParameterIndex=@i;";
-                AddSqliteParameter(query, "@o", sample.ObjectType);
-                AddSqliteParameter(query, "@i", sample.Index);
-                ids[group.Key] = Convert.ToInt64(await query.ExecuteScalarAsync(ct).ConfigureAwait(false));
-            }
-        }
-
-        foreach(var row in rows)
-        {
-            string key = CreateDescriptionKey(row.Description);
-            await using(var description = connection.CreateCommand())
-            {
-                description.CommandText = @"INSERT OR IGNORE INTO DeviceParameterDescriptions (`Key`,Description)
-                    VALUES (@key,@description);";
-                AddSqliteParameter(description, "@key", key);
-                AddSqliteParameter(description, "@description", row.Description);
-                await description.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-            }
-            string parameterKey = $"{row.ObjectType.Trim().ToUpperInvariant()}\u001f{row.Index}";
-            await using(var link = connection.CreateCommand())
-            {
-                link.CommandText = @"INSERT OR REPLACE INTO DeviceTypeParameters
-                    (DeviceType,ParameterId,DescriptionKey,CanGet,CanSet)
-                    VALUES (@type,@parameter,@description,@get,@set);";
-                AddSqliteParameter(link, "@type", row.DeviceType);
-                AddSqliteParameter(link, "@parameter", ids[parameterKey]);
-                AddSqliteParameter(link, "@description", key);
-                AddSqliteParameter(link, "@get", row.CanGet.HasValue ? (object)(row.CanGet.Value ? 1 : 0) : DBNull.Value);
-                AddSqliteParameter(link, "@set", row.CanSet.HasValue ? (object)(row.CanSet.Value ? 1 : 0) : DBNull.Value);
-                await link.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-            }
-        }
     }
 
     private static string CreateDescriptionKey(string description) =>
