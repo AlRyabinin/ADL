@@ -1,8 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data.Common;
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -199,8 +197,9 @@ public static class AdlpDatabaseInitializer
 
             await ExecuteSqliteAsync(connection, "DROP TABLE IF EXISTS DeviceParameters_New;", ct).ConfigureAwait(false);
 
-            await ExecuteSqliteAsync(connection, @"CREATE TABLE IF NOT EXISTS DeviceParameterDescriptions (
-                `Key` TEXT NOT NULL PRIMARY KEY,
+            await ExecuteSqliteAsync(connection, "DROP TABLE IF EXISTS DeviceParameterDescriptions_New;", ct).ConfigureAwait(false);
+            await ExecuteSqliteAsync(connection, @"CREATE TABLE DeviceParameterDescriptions_New (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
                 Description TEXT NOT NULL
             );", ct).ConfigureAwait(false);
 
@@ -212,7 +211,7 @@ public static class AdlpDatabaseInitializer
                 JsonName TEXT NOT NULL,
                 Name TEXT NOT NULL,
                 ValueRange TEXT NOT NULL DEFAULT '',
-                DescriptionKey TEXT NOT NULL,
+                DescriptionId INTEGER NOT NULL,
                 CanGet INTEGER NULL,
                 CanSet INTEGER NULL,
                 IsPresent_dc96 INTEGER NOT NULL DEFAULT 0,
@@ -225,7 +224,7 @@ public static class AdlpDatabaseInitializer
                 IsPresent_pictgate INTEGER NOT NULL DEFAULT 0,
                 IsPresent_pu24 INTEGER NOT NULL DEFAULT 0,
                 IsPresent_pu6 INTEGER NOT NULL DEFAULT 0,
-                FOREIGN KEY (DescriptionKey) REFERENCES DeviceParameterDescriptions(`Key`) ON DELETE RESTRICT
+                FOREIGN KEY (DescriptionId) REFERENCES DeviceParameterDescriptions_New(Id) ON DELETE RESTRICT
             );", ct).ConfigureAwait(false);
 
             foreach(var group in rows.GroupBy(
@@ -234,27 +233,32 @@ public static class AdlpDatabaseInitializer
             {
                 var sample = group.First();
                 string descriptionText = ComposeSqliteDescription(group);
-                string descriptionKey = CreateDescriptionKey(descriptionText);
-
+                int descriptionId;
                 await using(var descriptionCommand = connection.CreateCommand())
                 {
-                    descriptionCommand.CommandText = @"INSERT OR IGNORE INTO DeviceParameterDescriptions (`Key`, Description)
-                        VALUES (@key, @description);";
-                    AddSqliteParameter(descriptionCommand, "@key", descriptionKey);
+                    descriptionCommand.CommandText = @"INSERT INTO DeviceParameterDescriptions_New (Description)
+                        SELECT @description
+                        WHERE NOT EXISTS (SELECT 1 FROM DeviceParameterDescriptions_New WHERE Description = @description);";
                     AddSqliteParameter(descriptionCommand, "@description", descriptionText);
                     await descriptionCommand.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+                }
+                await using(var idCommand = connection.CreateCommand())
+                {
+                    idCommand.CommandText = "SELECT Id FROM DeviceParameterDescriptions_New WHERE Description = @description LIMIT 1;";
+                    AddSqliteParameter(idCommand, "@description", descriptionText);
+                    descriptionId = Convert.ToInt32(await idCommand.ExecuteScalarAsync(ct).ConfigureAwait(false));
                 }
 
                 await using(var insert = connection.CreateCommand())
                 {
                     insert.CommandText = @"INSERT INTO DeviceParameters_New
                         (Id, ParameterIndex, ObjectType, DataType, JsonName, Name, ValueRange,
-                         DescriptionKey, CanGet, CanSet,
+                         DescriptionId, CanGet, CanSet,
                          IsPresent_dc96, IsPresent_dim220, IsPresent_ikb, IsPresent_pixelgate, IsPresent_mobigate,
                          IsPresent_netgate, IsPresent_netgate8, IsPresent_pictgate, IsPresent_pu24, IsPresent_pu6)
                         VALUES
                         (@id, @index, @objectType, @dataType, @jsonName, @name, '',
-                         @descriptionKey, @canGet, @canSet,
+                         @descriptionId, @canGet, @canSet,
                          @dc96, @dim220, @ikb, @pixelgate, @mobigate,
                          @netgate, @netgate8, @pictgate, @pu24, @pu6);";
 
@@ -264,7 +268,7 @@ public static class AdlpDatabaseInitializer
                     AddSqliteParameter(insert, "@dataType", sample.DataType);
                     AddSqliteParameter(insert, "@jsonName", sample.JsonName);
                     AddSqliteParameter(insert, "@name", SelectSqliteDisplayName(group));
-                    AddSqliteParameter(insert, "@descriptionKey", descriptionKey);
+                    AddSqliteParameter(insert, "@descriptionId", descriptionId);
                     AddSqliteParameter(insert, "@canGet", MergeSqliteAccessFlag(group.Select(x => x.CanGet)) is bool canGet ? (object)(canGet ? 1 : 0) : DBNull.Value);
                     AddSqliteParameter(insert, "@canSet", MergeSqliteAccessFlag(group.Select(x => x.CanSet)) is bool canSet ? (object)(canSet ? 1 : 0) : DBNull.Value);
                     AddSqliteParameter(insert, "@dc96", IsPresent(group, "dc96") ? 1 : 0);
@@ -282,15 +286,14 @@ public static class AdlpDatabaseInitializer
             }
 
             await ExecuteSqliteAsync(connection, "DROP TABLE DeviceParameters_Legacy;", ct).ConfigureAwait(false);
+            await ExecuteSqliteAsync(connection, "DROP TABLE IF EXISTS DeviceParameterDescriptions;", ct).ConfigureAwait(false);
+            await ExecuteSqliteAsync(connection, "ALTER TABLE DeviceParameterDescriptions_New RENAME TO DeviceParameterDescriptions;", ct).ConfigureAwait(false);
             await ExecuteSqliteAsync(connection, "ALTER TABLE DeviceParameters_New RENAME TO DeviceParameters;", ct).ConfigureAwait(false);
             await ExecuteSqliteAsync(connection,
                 "CREATE UNIQUE INDEX IF NOT EXISTS IX_DeviceParameters_ObjectType_Index ON DeviceParameters (ObjectType, ParameterIndex);", ct)
                 .ConfigureAwait(false);
             await ExecuteSqliteAsync(connection,
-                "CREATE INDEX IF NOT EXISTS IX_DeviceParameters_DescriptionKey ON DeviceParameters (DescriptionKey);", ct)
-                .ConfigureAwait(false);
-            await ExecuteSqliteAsync(connection, @"DELETE FROM DeviceParameterDescriptions
-                WHERE NOT EXISTS (SELECT 1 FROM DeviceParameters p WHERE p.DescriptionKey = DeviceParameterDescriptions.`Key`);", ct)
+                "CREATE INDEX IF NOT EXISTS IX_DeviceParameters_DescriptionId ON DeviceParameters (DescriptionId);", ct)
                 .ConfigureAwait(false);
         }
         finally
@@ -382,9 +385,6 @@ public static class AdlpDatabaseInitializer
             columns.Add(reader.GetString(1));
         return columns;
     }
-
-    private static string CreateDescriptionKey(string description) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(description))).ToLowerInvariant();
 
     private static void AddSqliteParameter(DbCommand command, string name, object value)
     {
