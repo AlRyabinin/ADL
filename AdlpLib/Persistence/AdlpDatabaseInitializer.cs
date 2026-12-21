@@ -167,7 +167,7 @@ public static class AdlpDatabaseInitializer
                 await using var command = connection.CreateCommand();
                 command.CommandText = $@"SELECT Id, ParameterIndex, {objectType}, DataType, JsonName,
                     Name, DeviceType, {canGet}, {canSet}, {description}
-                    FROM DeviceParameters ORDER BY ObjectType, ParameterIndex, DeviceType;";
+                    FROM DeviceParameters ORDER BY ParameterIndex, DeviceType;";
                 await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
                 while(await reader.ReadAsync(ct).ConfigureAwait(false))
                 {
@@ -196,6 +196,8 @@ public static class AdlpDatabaseInitializer
                 "DROP INDEX IF EXISTS IX_DeviceParameters_DeviceCode_ObjectType_Index;", ct).ConfigureAwait(false);
             await ExecuteSqliteAsync(connection,
                 "ALTER TABLE DeviceParameters RENAME TO DeviceParameters_Legacy;", ct).ConfigureAwait(false);
+
+            await ExecuteSqliteAsync(connection, "DROP TABLE IF EXISTS DeviceParameters_New;", ct).ConfigureAwait(false);
 
             await ExecuteSqliteAsync(connection, @"CREATE TABLE IF NOT EXISTS DeviceParameterDescriptions (
                 `Key` TEXT NOT NULL PRIMARY KEY,
