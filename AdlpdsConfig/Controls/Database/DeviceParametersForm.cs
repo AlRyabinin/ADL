@@ -161,7 +161,7 @@ public sealed class DeviceParametersForm : Window
         }
         finally
         {
-            SetBusy(false);
+            SetBusy(false, _status.Text);
             UpdateButtons();
         }
     }
@@ -193,7 +193,7 @@ public sealed class DeviceParametersForm : Window
         }
         finally
         {
-            SetBusy(false);
+            SetBusy(false, _status.Text);
             UpdateButtons();
         }
     }
