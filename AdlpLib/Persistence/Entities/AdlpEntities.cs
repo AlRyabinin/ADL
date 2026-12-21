@@ -356,6 +356,9 @@ public sealed class DeviceParameterEntity
     /// <summary>Отображаемый тип устройства.</summary>
     public string DeviceType { get; set; } = string.Empty;
 
+    /// <summary>Тип объекта протокола: DEVICE, CHANNEL, GROUP, STREAM и т. д.</summary>
+    public string ObjectType { get; set; } = "DEVICE";
+
     /// <summary>Код типа устройства.</summary>
     public string DeviceCode { get; set; } = string.Empty;
 
