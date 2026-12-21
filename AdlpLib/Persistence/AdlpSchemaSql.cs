@@ -23,7 +23,8 @@ internal static class AdlpSchemaSql
             DataType TEXT NOT NULL,
             JsonName TEXT NOT NULL,
             Name TEXT NOT NULL,
-            Description TEXT NOT NULL
+            Description TEXT NOT NULL,
+            UNIQUE (DeviceCode, ParameterIndex)
         );",
         @"CREATE TABLE IF NOT EXISTS Devices (
             Id          INTEGER PRIMARY KEY AUTOINCREMENT,
