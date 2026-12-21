@@ -1649,6 +1649,8 @@ namespace AdlpLib.Configuration.Application
                             DeviceType = row.DeviceType,
                             DeviceCode = row.DeviceCode,
                             ObjectType = row.ObjectType,
+                            CanGet = row.CanGet,
+                            CanSet = row.CanSet,
                             DataType = row.DataType,
                             JsonName = row.JsonName,
                             Name = row.Name,
@@ -1665,6 +1667,8 @@ namespace AdlpLib.Configuration.Application
                     target.DeviceType = row.DeviceType;
                     target.DeviceCode = row.DeviceCode;
                     target.ObjectType = row.ObjectType;
+                    target.CanGet = row.CanGet;
+                    target.CanSet = row.CanSet;
                     target.DataType = row.DataType;
                     target.JsonName = row.JsonName;
                     target.Name = row.Name;
