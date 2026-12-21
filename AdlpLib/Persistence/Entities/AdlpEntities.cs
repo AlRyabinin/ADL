@@ -356,8 +356,10 @@ public sealed class DeviceParameterEntity
     public string Name { get; set; } = string.Empty;
     /// <summary>Допустимый диапазон или перечень значений параметра.</summary>
     public string ValueRange { get; set; } = string.Empty;
-    /// <summary>Ключ общего описания параметра.</summary>
-    public string DescriptionKey { get; set; } = string.Empty;
+    /// <summary>Идентификатор записи с описанием параметра.</summary>
+    public int DescriptionId { get; set; }
+    /// <summary>Описание параметра.</summary>
+    public DeviceParameterDescriptionEntity Description { get; set; } = null!;
     /// <summary>Поддержка чтения параметра через GET.</summary>
     public bool? CanGet { get; set; }
     /// <summary>Поддержка записи параметра через SET.</summary>
@@ -387,8 +389,8 @@ public sealed class DeviceParameterEntity
 /// <summary>Справочник текстовых описаний параметров.</summary>
 public sealed class DeviceParameterDescriptionEntity
 {
-    /// <summary>Ключ описания, вычисляемый по его тексту.</summary>
-    public string Key { get; set; } = string.Empty;
+    /// <summary>Уникальный числовой идентификатор описания.</summary>
+    public int Id { get; set; }
     /// <summary>Текст описания параметра.</summary>
     public string Description { get; set; } = string.Empty;
 }
