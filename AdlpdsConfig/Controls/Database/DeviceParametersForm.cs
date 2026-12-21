@@ -16,6 +16,7 @@ public sealed class DeviceParametersForm : Window
 {
     private readonly DeviceConfigRepository _repo;
     private readonly ObservableCollection<DeviceParameterEntity> _items = new();
+    private bool _isBusy;
 
     private readonly DataGrid _grid = new();
     private readonly Button _addButton = new() { Content = "Добавить", MinWidth = 110 };
@@ -199,6 +200,7 @@ public sealed class DeviceParametersForm : Window
 
     private void SetBusy(bool busy, string status)
     {
+        _isBusy = busy;
         _status.Text = status;
         _addButton.IsEnabled = !busy;
         _deleteButton.IsEnabled = !busy && _grid.SelectedItem is DeviceParameterEntity;
@@ -211,7 +213,6 @@ public sealed class DeviceParametersForm : Window
 
     private void UpdateButtons()
     {
-        bool busy = Cursor?.Equals(new Cursor(StandardCursorType.Wait)) == true;
-        _deleteButton.IsEnabled = !busy && _grid.SelectedItem is DeviceParameterEntity;
+        _deleteButton.IsEnabled = !_isBusy && _grid.SelectedItem is DeviceParameterEntity;
     }
 }
