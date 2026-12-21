@@ -17,7 +17,8 @@ internal static class AdlpSchemaSql
     {
         @"CREATE TABLE IF NOT EXISTS DeviceParameterDescriptions (
             Id INTEGER PRIMARY KEY AUTOINCREMENT,
-            Description TEXT NOT NULL
+            Description TEXT NOT NULL,
+            Language TEXT NOT NULL DEFAULT 'РУ'
         );",
         @"CREATE TABLE IF NOT EXISTS DeviceParameters (
             Id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -249,7 +250,8 @@ internal static class AdlpSchemaSql
     {
         @"CREATE TABLE IF NOT EXISTS DeviceParameterDescriptions (
             Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-            Description TEXT NOT NULL
+            Description TEXT NOT NULL,
+            Language VARCHAR(10) NOT NULL DEFAULT 'РУ'
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
         @"CREATE TABLE IF NOT EXISTS DeviceParameters (
             Id BIGINT AUTO_INCREMENT PRIMARY KEY,
