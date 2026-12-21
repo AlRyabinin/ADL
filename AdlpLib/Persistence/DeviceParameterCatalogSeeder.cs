@@ -109,10 +109,6 @@ public static class DeviceParameterCatalogSeeder
                     db.DeviceParameterDescriptions.Add(descriptionEntity);
                     descriptionMap.Add(description, descriptionEntity);
                 }
-                if(descriptionEntity.Id > 0)
-                    descriptionById[descriptionEntity.Id] = descriptionEntity;
-                }
-
                 parameter.Description = descriptionEntity;
             }
 
