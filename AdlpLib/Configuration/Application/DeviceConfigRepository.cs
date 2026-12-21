@@ -1977,7 +1977,8 @@ namespace AdlpLib.Configuration.Application
 
                 string[] tables =
                 {
-                    "DeviceParameters", "DeviceGroupDevices", "DeviceGroups",
+                    "DeviceTypeParameters", "DeviceParameters", "DeviceParameterDescriptions",
+                    "DeviceGroupDevices", "DeviceGroups",
                     "NetGatePictures", "NetGateChannels", "NetGateConveyors", "NetGateDevices",
                     "ExecChannelStreams", "ExecDeviceChannels", "ExecChannels",
                     "ExecDeviceStreams", "ExecStreams", "ExecDevices",
