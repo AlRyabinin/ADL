@@ -16,7 +16,7 @@ internal static class AdlpSchemaSql
     private static readonly string[] Sqlite =
     {
         @"CREATE TABLE IF NOT EXISTS DeviceParameterDescriptions (
-            `Key` TEXT NOT NULL PRIMARY KEY,
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
             Description TEXT NOT NULL
         );",
         @"CREATE TABLE IF NOT EXISTS DeviceParameters (
@@ -27,7 +27,7 @@ internal static class AdlpSchemaSql
             JsonName TEXT NOT NULL,
             Name TEXT NOT NULL,
             ValueRange TEXT NOT NULL DEFAULT '',
-            DescriptionKey TEXT NOT NULL,
+            DescriptionId INTEGER NOT NULL,
             CanGet INTEGER NULL,
             CanSet INTEGER NULL,
             IsPresent_dc96 INTEGER NOT NULL DEFAULT 0,
@@ -41,7 +41,7 @@ internal static class AdlpSchemaSql
             IsPresent_pu24 INTEGER NOT NULL DEFAULT 0,
             IsPresent_pu6 INTEGER NOT NULL DEFAULT 0,
             UNIQUE (ObjectType, ParameterIndex),
-            FOREIGN KEY (DescriptionKey) REFERENCES DeviceParameterDescriptions(`Key`) ON DELETE RESTRICT
+            FOREIGN KEY (DescriptionId) REFERENCES DeviceParameterDescriptions(Id) ON DELETE RESTRICT
         );",
         @"CREATE TABLE IF NOT EXISTS Devices (
             Id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -248,7 +248,7 @@ internal static class AdlpSchemaSql
     private static readonly string[] MySql =
     {
         @"CREATE TABLE IF NOT EXISTS DeviceParameterDescriptions (
-            `Key` VARCHAR(64) NOT NULL PRIMARY KEY,
+            Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
             Description TEXT NOT NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
         @"CREATE TABLE IF NOT EXISTS DeviceParameters (
@@ -259,7 +259,7 @@ internal static class AdlpSchemaSql
             JsonName VARCHAR(128) NOT NULL,
             Name VARCHAR(255) NOT NULL,
             ValueRange VARCHAR(512) NOT NULL DEFAULT '',
-            DescriptionKey VARCHAR(64) NOT NULL,
+            DescriptionId INT NOT NULL,
             CanGet TINYINT(1) NULL,
             CanSet TINYINT(1) NULL,
             IsPresent_dc96 TINYINT(1) NOT NULL DEFAULT 0,
@@ -273,9 +273,9 @@ internal static class AdlpSchemaSql
             IsPresent_pu24 TINYINT(1) NOT NULL DEFAULT 0,
             IsPresent_pu6 TINYINT(1) NOT NULL DEFAULT 0,
             UNIQUE KEY IX_DeviceParameters_ObjectType_Index (ObjectType, ParameterIndex),
-            KEY IX_DeviceParameters_DescriptionKey (DescriptionKey),
-            CONSTRAINT FK_DeviceParameters_DeviceParameterDescriptions_DescriptionKey
-                FOREIGN KEY (DescriptionKey) REFERENCES DeviceParameterDescriptions(`Key`) ON DELETE RESTRICT
+            KEY IX_DeviceParameters_DescriptionId (DescriptionId),
+            CONSTRAINT FK_DP_DPD_DescriptionId
+                FOREIGN KEY (DescriptionId) REFERENCES DeviceParameterDescriptions(Id) ON DELETE RESTRICT
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
         @"CREATE TABLE IF NOT EXISTS _audit_context (
             `key` VARCHAR(255) NOT NULL PRIMARY KEY,
