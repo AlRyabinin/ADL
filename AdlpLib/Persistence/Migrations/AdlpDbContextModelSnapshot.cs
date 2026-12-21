@@ -48,36 +48,49 @@ namespace AdlpLib.Persistence.Migrations
                     b.ToTable("DeviceParameterDescriptions", (string)null);
                 });
 
-            modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceParameterEntity", b =>
+                        modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceParameterEntity", b =>
                 {
                     b.Property<long>("Id").ValueGeneratedOnAdd().HasColumnType("bigint");
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+                    b.Property<bool?>("CanGet").HasColumnType("tinyint(1)");
+                    b.Property<bool?>("CanSet").HasColumnType("tinyint(1)");
                     b.Property<string>("DataType").IsRequired().HasMaxLength(32).HasColumnType("varchar(32)");
+                    b.Property<string>("DescriptionKey").IsRequired().HasMaxLength(64).HasColumnType("varchar(64)");
                     b.Property<int>("Index").HasColumnName("ParameterIndex").HasColumnType("int");
+                    b.Property<bool>("IsPresentDc96").ValueGeneratedOnAdd().HasColumnType("tinyint(1)")
+                        .HasColumnName("IsPresent_dc96").HasDefaultValue(false);
+                    b.Property<bool>("IsPresentDim220").ValueGeneratedOnAdd().HasColumnType("tinyint(1)")
+                        .HasColumnName("IsPresent_dim220").HasDefaultValue(false);
+                    b.Property<bool>("IsPresentIkb").ValueGeneratedOnAdd().HasColumnType("tinyint(1)")
+                        .HasColumnName("IsPresent_ikb").HasDefaultValue(false);
+                    b.Property<bool>("IsPresentPixelgate").ValueGeneratedOnAdd().HasColumnType("tinyint(1)")
+                        .HasColumnName("IsPresent_pixelgate").HasDefaultValue(false);
+                    b.Property<bool>("IsPresentMobigate").ValueGeneratedOnAdd().HasColumnType("tinyint(1)")
+                        .HasColumnName("IsPresent_mobigate").HasDefaultValue(false);
+                    b.Property<bool>("IsPresentNetgate").ValueGeneratedOnAdd().HasColumnType("tinyint(1)")
+                        .HasColumnName("IsPresent_netgate").HasDefaultValue(false);
+                    b.Property<bool>("IsPresentNetgate8").ValueGeneratedOnAdd().HasColumnType("tinyint(1)")
+                        .HasColumnName("IsPresent_netgate8").HasDefaultValue(false);
+                    b.Property<bool>("IsPresentPictgate").ValueGeneratedOnAdd().HasColumnType("tinyint(1)")
+                        .HasColumnName("IsPresent_pictgate").HasDefaultValue(false);
+                    b.Property<bool>("IsPresentPu24").ValueGeneratedOnAdd().HasColumnType("tinyint(1)")
+                        .HasColumnName("IsPresent_pu24").HasDefaultValue(false);
+                    b.Property<bool>("IsPresentPu6").ValueGeneratedOnAdd().HasColumnType("tinyint(1)")
+                        .HasColumnName("IsPresent_pu6").HasDefaultValue(false);
                     b.Property<string>("JsonName").IsRequired().HasMaxLength(128).HasColumnType("varchar(128)");
                     b.Property<string>("Name").IsRequired().HasMaxLength(255).HasColumnType("varchar(255)");
                     b.Property<string>("ObjectType").IsRequired().ValueGeneratedOnAdd()
                         .HasMaxLength(32).HasColumnType("varchar(32)").HasDefaultValue("DEVICE");
+                    b.Property<string>("ValueRange").IsRequired().ValueGeneratedOnAdd()
+                        .HasMaxLength(512).HasColumnType("varchar(512)").HasDefaultValue("");
                     b.HasKey("Id");
+                    b.HasIndex("DescriptionKey");
                     b.HasIndex("ObjectType", "Index").IsUnique()
                         .HasDatabaseName("IX_DeviceParameters_ObjectType_Index");
                     b.ToTable("DeviceParameters", (string)null);
                 });
 
-            modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceTypeParameterEntity", b =>
-                {
-                    b.Property<string>("DeviceType").IsRequired().HasMaxLength(100).HasColumnType("varchar(100)");
-                    b.Property<long>("ParameterId").HasColumnType("bigint");
-                    b.Property<string>("DescriptionKey").IsRequired().HasMaxLength(64).HasColumnType("varchar(64)");
-                    b.Property<bool?>("CanGet").HasColumnType("tinyint(1)");
-                    b.Property<bool?>("CanSet").HasColumnType("tinyint(1)");
-                    b.HasKey("DeviceType", "ParameterId");
-                    b.HasIndex("DescriptionKey");
-                    b.HasIndex("ParameterId");
-                    b.ToTable("DeviceTypeParameters", (string)null);
-                });
-
-            modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceEntity", b =>
+modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -1241,17 +1254,14 @@ namespace AdlpLib.Persistence.Migrations
                     b.ToTable("UserPermissions", (string)null);
                 });
 
-            modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceTypeParameterEntity", b =>
+                        modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceParameterEntity", b =>
                 {
                     b.HasOne("AdlpLib.Persistence.Entities.DeviceParameterDescriptionEntity", null)
                         .WithMany().HasForeignKey("DescriptionKey")
                         .OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.HasOne("AdlpLib.Persistence.Entities.DeviceParameterEntity", null)
-                        .WithMany().HasForeignKey("ParameterId")
-                        .OnDelete(DeleteBehavior.Cascade).IsRequired();
                 });
 
-            modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceEntity", b =>
+modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceEntity", b =>
                 {
                     b.HasOne("AdlpLib.Persistence.Entities.ListSidEntity", "SidRecord")
                         .WithMany()
