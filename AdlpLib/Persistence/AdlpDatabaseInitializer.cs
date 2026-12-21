@@ -187,26 +187,131 @@ public static class AdlpDatabaseInitializer
     }
 
     /// <summary>Создаёт нормализованные таблицы SQLite и переносит данные прежнего каталога.</summary>
-    private static async Task EnsureSqliteDeviceParameterCatalogAsync(AdlpDbContext db, CancellationToken ct)
+    /// <summary>Переводит старый трёхтабличный каталог параметров SQLite на схему из двух таблиц.</summary>
+    private static async Task EnsureSqliteDeviceParameterCatalogAsync(
+        AdlpDbContext db,
+        CancellationToken ct)
     {
         await db.Database.OpenConnectionAsync(ct).ConfigureAwait(false);
         try
         {
             var connection = db.Database.GetDbConnection();
-            if(await SqliteTableExistsAsync(connection, "DeviceParameters", ct).ConfigureAwait(false))
+
+            if(!await SqliteTableExistsAsync(connection, "DeviceTypeParameters", ct).ConfigureAwait(false))
+                return;
+
+            var rows = new List<SqliteCatalogMigrationRow>();
+            await using(var command = connection.CreateCommand())
             {
-                var columns = await GetSqliteColumnsAsync(connection, "DeviceParameters", ct).ConfigureAwait(false);
-                if(columns.Contains("DeviceType"))
+                command.CommandText = @"
+                    SELECT p.Id, p.ParameterIndex, p.ObjectType, p.DataType, p.JsonName, p.Name,
+                           t.DeviceType, t.CanGet, t.CanSet, COALESCE(d.Description, '')
+                    FROM DeviceParameters AS p
+                    LEFT JOIN DeviceTypeParameters AS t ON t.ParameterId = p.Id
+                    LEFT JOIN DeviceParameterDescriptions AS d ON d.`Key` = t.DescriptionKey
+                    ORDER BY p.Id, t.DeviceType;";
+                await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+                while(await reader.ReadAsync(ct).ConfigureAwait(false))
                 {
-                    var rows = await ReadLegacyDeviceParametersAsync(connection, columns, ct).ConfigureAwait(false);
-                    await ExecuteSqliteAsync(connection, "ALTER TABLE DeviceParameters RENAME TO DeviceParameters_Legacy;", ct).ConfigureAwait(false);
-                    await ExecuteSqliteAsync(connection, "DROP INDEX IF EXISTS IX_DeviceParameters_DeviceCode_ObjectType_Index;", ct).ConfigureAwait(false);
-                    await CreateSqliteDeviceParameterTablesAsync(connection, ct).ConfigureAwait(false);
-                    await CopyLegacyDeviceParametersAsync(connection, rows, ct).ConfigureAwait(false);
-                    await ExecuteSqliteAsync(connection, "DROP TABLE DeviceParameters_Legacy;", ct).ConfigureAwait(false);
+                    rows.Add(new SqliteCatalogMigrationRow
+                    {
+                        Id = Convert.ToInt64(reader.GetValue(0)),
+                        Index = Convert.ToInt32(reader.GetValue(1)),
+                        ObjectType = Convert.ToString(reader.GetValue(2)) ?? "DEVICE",
+                        DataType = Convert.ToString(reader.GetValue(3)) ?? string.Empty,
+                        JsonName = Convert.ToString(reader.GetValue(4)) ?? string.Empty,
+                        Name = Convert.ToString(reader.GetValue(5)) ?? string.Empty,
+                        DeviceType = reader.IsDBNull(6) ? string.Empty : Convert.ToString(reader.GetValue(6)) ?? string.Empty,
+                        CanGet = reader.IsDBNull(7) ? null : Convert.ToBoolean(reader.GetValue(7)),
+                        CanSet = reader.IsDBNull(8) ? null : Convert.ToBoolean(reader.GetValue(8)),
+                        Description = Convert.ToString(reader.GetValue(9)) ?? string.Empty
+                    });
                 }
             }
-            await CreateSqliteDeviceParameterTablesAsync(connection, ct).ConfigureAwait(false);
+
+            await ExecuteSqliteAsync(connection, "DROP TABLE DeviceTypeParameters;", ct).ConfigureAwait(false);
+            await ExecuteSqliteAsync(connection,
+                "DROP INDEX IF EXISTS IX_DeviceParameters_ObjectType_Index;", ct).ConfigureAwait(false);
+            await ExecuteSqliteAsync(connection,
+                "ALTER TABLE DeviceParameters RENAME TO DeviceParameters_Legacy;", ct).ConfigureAwait(false);
+
+            await ExecuteSqliteAsync(connection, @"CREATE TABLE IF NOT EXISTS DeviceParameterDescriptions (
+                `Key` TEXT NOT NULL PRIMARY KEY,
+                Description TEXT NOT NULL
+            );", ct).ConfigureAwait(false);
+
+            await ExecuteSqliteAsync(connection, @"CREATE TABLE DeviceParameters_New (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ParameterIndex INTEGER NOT NULL,
+                ObjectType TEXT NOT NULL DEFAULT 'DEVICE',
+                DataType TEXT NOT NULL,
+                JsonName TEXT NOT NULL,
+                Name TEXT NOT NULL,
+                ValueRange TEXT NOT NULL DEFAULT '',
+                DescriptionKey TEXT NOT NULL,
+                CanGet INTEGER NULL,
+                CanSet INTEGER NULL,
+                IsPresent_dc96 INTEGER NOT NULL DEFAULT 0,\n                IsPresent_dim220 INTEGER NOT NULL DEFAULT 0,\n                IsPresent_ikb INTEGER NOT NULL DEFAULT 0,\n                IsPresent_pixelgate INTEGER NOT NULL DEFAULT 0,\n                IsPresent_mobigate INTEGER NOT NULL DEFAULT 0,\n                IsPresent_netgate INTEGER NOT NULL DEFAULT 0,\n                IsPresent_netgate8 INTEGER NOT NULL DEFAULT 0,\n                IsPresent_pictgate INTEGER NOT NULL DEFAULT 0,\n                IsPresent_pu24 INTEGER NOT NULL DEFAULT 0,\n                IsPresent_pu6 INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY (DescriptionKey) REFERENCES DeviceParameterDescriptions(`Key`) ON DELETE RESTRICT
+            );", ct).ConfigureAwait(false);
+
+            foreach(var group in rows.GroupBy(x => x.Id))
+            {
+                var sample = group.First();
+                string description = ComposeSqliteDescription(group);
+                string descriptionKey = CreateDescriptionKey(description);
+
+                await using(var descriptionCommand = connection.CreateCommand())
+                {
+                    descriptionCommand.CommandText = @"INSERT OR IGNORE INTO DeviceParameterDescriptions (`Key`, Description)
+                        VALUES (@key, @description);";
+                    AddSqliteParameter(descriptionCommand, "@key", descriptionKey);
+                    AddSqliteParameter(descriptionCommand, "@description", description);
+                    await descriptionCommand.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+                }
+
+                await using(var insert = connection.CreateCommand())
+                {
+                    insert.CommandText = @"INSERT INTO DeviceParameters_New
+                        (Id, ParameterIndex, ObjectType, DataType, JsonName, Name, ValueRange,
+                         DescriptionKey, CanGet, CanSet, IsPresent_dc96,IsPresent_dim220,IsPresent_ikb,IsPresent_pixelgate,IsPresent_mobigate,IsPresent_netgate,IsPresent_netgate8,IsPresent_pictgate,IsPresent_pu24,IsPresent_pu6)
+                        VALUES
+                        (@id, @index, @objectType, @dataType, @jsonName, @name, '',
+                         @descriptionKey, @canGet, @canSet, @dc96,@dim220,@ikb,@pixelgate,@mobigate,@netgate,@netgate8,@pictgate,@pu24,@pu6);";
+                    AddSqliteParameter(insert, "@id", sample.Id);
+                    AddSqliteParameter(insert, "@index", sample.Index);
+                    AddSqliteParameter(insert, "@objectType", sample.ObjectType);
+                    AddSqliteParameter(insert, "@dataType", sample.DataType);
+                    AddSqliteParameter(insert, "@jsonName", sample.JsonName);
+                    AddSqliteParameter(insert, "@name", SelectSqliteDisplayName(group));
+                    AddSqliteParameter(insert, "@descriptionKey", descriptionKey);
+                    AddSqliteParameter(insert, "@canGet", MergeSqliteAccessFlag(group.Select(x => x.CanGet)) is bool canGet ? (object)(canGet ? 1 : 0) : DBNull.Value);
+                    AddSqliteParameter(insert, "@canSet", MergeSqliteAccessFlag(group.Select(x => x.CanSet)) is bool canSet ? (object)(canSet ? 1 : 0) : DBNull.Value);
+                AddSqliteParameter(insert, "@dc96", IsPresent(group, "dc96") ? 1 : 0);
+                AddSqliteParameter(insert, "@dim220", IsPresent(group, "dim220") ? 1 : 0);
+                AddSqliteParameter(insert, "@ikb", IsPresent(group, "ikb") ? 1 : 0);
+                AddSqliteParameter(insert, "@pixelgate", IsPresent(group, "pixelgate") ? 1 : 0);
+                AddSqliteParameter(insert, "@mobigate", IsPresent(group, "mobigate") ? 1 : 0);
+                AddSqliteParameter(insert, "@netgate", IsPresent(group, "netgate") ? 1 : 0);
+                AddSqliteParameter(insert, "@netgate8", IsPresent(group, "netgate8") ? 1 : 0);
+                AddSqliteParameter(insert, "@pictgate", IsPresent(group, "pictgate") ? 1 : 0);
+                AddSqliteParameter(insert, "@pu24", IsPresent(group, "pu24") ? 1 : 0);
+                AddSqliteParameter(insert, "@pu6", IsPresent(group, "pu6") ? 1 : 0);
+                    await insert.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+                }
+            }
+
+            await ExecuteSqliteAsync(connection, "DROP TABLE DeviceParameters_Legacy;", ct).ConfigureAwait(false);
+            await ExecuteSqliteAsync(connection, "ALTER TABLE DeviceParameters_New RENAME TO DeviceParameters;", ct).ConfigureAwait(false);
+            await ExecuteSqliteAsync(connection,
+                "CREATE UNIQUE INDEX IF NOT EXISTS IX_DeviceParameters_ObjectType_Index ON DeviceParameters (ObjectType, ParameterIndex);", ct)
+                .ConfigureAwait(false);
+            await ExecuteSqliteAsync(connection,
+                "CREATE INDEX IF NOT EXISTS IX_DeviceParameters_DescriptionKey ON DeviceParameters (DescriptionKey);", ct)
+                .ConfigureAwait(false);
+            await ExecuteSqliteAsync(connection, @"DELETE FROM DeviceParameterDescriptions
+                WHERE NOT EXISTS (SELECT 1 FROM DeviceParameters p WHERE p.DescriptionKey = DeviceParameterDescriptions.`Key`);", ct)
+                .ConfigureAwait(false);
         }
         finally
         {
@@ -214,28 +319,66 @@ public static class AdlpDatabaseInitializer
         }
     }
 
-    private static async Task CreateSqliteDeviceParameterTablesAsync(DbConnection connection, CancellationToken ct)
+    private static bool IsPresent(IEnumerable<SqliteCatalogMigrationRow> rows, string deviceType) =>
+        rows.Any(x => string.Equals(x.DeviceType, deviceType, StringComparison.OrdinalIgnoreCase));
+
+    private static bool? MergeSqliteAccessFlag(IEnumerable<bool?> values)
     {
-        await ExecuteSqliteAsync(connection, @"CREATE TABLE IF NOT EXISTS DeviceParameters (
-            Id INTEGER PRIMARY KEY AUTOINCREMENT, ParameterIndex INTEGER NOT NULL,
-            ObjectType TEXT NOT NULL DEFAULT 'DEVICE', DataType TEXT NOT NULL,
-            JsonName TEXT NOT NULL, Name TEXT NOT NULL
-        );", ct).ConfigureAwait(false);
-        await ExecuteSqliteAsync(connection,
-            "CREATE UNIQUE INDEX IF NOT EXISTS IX_DeviceParameters_ObjectType_Index ON DeviceParameters (ObjectType, ParameterIndex);", ct).ConfigureAwait(false);
-        await ExecuteSqliteAsync(connection, @"CREATE TABLE IF NOT EXISTS DeviceParameterDescriptions (
-            `Key` TEXT NOT NULL PRIMARY KEY, Description TEXT NOT NULL
-        );", ct).ConfigureAwait(false);
-        await ExecuteSqliteAsync(connection, @"CREATE TABLE IF NOT EXISTS DeviceTypeParameters (
-            DeviceType TEXT NOT NULL, ParameterId INTEGER NOT NULL, DescriptionKey TEXT NOT NULL,
-            CanGet INTEGER NULL, CanSet INTEGER NULL, PRIMARY KEY (DeviceType, ParameterId),
-            FOREIGN KEY (ParameterId) REFERENCES DeviceParameters(Id) ON DELETE CASCADE,
-            FOREIGN KEY (DescriptionKey) REFERENCES DeviceParameterDescriptions(`Key`) ON DELETE RESTRICT
-        );", ct).ConfigureAwait(false);
-        await ExecuteSqliteAsync(connection,
-            "CREATE INDEX IF NOT EXISTS IX_DeviceTypeParameters_ParameterId ON DeviceTypeParameters (ParameterId);", ct).ConfigureAwait(false);
-        await ExecuteSqliteAsync(connection,
-            "CREATE INDEX IF NOT EXISTS IX_DeviceTypeParameters_DescriptionKey ON DeviceTypeParameters (DescriptionKey);", ct).ConfigureAwait(false);
+        var flags = values.ToList();
+        if(flags.Any(x => x == false))
+            return false;
+        if(flags.Any(x => x == true))
+            return true;
+        return null;
+    }
+
+    private static string SelectSqliteDisplayName(IEnumerable<SqliteCatalogMigrationRow> rows)
+    {
+        var values = rows
+            .Where(x => !string.Equals(x.Name, x.JsonName, StringComparison.OrdinalIgnoreCase))
+            .GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(x => x.Count())
+            .Select(x => x.Key);
+        return values.FirstOrDefault() ?? rows.First().Name;
+    }
+
+    private static string ComposeSqliteDescription(IEnumerable<SqliteCatalogMigrationRow> rows)
+    {
+        var descriptions = rows
+            .Where(x => !string.IsNullOrWhiteSpace(x.Description))
+            .GroupBy(x => x.Description.Trim(), StringComparer.Ordinal)
+            .Select(group => new
+            {
+                Text = group.Key,
+                Types = group.Select(x => x.DeviceType).Where(x => !string.IsNullOrWhiteSpace(x))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+                    .ToList()
+            })
+            .ToList();
+
+        if(descriptions.Count == 0)
+            return string.Empty;
+        if(descriptions.Count == 1)
+            return descriptions[0].Text;
+
+        return string.Join(
+            Environment.NewLine + Environment.NewLine,
+            descriptions.Select(x => $"{string.Join(", ", x.Types)}: {x.Text}"));
+    }
+
+    private sealed class SqliteCatalogMigrationRow
+    {
+        public long Id { get; set; }
+        public int Index { get; set; }
+        public string ObjectType { get; set; } = "DEVICE";
+        public string DataType { get; set; } = string.Empty;
+        public string JsonName { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string DeviceType { get; set; } = string.Empty;
+        public bool? CanGet { get; set; }
+        public bool? CanSet { get; set; }
+        public string Description { get; set; } = string.Empty;
     }
 
     private static async Task<bool> SqliteTableExistsAsync(DbConnection connection, string table, CancellationToken ct)
