@@ -67,6 +67,7 @@ public sealed class DeviceParametersForm : Window
         AddTextColumn("Индекс", nameof(DeviceParameterEntity.Index), 0.55);
         AddTextColumn("Тип устройства", nameof(DeviceParameterEntity.DeviceType), 1.2);
         AddTextColumn("Код устройства", nameof(DeviceParameterEntity.DeviceCode), 0.9);
+        AddTextColumn("Объект", nameof(DeviceParameterEntity.ObjectType), 0.95);
         AddTextColumn("Тип данных", nameof(DeviceParameterEntity.DataType), 0.75);
         AddTextColumn("Название в JSON", nameof(DeviceParameterEntity.JsonName), 1.2);
         AddTextColumn("Название", nameof(DeviceParameterEntity.Name), 1.2);
@@ -120,6 +121,7 @@ public sealed class DeviceParametersForm : Window
             Index = 0,
             DeviceType = "",
             DeviceCode = "",
+            ObjectType = "DEVICE",
             DataType = "U8",
             JsonName = "",
             Name = "",
