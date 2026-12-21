@@ -452,6 +452,7 @@ public sealed class AdlpDbContext : DbContext
             entity.HasOne<DeviceParameterDescriptionEntity>()
                 .WithMany()
                 .HasForeignKey(x => x.DescriptionKey)
+                .HasConstraintName("FK_DP_DPD_DescKey")
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
