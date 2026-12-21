@@ -48,6 +48,12 @@ namespace AdlpLib.Persistence.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<bool?>("CanGet")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool?>("CanSet")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("DataType")
                         .IsRequired()
                         .HasMaxLength(32)
