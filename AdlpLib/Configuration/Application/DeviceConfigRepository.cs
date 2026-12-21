@@ -1591,6 +1591,7 @@ namespace AdlpLib.Configuration.Application
                     Name = parameter.Name,
                     ValueRange = parameter.ValueRange,
                     Description = description.Description,
+                    Language = description.Language,
                     IsPresentDc96 = parameter.IsPresentDc96,
                     IsPresentDim220 = parameter.IsPresentDim220,
                     IsPresentIkb = parameter.IsPresentIkb,
@@ -1631,6 +1632,7 @@ namespace AdlpLib.Configuration.Application
                 row.Name = row.Name.Trim();
                 row.ValueRange = row.ValueRange?.Trim() ?? string.Empty;
                 row.Description = row.Description?.Trim() ?? string.Empty;
+                row.Language = string.IsNullOrWhiteSpace(row.Language) ? "РУ" : row.Language.Trim().ToUpperInvariant();
             }
 
             var duplicate = rows.GroupBy(
@@ -1657,8 +1659,8 @@ namespace AdlpLib.Configuration.Application
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
                 var descriptions = rows
-                    .Select(row => row.Description)
-                    .Distinct(StringComparer.Ordinal)
+                    .Select(row => new { row.Description, row.Language })
+                    .Distinct()
                     .Select(description => new DeviceParameterDescriptionEntity
                     {
                         Description = description
@@ -1669,7 +1671,7 @@ namespace AdlpLib.Configuration.Application
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
                 var descriptionMap = descriptions.ToDictionary(
-                    x => x.Description, x => x.Id, StringComparer.Ordinal);
+                    x => (x.Description, x.Language), x => x.Id);
 
                 db.DeviceParameters.AddRange(rows.Select(row => new DeviceParameterEntity
                 {
@@ -1679,7 +1681,7 @@ namespace AdlpLib.Configuration.Application
                     JsonName = row.JsonName,
                     Name = row.Name,
                     ValueRange = row.ValueRange,
-                    DescriptionId = descriptionMap[row.Description],
+                    DescriptionId = descriptionMap[(row.Description, row.Language)],
                     CanGet = row.CanGet,
                     CanSet = row.CanSet,
                     IsPresentDc96 = row.IsPresentDc96,
