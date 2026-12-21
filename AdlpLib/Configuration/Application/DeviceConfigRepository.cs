@@ -1576,6 +1576,7 @@ namespace AdlpLib.Configuration.Application
             await using var db = CreateDbContext();
             return await db.DeviceParameters.AsNoTracking()
                 .OrderBy(x => x.DeviceCode)
+                .ThenBy(x => x.ObjectType)
                 .ThenBy(x => x.Index)
                 .ToListAsync(ct)
                 .ConfigureAwait(false);
@@ -1600,16 +1601,18 @@ namespace AdlpLib.Configuration.Application
 
                 if(string.IsNullOrWhiteSpace(row.DeviceType) ||
                    string.IsNullOrWhiteSpace(row.DeviceCode) ||
+                   string.IsNullOrWhiteSpace(row.ObjectType) ||
                    string.IsNullOrWhiteSpace(row.DataType) ||
                    string.IsNullOrWhiteSpace(row.JsonName) ||
                    string.IsNullOrWhiteSpace(row.Name))
                 {
                     throw new ArgumentException(
-                        "Заполните тип устройства, код устройства, тип данных, название в JSON и название.");
+                        "Заполните тип устройства, код устройства, объект протокола, тип данных, название в JSON и название.");
                 }
 
                 row.DeviceType = row.DeviceType.Trim();
                 row.DeviceCode = row.DeviceCode.Trim();
+                row.ObjectType = row.ObjectType.Trim().ToUpperInvariant();
                 row.DataType = row.DataType.Trim();
                 row.JsonName = row.JsonName.Trim();
                 row.Name = row.Name.Trim();
@@ -1617,12 +1620,12 @@ namespace AdlpLib.Configuration.Application
             }
 
             var duplicate = rows
-                .GroupBy(x => (x.DeviceCode.ToUpperInvariant(), x.Index))
+                .GroupBy(x => (DeviceCode: x.DeviceCode.ToUpperInvariant(), ObjectType: x.ObjectType.ToUpperInvariant(), Index: x.Index))
                 .FirstOrDefault(g => g.Count() > 1);
 
             if(duplicate != null)
                 throw new ArgumentException(
-                    $"Для типа устройства '{duplicate.Key.Item1}' индекс {duplicate.Key.Index} указан несколько раз.");
+                    $"Для типа устройства '{duplicate.Key.DeviceCode}', объекта '{duplicate.Key.ObjectType}' индекс {duplicate.Key.Index} указан несколько раз.");
 
             await using var db = CreateDbContext();
             await PrepareConnectionAsync(db, ct).ConfigureAwait(false);
@@ -1645,6 +1648,7 @@ namespace AdlpLib.Configuration.Application
                             Index = row.Index,
                             DeviceType = row.DeviceType,
                             DeviceCode = row.DeviceCode,
+                            ObjectType = row.ObjectType,
                             DataType = row.DataType,
                             JsonName = row.JsonName,
                             Name = row.Name,
@@ -1660,6 +1664,7 @@ namespace AdlpLib.Configuration.Application
                     target.Index = row.Index;
                     target.DeviceType = row.DeviceType;
                     target.DeviceCode = row.DeviceCode;
+                    target.ObjectType = row.ObjectType;
                     target.DataType = row.DataType;
                     target.JsonName = row.JsonName;
                     target.Name = row.Name;
