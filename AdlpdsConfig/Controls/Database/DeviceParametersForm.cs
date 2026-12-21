@@ -6,6 +6,8 @@ using Avalonia.Media;
 using AdlpLib.Configuration.Application;
 using AdlpLib.Persistence.Entities;
 using AdlpdsConfig.Utils;
+using Avalonia;
+using Avalonia.Input;
 
 namespace AdlpdsConfig.Controls.Database;
 
