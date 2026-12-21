@@ -16,6 +16,7 @@
       </MenuItem>
       <MenuItem Header="База _данных">
         <MenuItem Header="Открыть" Command="{Binding BdOpenCommand}" />
+        <MenuItem Header="Параметры устройств" Command="{Binding BdDeviceParametersCommand}" />
         <MenuItem Header="Удалить" Command="{Binding BdDeleteCommand}" />
       </MenuItem>
       <MenuItem Header="_Устройство">
