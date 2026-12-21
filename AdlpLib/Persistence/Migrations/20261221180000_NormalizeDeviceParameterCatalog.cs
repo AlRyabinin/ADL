@@ -21,7 +21,12 @@ public partial class NormalizeDeviceParameterCatalog : Migration
                 WHERE table_schema = DATABASE()
                   AND table_name = 'DeviceParameters_Legacy'),
                 'DeviceParameters_Legacy',
-                'DeviceParameters');
+                IF(EXISTS(
+                    SELECT 1 FROM information_schema.tables
+                    WHERE table_schema = DATABASE()
+                      AND table_name = 'DeviceParameters_Legace'),
+                    'DeviceParameters_Legace',
+                    'DeviceParameters'));
             SET @adl_parameter_sql = CONCAT(
                 'CREATE TEMPORARY TABLE `_DeviceParametersSource` AS SELECT * FROM `',
                 @adl_parameter_source, '`');
@@ -91,6 +96,7 @@ public partial class NormalizeDeviceParameterCatalog : Migration
         migrationBuilder.Sql("DROP TEMPORARY TABLE IF EXISTS `_DeviceParametersSource`;");
         // Удаляем таблицу, оставшуюся от прежнего неудачного запуска.
         migrationBuilder.Sql("DROP TABLE IF EXISTS `DeviceParameters_Legacy`;");
+        migrationBuilder.Sql("DROP TABLE IF EXISTS `DeviceParameters_Legace`;");
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
