@@ -410,6 +410,16 @@
     "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DC96; тип данных взят из одноимённого описания PU24."
   },
   {
+    "Index": 126,
+    "DeviceType": "Диммерный кабинет DC96",
+    "DeviceCode": "DC96",
+    "ObjectType": "DEVICE",
+    "DataType": "UNKNOWN",
+    "JsonName": "DeviceAcnVersion",
+    "Name": "Версия ACN устройства",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. В спецификации явно отмечен как не реализованный для данного устройства. Тип данных в спецификации не указан; оставлен UNKNOWN."
+  },
+  {
     "Index": 127,
     "DeviceType": "Диммерный кабинет DC96",
     "DeviceCode": "DC96",
@@ -878,6 +888,16 @@
     "JsonName": "DeviceSleepTimeout",
     "Name": "Время до перехода в сон",
     "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в спецификации как не реализованный для DIM220; тип данных взят из одноимённого описания PU24."
+  },
+  {
+    "Index": 126,
+    "DeviceType": "Диммер DIM220",
+    "DeviceCode": "DIM220",
+    "ObjectType": "DEVICE",
+    "DataType": "UNKNOWN",
+    "JsonName": "DeviceAcnVersion",
+    "Name": "Версия ACN устройства",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. В спецификации явно отмечен как не реализованный для данного устройства. Тип данных в спецификации не указан; оставлен UNKNOWN."
   },
   {
     "Index": 127,
@@ -2130,6 +2150,56 @@
     "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. флаг запроса прошивки"
   },
   {
+    "Index": 30,
+    "DeviceType": "Гейт NETGATE",
+    "DeviceCode": "NETGATE",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DevicePriority",
+    "Name": "Приоритет устройства",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. В live-профиле NETGATE возвращается undefined; параметр не поддерживается."
+  },
+  {
+    "Index": 31,
+    "DeviceType": "Гейт NETGATE",
+    "DeviceCode": "NETGATE",
+    "ObjectType": "DEVICE",
+    "DataType": "U16",
+    "JsonName": "DeviceStartChannel",
+    "Name": "Базовый канал",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. В live-профиле NETGATE возвращается undefined; параметр не поддерживается."
+  },
+  {
+    "Index": 32,
+    "DeviceType": "Гейт NETGATE",
+    "DeviceCode": "NETGATE",
+    "ObjectType": "DEVICE",
+    "DataType": "U16",
+    "JsonName": "DevicePictureSwitchTime",
+    "Name": "Время перехода между картинами",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. Параметр перечислен в NETGATE как требующий live-проверки; обработчик в исходниках устройства не найден. Тип U16."
+  },
+  {
+    "Index": 33,
+    "DeviceType": "Гейт NETGATE",
+    "DeviceCode": "NETGATE",
+    "ObjectType": "DEVICE",
+    "DataType": "U32",
+    "JsonName": "DevicePictureStream",
+    "Name": "Поток локальных картин",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. Параметр перечислен в NETGATE как требующий live-проверки; обработчик в исходниках устройства не найден. Тип U32."
+  },
+  {
+    "Index": 34,
+    "DeviceType": "Гейт NETGATE",
+    "DeviceCode": "NETGATE",
+    "ObjectType": "DEVICE",
+    "DataType": "U16",
+    "JsonName": "DevicePictureFrameTime",
+    "Name": "Период кадров картины",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. Параметр перечислен в NETGATE как требующий live-проверки; обработчик в исходниках устройства не найден. Тип U16."
+  },
+  {
     "Index": 35,
     "DeviceType": "Гейт NETGATE",
     "DeviceCode": "NETGATE",
@@ -2138,6 +2208,16 @@
     "JsonName": "DeviceSystemId",
     "Name": "Идентификатор системы",
     "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.sid"
+  },
+  {
+    "Index": 37,
+    "DeviceType": "Гейт NETGATE",
+    "DeviceCode": "NETGATE",
+    "ObjectType": "DEVICE",
+    "DataType": "STR",
+    "JsonName": "DeviceLocation",
+    "Name": "Местоположение устройства",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. Параметр перечислен в NETGATE как требующий live-проверки; обработчик в исходниках устройства не найден. Тип STR."
   },
   {
     "Index": 80,
@@ -2198,6 +2278,76 @@
     "JsonName": "DeviceArtnetNet10Netmask",
     "Name": "Маска Art-Net 10.x",
     "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_nm10"
+  },
+  {
+    "Index": 120,
+    "DeviceType": "Гейт NETGATE",
+    "DeviceCode": "NETGATE",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DevicePageCount",
+    "Name": "Количество страниц",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. Параметр перечислен в NETGATE как требующий live-проверки; обработчик в исходниках устройства не найден. Тип U8."
+  },
+  {
+    "Index": 121,
+    "DeviceType": "Гейт NETGATE",
+    "DeviceCode": "NETGATE",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DeviceTouchscreenSwapX",
+    "Name": "Инверсия оси X сенсора",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. Параметр перечислен в NETGATE как требующий live-проверки; обработчик в исходниках устройства не найден. Тип U8."
+  },
+  {
+    "Index": 122,
+    "DeviceType": "Гейт NETGATE",
+    "DeviceCode": "NETGATE",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DeviceTouchscreenSwapY",
+    "Name": "Инверсия оси Y сенсора",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. Параметр перечислен в NETGATE как требующий live-проверки; обработчик в исходниках устройства не найден. Тип U8."
+  },
+  {
+    "Index": 123,
+    "DeviceType": "Гейт NETGATE",
+    "DeviceCode": "NETGATE",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DeviceBrightness",
+    "Name": "Яркость",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. Параметр перечислен в NETGATE как требующий live-проверки; обработчик в исходниках устройства не найден. Тип U8."
+  },
+  {
+    "Index": 124,
+    "DeviceType": "Гейт NETGATE",
+    "DeviceCode": "NETGATE",
+    "ObjectType": "DEVICE",
+    "DataType": "U8",
+    "JsonName": "DeviceBrightnessSleep",
+    "Name": "Яркость в режиме сна",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. Параметр перечислен в NETGATE как требующий live-проверки; обработчик в исходниках устройства не найден. Тип U8."
+  },
+  {
+    "Index": 125,
+    "DeviceType": "Гейт NETGATE",
+    "DeviceCode": "NETGATE",
+    "ObjectType": "DEVICE",
+    "DataType": "U16",
+    "JsonName": "DeviceSleepTimeout",
+    "Name": "Время до перехода в сон",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. Параметр перечислен в NETGATE как требующий live-проверки; обработчик в исходниках устройства не найден. Тип U16."
+  },
+  {
+    "Index": 126,
+    "DeviceType": "Гейт NETGATE",
+    "DeviceCode": "NETGATE",
+    "ObjectType": "DEVICE",
+    "DataType": "UNKNOWN",
+    "JsonName": "DeviceAcnVersion",
+    "Name": "Версия ACN устройства",
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. Параметр перечислен в NETGATE как требующий live-проверки; обработчик в исходниках устройства не найден. Тип UNKNOWN (тип не указан)."
   },
   {
     "Index": 128,
