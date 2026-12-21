@@ -55,6 +55,26 @@ public static class AdlpDatabaseInitializer
                 // SQLite is a development fallback. Its schema is created from the current model;
                 // the migration assembly is intentionally baselined for MySQL only.
                 await db.Database.EnsureCreatedAsync(cancellationToken).ConfigureAwait(false);
+
+                // EnsureCreated не изменяет уже существующую SQLite-схему.
+                // Поэтому таблицу справочника создаём отдельным идемпотентным DDL.
+                await db.Database.ExecuteSqlRawAsync(
+                    @"CREATE TABLE IF NOT EXISTS DeviceParameters (
+                        Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        ParameterIndex INTEGER NOT NULL,
+                        DeviceType TEXT NOT NULL,
+                        DeviceCode TEXT NOT NULL,
+                        DataType TEXT NOT NULL,
+                        JsonName TEXT NOT NULL,
+                        Name TEXT NOT NULL,
+                        Description TEXT NOT NULL
+                    );",
+                    cancellationToken).ConfigureAwait(false);
+
+                await db.Database.ExecuteSqlRawAsync(
+                    @"CREATE UNIQUE INDEX IF NOT EXISTS IX_DeviceParameters_DeviceCode_Index
+                      ON DeviceParameters (DeviceCode, ParameterIndex);",
+                    cancellationToken).ConfigureAwait(false);
                 return;
             }
 
