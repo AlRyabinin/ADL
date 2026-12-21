@@ -3247,7 +3247,7 @@
     "DataType": "STR",
     "JsonName": "ChannelName",
     "Name": "Имя канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ✅; SET: ✅. Имя кнопки/канала, до 31 байта windows-1251."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ✅; SET: ✅. Имя кнопки/канала, до 31 байта windows-1251."
   },
   {
     "Index": 11,
@@ -3257,7 +3257,7 @@
     "DataType": "U16",
     "JsonName": "ChannelIndex",
     "Name": "Индекс канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ✅; SET: ✅. Целевой глобальный номер канала ADLDC; 0 — не задан."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ✅; SET: ✅. Целевой глобальный номер канала ADLDC; 0 — не задан."
   },
   {
     "Index": 12,
@@ -3267,7 +3267,7 @@
     "DataType": "U8",
     "JsonName": "ChannelControl",
     "Name": "Тип управления каналом",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U8 взят из общей спецификации каналов."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U8 взят из общей спецификации каналов."
   },
   {
     "Index": 13,
@@ -3277,7 +3277,7 @@
     "DataType": "U32",
     "JsonName": "ChannelStreamId",
     "Name": "Поток канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U32 взят из общей спецификации каналов."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U32 взят из общей спецификации каналов."
   },
   {
     "Index": 14,
@@ -3287,7 +3287,7 @@
     "DataType": "U16",
     "JsonName": "ChannelPatch",
     "Name": "DMX-патч",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U16 взят из общей спецификации каналов."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U16 взят из общей спецификации каналов."
   },
   {
     "Index": 15,
@@ -3297,7 +3297,7 @@
     "DataType": "U8",
     "JsonName": "ChannelWide",
     "Name": "Разрядность канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U8 взят из общей спецификации каналов."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U8 взят из общей спецификации каналов."
   },
   {
     "Index": 16,
@@ -3307,7 +3307,7 @@
     "DataType": "U8",
     "JsonName": "ChannelType",
     "Name": "Тип канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ✅; SET: ✅. 0 — нет, 1 — канал, 2 — группа, 3 — локальная картина. При загрузке значения >3 сбрасываются в «нет»."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ✅; SET: ✅. 0 — нет, 1 — канал, 2 — группа, 3 — локальная картина. При загрузке значения >3 сбрасываются в «нет»."
   },
   {
     "Index": 17,
@@ -3317,7 +3317,7 @@
     "DataType": "U8",
     "JsonName": "ChannelCurve",
     "Name": "Кривая канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U8 взят из общей спецификации каналов."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U8 взят из общей спецификации каналов."
   },
   {
     "Index": 18,
@@ -3327,7 +3327,7 @@
     "DataType": "U8",
     "JsonName": "ChannelPreheat",
     "Name": "Преднакал",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U8 взят из общей спецификации каналов."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U8 взят из общей спецификации каналов."
   },
   {
     "Index": 19,
@@ -3337,7 +3337,7 @@
     "DataType": "U8",
     "JsonName": "ChannelLimit",
     "Name": "Ограничение уровня",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U8 взят из общей спецификации каналов."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U8 взят из общей спецификации каналов."
   },
   {
     "Index": 20,
@@ -3347,7 +3347,7 @@
     "DataType": "U32",
     "JsonName": "ChannelSwitchDelay",
     "Name": "Задержка переключения",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U32 взят из общей спецификации каналов."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ❌; SET: ❌. Не реализован в PU24; тип U32 взят из общей спецификации каналов."
   },
   {
     "Index": 100,
@@ -3357,7 +3357,7 @@
     "DataType": "U8",
     "JsonName": "ControlButtonPage",
     "Name": "Страница кнопки",
-    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..96. GET: ✅; SET: ✅. Страница, обычно 1..4 (DevicePageCount)."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CONTROL_BUTTON (object_type=100), индекс объекта: 1..96. GET: ✅; SET: ✅. Страница, обычно 1..4 (DevicePageCount)."
   },
   {
     "Index": 101,
@@ -3367,7 +3367,7 @@
     "DataType": "U16",
     "JsonName": "ControlButtonLocal",
     "Name": "Локальный канал кнопки",
-    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..96. GET: ✅; SET: ✅. Локальный канал PU24 (1..48)."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CONTROL_BUTTON (object_type=100), индекс объекта: 1..96. GET: ✅; SET: ✅. Локальный канал PU24 (1..48)."
   },
   {
     "Index": 102,
@@ -3377,7 +3377,7 @@
     "DataType": "U16",
     "JsonName": "ControlButtonPosX",
     "Name": "Координата X кнопки",
-    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..96. GET: ✅; SET: ✅. Координата X."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CONTROL_BUTTON (object_type=100), индекс объекта: 1..96. GET: ✅; SET: ✅. Координата X."
   },
   {
     "Index": 103,
@@ -3387,7 +3387,7 @@
     "DataType": "U16",
     "JsonName": "ControlButtonPosY",
     "Name": "Координата Y кнопки",
-    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..96. GET: ✅; SET: ✅. Координата Y."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CONTROL_BUTTON (object_type=100), индекс объекта: 1..96. GET: ✅; SET: ✅. Координата Y."
   },
   {
     "Index": 104,
@@ -3397,7 +3397,7 @@
     "DataType": "U8",
     "JsonName": "ControlButtonIcon",
     "Name": "Иконка кнопки",
-    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..96. GET: ✅; SET: ✅. Номер иконки/картинки кнопки."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CONTROL_BUTTON (object_type=100), индекс объекта: 1..96. GET: ✅; SET: ✅. Номер иконки/картинки кнопки."
   },
   {
     "Index": 105,
@@ -3407,7 +3407,7 @@
     "DataType": "U8",
     "JsonName": "ControlButtonColor",
     "Name": "Цвет кнопки",
-    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..96. GET: ✅; SET: ✅. Номер цвета из набора."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. CONTROL_BUTTON (object_type=100), индекс объекта: 1..96. GET: ✅; SET: ✅. Номер цвета из набора."
   },
   {
     "Index": 0,
@@ -3417,7 +3417,7 @@
     "DataType": "STR",
     "JsonName": "CoreVersion",
     "Name": "Версия ядра ADLPDS",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: —. Версия ядра ADLPDS."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: —. Версия ядра ADLPDS."
   },
   {
     "Index": 1,
@@ -3427,7 +3427,7 @@
     "DataType": "STR",
     "JsonName": "DeviceName",
     "Name": "Имя устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Имя устройства, до 31 байта; хранится в device_params.name."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Имя устройства, до 31 байта; хранится в device_params.name."
   },
   {
     "Index": 2,
@@ -3437,7 +3437,7 @@
     "DataType": "U16",
     "JsonName": "DeviceBlock",
     "Name": "Номер блока",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Номер блока."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Номер блока."
   },
   {
     "Index": 3,
@@ -3447,7 +3447,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetIP",
     "Name": "IP-адрес устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. IPv4 в сетевом порядке байт."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. IPv4 в сетевом порядке байт."
   },
   {
     "Index": 4,
@@ -3457,7 +3457,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetMask",
     "Name": "Маска сети",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Маска."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Маска."
   },
   {
     "Index": 5,
@@ -3467,7 +3467,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetGateway",
     "Name": "Шлюз",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Шлюз."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Шлюз."
   },
   {
     "Index": 6,
@@ -3477,7 +3477,7 @@
     "DataType": "RAW[6]",
     "JsonName": "DeviceNetMAC",
     "Name": "MAC-адрес",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. MAC-адрес."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. MAC-адрес."
   },
   {
     "Index": 7,
@@ -3487,7 +3487,7 @@
     "DataType": "U8",
     "JsonName": "DeviceConfiguration",
     "Name": "Применение конфигурации",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Служебный: запись 0 — применить/сохранить. См. §8."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Служебный: запись 0 — применить/сохранить. См. §8."
   },
   {
     "Index": 8,
@@ -3497,7 +3497,7 @@
     "DataType": "RAW[16]",
     "JsonName": "DeviceUUID",
     "Name": "UUID устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. UUID."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. UUID."
   },
   {
     "Index": 9,
@@ -3507,7 +3507,7 @@
     "DataType": "U8",
     "JsonName": "DeviceFirmware",
     "Name": "Флаг запроса прошивки",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Флаг запроса прошивки, не сохранение. См. §8."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Флаг запроса прошивки, не сохранение. См. §8."
   },
   {
     "Index": 30,
@@ -3517,7 +3517,7 @@
     "DataType": "U8",
     "JsonName": "DevicePriority",
     "Name": "Приоритет устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Приоритет пульта, допустимо 1..254; 0 и 255 отклоняются."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Приоритет пульта, допустимо 1..254; 0 и 255 отклоняются."
   },
   {
     "Index": 31,
@@ -3527,7 +3527,7 @@
     "DataType": "U16",
     "JsonName": "DeviceStartChannel",
     "Name": "Базовый канал",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в PU24 как не реализованный; тип U16 взят из общей спецификации исполнительных устройств."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр явно указан в PU24 как не реализованный; тип U16 взят из общей спецификации исполнительных устройств."
   },
   {
     "Index": 32,
@@ -3537,7 +3537,7 @@
     "DataType": "U16",
     "JsonName": "DevicePictureSwitchTime",
     "Name": "DevicePictureSwitchTime",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Время перехода между картинами, мс; диапазон не проверяется."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Время перехода между картинами, мс; диапазон не проверяется."
   },
   {
     "Index": 33,
@@ -3547,7 +3547,7 @@
     "DataType": "U32",
     "JsonName": "DevicePictureStream",
     "Name": "DevicePictureStream",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Упакованный StreamId потока локальных картин."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Упакованный StreamId потока локальных картин."
   },
   {
     "Index": 34,
@@ -3557,7 +3557,7 @@
     "DataType": "U16",
     "JsonName": "DevicePictureFrameTime",
     "Name": "DevicePictureFrameTime",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Период кадров, мс; принимается 20..1000, иначе значение не меняется."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Период кадров, мс; принимается 20..1000, иначе значение не меняется."
   },
   {
     "Index": 35,
@@ -3567,7 +3567,7 @@
     "DataType": "U32",
     "JsonName": "DeviceSystemId",
     "Name": "Идентификатор системы",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Номер системы ADLP."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Номер системы ADLP."
   },
   {
     "Index": 36,
@@ -3577,7 +3577,7 @@
     "DataType": "U8",
     "JsonName": "DeviceTimeRequest",
     "Name": "DeviceTimeRequest",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Запрос синхронизации времени; только цветной PU24."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Запрос синхронизации времени; только цветной PU24."
   },
   {
     "Index": 37,
@@ -3587,7 +3587,7 @@
     "DataType": "STR",
     "JsonName": "DeviceLocation",
     "Name": "DeviceLocation",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Не реализовано."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Не реализовано."
   },
   {
     "Index": 80,
@@ -3597,7 +3597,7 @@
     "DataType": "U8",
     "JsonName": "DeviceArtnetNet2Enabled",
     "Name": "Включение Art-Net 2.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Включение Art-Net 2.x."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Включение Art-Net 2.x."
   },
   {
     "Index": 81,
@@ -3607,7 +3607,7 @@
     "DataType": "U8",
     "JsonName": "DeviceArtnetNet10Enabled",
     "Name": "Включение Art-Net 10.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Включение Art-Net 10.x."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Включение Art-Net 10.x."
   },
   {
     "Index": 82,
@@ -3617,7 +3617,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet2Address",
     "Name": "IP Art-Net 2.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. IP Art-Net 2.x."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. IP Art-Net 2.x."
   },
   {
     "Index": 83,
@@ -3627,7 +3627,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet2Netmask",
     "Name": "Маска Art-Net 2.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Маска Art-Net 2.x."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Маска Art-Net 2.x."
   },
   {
     "Index": 84,
@@ -3637,7 +3637,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet10Address",
     "Name": "IP Art-Net 10.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. IP Art-Net 10.x."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. IP Art-Net 10.x."
   },
   {
     "Index": 85,
@@ -3647,7 +3647,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet10Netmask",
     "Name": "Маска Art-Net 10.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Маска Art-Net 10.x."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Маска Art-Net 10.x."
   },
   {
     "Index": 120,
@@ -3657,7 +3657,7 @@
     "DataType": "U8",
     "JsonName": "DevicePageCount",
     "Name": "DevicePageCount",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Число страниц, 1..4; только цветной."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Число страниц, 1..4; только цветной."
   },
   {
     "Index": 121,
@@ -3667,7 +3667,7 @@
     "DataType": "U8",
     "JsonName": "DeviceTouchscreenSwapX",
     "Name": "DeviceTouchscreenSwapX",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Инверсия X тача, 0/1; только цветной."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Инверсия X тача, 0/1; только цветной."
   },
   {
     "Index": 122,
@@ -3677,7 +3677,7 @@
     "DataType": "U8",
     "JsonName": "DeviceTouchscreenSwapY",
     "Name": "DeviceTouchscreenSwapY",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Инверсия Y тача, 0/1; только цветной."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Инверсия Y тача, 0/1; только цветной."
   },
   {
     "Index": 123,
@@ -3687,7 +3687,7 @@
     "DataType": "U8",
     "JsonName": "DeviceBrightness",
     "Name": "DeviceBrightness",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Яркость, 20..100 %; только цветной."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Яркость, 20..100 %; только цветной."
   },
   {
     "Index": 124,
@@ -3697,7 +3697,7 @@
     "DataType": "U8",
     "JsonName": "DeviceBrightnessSleep",
     "Name": "DeviceBrightnessSleep",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Яркость сна, 0..100 %; только цветной."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Яркость сна, 0..100 %; только цветной."
   },
   {
     "Index": 125,
@@ -3707,7 +3707,7 @@
     "DataType": "U16",
     "JsonName": "DeviceSleepTimeout",
     "Name": "DeviceSleepTimeout",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Время до сна, 0..120 с; только цветной."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Время до сна, 0..120 с; только цветной."
   },
   {
     "Index": 128,
@@ -3717,7 +3717,7 @@
     "DataType": "U8",
     "JsonName": "DeviceStatusTransport",
     "Name": "Транспорт статусов",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. 0 — broadcast, 1 — multicast."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. 0 — broadcast, 1 — multicast."
   },
   {
     "Index": 129,
@@ -3727,7 +3727,7 @@
     "DataType": "U32",
     "JsonName": "DeviceStatusMulticastAddress",
     "Name": "Multicast-адрес статусов",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Своя группа рассылки статусов; 0 — нет."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Своя группа рассылки статусов; 0 — нет."
   },
   {
     "Index": 50,
@@ -3737,7 +3737,7 @@
     "DataType": "U16",
     "JsonName": "GroupIndex",
     "Name": "Индекс группы",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. GET: ✅; SET: ✅. Глобальный номер группы; 0 — локальная группа."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. GET: ✅; SET: ✅. Глобальный номер группы; 0 — локальная группа."
   },
   {
     "Index": 51,
@@ -3747,7 +3747,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 1. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 1. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 52,
@@ -3757,7 +3757,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 2. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 2. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 53,
@@ -3767,7 +3767,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 3. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 3. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 54,
@@ -3777,7 +3777,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 4. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 4. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 55,
@@ -3787,7 +3787,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 5. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 5. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 56,
@@ -3797,7 +3797,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 6. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 6. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 57,
@@ -3807,7 +3807,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 7. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 7. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 58,
@@ -3817,7 +3817,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 8. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 8. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 59,
@@ -3827,7 +3827,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 9. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 9. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 60,
@@ -3837,7 +3837,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 10. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 10. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 61,
@@ -3847,7 +3847,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 11. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 11. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 62,
@@ -3857,7 +3857,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 12. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 12. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 63,
@@ -3867,7 +3867,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 13. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 13. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 64,
@@ -3877,7 +3877,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 14. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 14. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 65,
@@ -3887,7 +3887,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 15. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 15. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 66,
@@ -3897,7 +3897,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 16. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 16. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 67,
@@ -3907,7 +3907,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 17. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 17. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 68,
@@ -3917,7 +3917,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 18. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 18. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 69,
@@ -3927,7 +3927,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 19. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 19. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 70,
@@ -3937,7 +3937,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 20. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 20. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 71,
@@ -3947,7 +3947,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 21. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 21. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 72,
@@ -3957,7 +3957,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 22. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 22. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 73,
@@ -3967,7 +3967,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 23. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 23. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 74,
@@ -3977,7 +3977,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 24. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 24. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 75,
@@ -3987,7 +3987,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 25. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 25. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 76,
@@ -3997,7 +3997,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 26. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 26. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 77,
@@ -4007,7 +4007,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 27. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 27. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 78,
@@ -4017,7 +4017,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 28. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 28. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 79,
@@ -4027,7 +4027,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 29. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 29. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 80,
@@ -4037,7 +4037,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 30. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 30. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 81,
@@ -4047,7 +4047,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 31. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 31. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 82,
@@ -4057,7 +4057,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 32. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 32. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 83,
@@ -4067,7 +4067,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 33. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 33. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 84,
@@ -4077,7 +4077,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 34. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 34. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 85,
@@ -4087,7 +4087,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 35. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 35. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 86,
@@ -4097,7 +4097,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 36. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 36. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 87,
@@ -4107,7 +4107,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 37. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 37. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 88,
@@ -4117,7 +4117,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 38. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 38. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 89,
@@ -4127,7 +4127,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 39. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 39. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 90,
@@ -4137,7 +4137,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 40. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 40. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 91,
@@ -4147,7 +4147,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 41. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 41. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 92,
@@ -4157,7 +4157,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 42. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 42. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 93,
@@ -4167,7 +4167,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 43. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 43. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 94,
@@ -4177,7 +4177,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 44. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 44. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 95,
@@ -4187,7 +4187,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 45. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 45. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 96,
@@ -4197,7 +4197,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 46. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 46. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 97,
@@ -4207,7 +4207,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 47. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 47. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 98,
@@ -4217,7 +4217,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 48. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 48. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 99,
@@ -4227,7 +4227,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 49. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 49. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 100,
@@ -4237,7 +4237,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 50. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 50. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 101,
@@ -4247,7 +4247,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 51. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 51. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 102,
@@ -4257,7 +4257,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 52. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 52. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 103,
@@ -4267,7 +4267,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 53. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 53. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 104,
@@ -4277,7 +4277,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 54. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 54. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 105,
@@ -4287,7 +4287,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 55. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 55. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 106,
@@ -4297,7 +4297,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 56. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 56. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 107,
@@ -4307,7 +4307,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 57. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 57. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 108,
@@ -4317,7 +4317,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 58. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 58. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 109,
@@ -4327,7 +4327,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 59. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 59. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 110,
@@ -4337,7 +4337,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 60. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 60. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 111,
@@ -4347,7 +4347,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 61. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 61. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 112,
@@ -4357,7 +4357,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 62. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 62. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 113,
@@ -4367,7 +4367,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 63. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 63. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 114,
@@ -4377,7 +4377,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 64. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 64. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 115,
@@ -4387,7 +4387,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 65. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 65. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 116,
@@ -4397,7 +4397,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 66. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 66. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 117,
@@ -4407,7 +4407,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 67. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 67. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 118,
@@ -4417,7 +4417,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 68. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 68. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 119,
@@ -4427,7 +4427,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 69. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 69. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 120,
@@ -4437,7 +4437,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 70. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 70. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 121,
@@ -4447,7 +4447,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 71. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 71. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 122,
@@ -4457,7 +4457,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 72. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 72. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 123,
@@ -4467,7 +4467,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 73. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 73. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 124,
@@ -4477,7 +4477,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 74. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 74. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 125,
@@ -4487,7 +4487,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 75. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 75. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 126,
@@ -4497,7 +4497,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 76. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 76. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 127,
@@ -4507,7 +4507,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 77. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 77. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 128,
@@ -4517,7 +4517,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 78. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 78. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 129,
@@ -4527,7 +4527,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 79. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 79. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 130,
@@ -4537,7 +4537,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 80. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 80. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 131,
@@ -4547,7 +4547,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 81. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 81. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 132,
@@ -4557,7 +4557,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 82. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 82. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 133,
@@ -4567,7 +4567,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 83. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 83. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 134,
@@ -4577,7 +4577,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 84. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 84. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 135,
@@ -4587,7 +4587,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 85. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 85. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 136,
@@ -4597,7 +4597,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 86. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 86. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 137,
@@ -4607,7 +4607,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 87. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 87. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 138,
@@ -4617,7 +4617,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 88. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 88. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 139,
@@ -4627,7 +4627,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 89. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 89. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 140,
@@ -4637,7 +4637,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 90. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 90. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 141,
@@ -4647,7 +4647,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 91. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 91. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 142,
@@ -4657,7 +4657,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 92. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 92. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 143,
@@ -4667,7 +4667,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 93. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 93. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 144,
@@ -4677,7 +4677,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 94. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 94. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 145,
@@ -4687,7 +4687,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 95. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 95. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 146,
@@ -4697,7 +4697,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 96. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 96. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 147,
@@ -4707,7 +4707,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 97. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 97. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 148,
@@ -4717,7 +4717,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 98. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 98. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 149,
@@ -4727,7 +4727,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 99. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 99. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 150,
@@ -4737,7 +4737,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 100. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..24. Слот 100. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 200,
@@ -4747,7 +4747,7 @@
     "DataType": "U32",
     "JsonName": "IgmpAddress",
     "Name": "Адрес IGMP-подписки",
-    "Description": "IGMP (object_type=7), индекс объекта: 1..32. GET: ✅; SET: ✅. IGMP-подписка; объект IGMP, index = 1..32."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. IGMP (object_type=7), индекс объекта: 1..32. GET: ✅; SET: ✅. IGMP-подписка; объект IGMP, index = 1..32."
   },
   {
     "Index": 90,
@@ -4757,7 +4757,7 @@
     "DataType": "STR",
     "JsonName": "PictureName",
     "Name": "Название картины",
-    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ✅; SET: ✅. Имя локальной картины, до 31 байта."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. PICTURE (object_type=5), индекс объекта: 1..24. GET: ✅; SET: ✅. Имя локальной картины, до 31 байта."
   },
   {
     "Index": 91,
@@ -4767,7 +4767,7 @@
     "DataType": "UNKNOWN",
     "JsonName": "PictureTriggerPresetWrite",
     "Name": "Запись preset картины",
-    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
   },
   {
     "Index": 92,
@@ -4777,7 +4777,7 @@
     "DataType": "UNKNOWN",
     "JsonName": "PictureFadeIn",
     "Name": "Время Fade In",
-    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
   },
   {
     "Index": 93,
@@ -4787,7 +4787,7 @@
     "DataType": "UNKNOWN",
     "JsonName": "PictureFadeOut",
     "Name": "Время Fade Out",
-    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
   },
   {
     "Index": 94,
@@ -4797,7 +4797,7 @@
     "DataType": "UNKNOWN",
     "JsonName": "PicturePreset",
     "Name": "Номер preset",
-    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
   },
   {
     "Index": 95,
@@ -4807,7 +4807,7 @@
     "DataType": "UNKNOWN",
     "JsonName": "PictureMux1",
     "Name": "Мультиплексор 1",
-    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
   },
   {
     "Index": 96,
@@ -4817,7 +4817,7 @@
     "DataType": "UNKNOWN",
     "JsonName": "PictureMux2",
     "Name": "Мультиплексор 2",
-    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
   },
   {
     "Index": 97,
@@ -4827,7 +4827,7 @@
     "DataType": "UNKNOWN",
     "JsonName": "PictureMux3",
     "Name": "Мультиплексор 3",
-    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
   },
   {
     "Index": 98,
@@ -4837,7 +4837,7 @@
     "DataType": "UNKNOWN",
     "JsonName": "PictureMux4",
     "Name": "Мультиплексор 4",
-    "Description": "PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
+    "Description": "Модель PU24; сетевой status.type в прошивке — PU. PICTURE (object_type=5), индекс объекта: 1..24. GET: ❌; SET: ❌. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан."
   },
   {
     "Index": 10,
@@ -4847,7 +4847,7 @@
     "DataType": "STR",
     "JsonName": "ChannelName",
     "Name": "Имя канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..6. GET: ✅; SET: ✅. Имя канала."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. CHANNEL (object_type=2), индекс объекта: 1..6. GET: ✅; SET: ✅. Имя канала."
   },
   {
     "Index": 11,
@@ -4857,7 +4857,7 @@
     "DataType": "U16",
     "JsonName": "ChannelIndex",
     "Name": "Индекс канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..6. GET: ✅; SET: ✅. Глобальный номер управляемого канала ADLDC."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. CHANNEL (object_type=2), индекс объекта: 1..6. GET: ✅; SET: ✅. Глобальный номер управляемого канала ADLDC."
   },
   {
     "Index": 100,
@@ -4867,7 +4867,7 @@
     "DataType": "U8",
     "JsonName": "ControlButtonPage",
     "Name": "Страница кнопки",
-    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
   },
   {
     "Index": 101,
@@ -4877,7 +4877,7 @@
     "DataType": "U16",
     "JsonName": "ControlButtonLocal",
     "Name": "Локальный канал кнопки",
-    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
   },
   {
     "Index": 102,
@@ -4887,7 +4887,7 @@
     "DataType": "U16",
     "JsonName": "ControlButtonPosX",
     "Name": "Координата X кнопки",
-    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
   },
   {
     "Index": 103,
@@ -4897,7 +4897,7 @@
     "DataType": "U16",
     "JsonName": "ControlButtonPosY",
     "Name": "Координата Y кнопки",
-    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
   },
   {
     "Index": 104,
@@ -4907,7 +4907,7 @@
     "DataType": "U8",
     "JsonName": "ControlButtonIcon",
     "Name": "Иконка кнопки",
-    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
   },
   {
     "Index": 105,
@@ -4917,7 +4917,7 @@
     "DataType": "U8",
     "JsonName": "ControlButtonColor",
     "Name": "Цвет кнопки",
-    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. CONTROL_BUTTON (object_type=100), индекс объекта: 1..7. GET: ❌; SET: ❌. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24."
   },
   {
     "Index": 0,
@@ -4927,7 +4927,7 @@
     "DataType": "STR",
     "JsonName": "CoreVersion",
     "Name": "Версия ядра ADLPDS",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: —. Версия ядра."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: —. Версия ядра."
   },
   {
     "Index": 1,
@@ -4937,7 +4937,7 @@
     "DataType": "STR",
     "JsonName": "DeviceName",
     "Name": "Имя устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Имя устройства, до 31 байта; хранится в runtime flash-блоке."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Имя устройства, до 31 байта; хранится в runtime flash-блоке."
   },
   {
     "Index": 2,
@@ -4947,7 +4947,7 @@
     "DataType": "U16",
     "JsonName": "DeviceBlock",
     "Name": "Номер блока",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Номер блока; берётся из ядра."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Номер блока; берётся из ядра."
   },
   {
     "Index": 3,
@@ -4957,7 +4957,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetIP",
     "Name": "IP-адрес устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. IPv4."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. IPv4."
   },
   {
     "Index": 4,
@@ -4967,7 +4967,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetMask",
     "Name": "Маска сети",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Маска."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Маска."
   },
   {
     "Index": 5,
@@ -4977,7 +4977,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetGateway",
     "Name": "Шлюз",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Шлюз."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Шлюз."
   },
   {
     "Index": 6,
@@ -4987,7 +4987,7 @@
     "DataType": "RAW[6]",
     "JsonName": "DeviceNetMAC",
     "Name": "MAC-адрес",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. MAC."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. MAC."
   },
   {
     "Index": 8,
@@ -4997,7 +4997,7 @@
     "DataType": "RAW[16]",
     "JsonName": "DeviceUUID",
     "Name": "UUID устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. UUID; в 1.0.1.2 отдаётся корректно (раньше был нулевой)."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. UUID; в 1.0.1.2 отдаётся корректно (раньше был нулевой)."
   },
   {
     "Index": 30,
@@ -5007,7 +5007,7 @@
     "DataType": "U8",
     "JsonName": "DevicePriority",
     "Name": "Приоритет устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Приоритет пульта."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Приоритет пульта."
   },
   {
     "Index": 32,
@@ -5017,7 +5017,7 @@
     "DataType": "U16",
     "JsonName": "DevicePictureSwitchTime",
     "Name": "DevicePictureSwitchTime",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Принудительно запрещён в прошивке: картин у PU6 нет; GET/SET отклоняются."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Принудительно запрещён в прошивке: картин у PU6 нет; GET/SET отклоняются."
   },
   {
     "Index": 33,
@@ -5027,7 +5027,7 @@
     "DataType": "U32",
     "JsonName": "DevicePictureStream",
     "Name": "Поток локальных картин",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр запрещён прошивкой PU6; тип данных указан по общему описанию одноимённого параметра PU24."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр запрещён прошивкой PU6; тип данных указан по общему описанию одноимённого параметра PU24."
   },
   {
     "Index": 34,
@@ -5037,7 +5037,7 @@
     "DataType": "U16",
     "JsonName": "DevicePictureFrameTime",
     "Name": "Период кадров картины",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр запрещён прошивкой PU6; тип данных указан по общему описанию одноимённого параметра PU24."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. Параметр запрещён прошивкой PU6; тип данных указан по общему описанию одноимённого параметра PU24."
   },
   {
     "Index": 35,
@@ -5047,7 +5047,7 @@
     "DataType": "U32",
     "JsonName": "DeviceSystemId",
     "Name": "Идентификатор системы",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Номер системы; в 1.0.1.2 поддерживается."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Номер системы; в 1.0.1.2 поддерживается."
   },
   {
     "Index": 128,
@@ -5057,7 +5057,7 @@
     "DataType": "U8",
     "JsonName": "DeviceStatusTransport",
     "Name": "Транспорт статусов",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. 0 — broadcast, 1 — multicast."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. 0 — broadcast, 1 — multicast."
   },
   {
     "Index": 129,
@@ -5067,7 +5067,7 @@
     "DataType": "U32",
     "JsonName": "DeviceStatusMulticastAddress",
     "Name": "Multicast-адрес статусов",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Своя группа статусов."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Своя группа статусов."
   },
   {
     "Index": 50,
@@ -5077,6 +5077,6 @@
     "DataType": "U16",
     "JsonName": "GroupIndex",
     "Name": "Индекс группы",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..6. GET: ✅; SET: ✅. Глобальный номер группы."
+    "Description": "Модель PU6; сетевой status.type в прошивке — PU. GROUP (object_type=4), индекс объекта: 1..6. GET: ✅; SET: ✅. Глобальный номер группы."
   }
 ]
