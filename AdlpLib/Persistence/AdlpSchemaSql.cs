@@ -15,6 +15,16 @@ internal static class AdlpSchemaSql
 
     private static readonly string[] Sqlite =
     {
+        @"CREATE TABLE IF NOT EXISTS DeviceParameters (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            ParameterIndex INTEGER NOT NULL,
+            DeviceType TEXT NOT NULL,
+            DeviceCode TEXT NOT NULL,
+            DataType TEXT NOT NULL,
+            JsonName TEXT NOT NULL,
+            Name TEXT NOT NULL,
+            Description TEXT NOT NULL
+        );",
         @"CREATE TABLE IF NOT EXISTS Devices (
             Id          INTEGER PRIMARY KEY AUTOINCREMENT,
             Name        TEXT NOT NULL DEFAULT '',
@@ -219,6 +229,17 @@ internal static class AdlpSchemaSql
 
     private static readonly string[] MySql =
     {
+        @"CREATE TABLE IF NOT EXISTS DeviceParameters (
+            Id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            ParameterIndex INT NOT NULL,
+            DeviceType VARCHAR(100) NOT NULL,
+            DeviceCode VARCHAR(50) NOT NULL,
+            DataType VARCHAR(32) NOT NULL,
+            JsonName VARCHAR(128) NOT NULL,
+            Name VARCHAR(255) NOT NULL,
+            Description TEXT NOT NULL,
+            UNIQUE KEY UX_DeviceParameters_DeviceCode_ParameterIndex (DeviceCode, ParameterIndex)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
         @"CREATE TABLE IF NOT EXISTS _audit_context (
             `key` VARCHAR(255) NOT NULL PRIMARY KEY,
             `value` VARCHAR(255) NULL
