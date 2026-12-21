@@ -58,31 +58,37 @@ public static class DeviceParameterCatalogSeeder
         }
 
         var existingRows = await db.DeviceParameters
-            .AsNoTracking()
-            .Select(x => new
-            {
-                x.DeviceCode,
-                x.ObjectType,
-                x.Index
-            })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        var existingKeys = new HashSet<string>(
-            existingRows.Select(x => MakeKey(x.DeviceCode, x.ObjectType, x.Index)),
+        var existingByKey = existingRows.ToDictionary(
+            x => MakeKey(x.DeviceCode, x.ObjectType, x.Index),
             StringComparer.OrdinalIgnoreCase);
 
-        var missing = catalog
-            .Where(x => existingKeys.Add(MakeKey(x.DeviceCode, x.ObjectType, x.Index)))
-            .ToList();
+        var inserted = 0;
+        foreach(var item in catalog)
+        {
+            string key = MakeKey(item.DeviceCode, item.ObjectType, item.Index);
+            if(existingByKey.TryGetValue(key, out var existing))
+            {
+                // Keep manually maintained parameter metadata, but synchronize the
+                // catalog fields changed by this revision.
+                existing.DeviceType = item.DeviceType;
+                existing.CanGet = item.CanGet;
+                existing.CanSet = item.CanSet;
+                existing.Description = item.Description;
+                continue;
+            }
 
-        if(missing.Count == 0)
-            return 0;
+            db.DeviceParameters.Add(item);
+            existingByKey.Add(key, item);
+            inserted++;
+        }
 
-        db.DeviceParameters.AddRange(missing);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        if(inserted > 0 || db.ChangeTracker.HasChanges())
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        return missing.Count;
+        return inserted;
     }
 
     private static string MakeKey(string deviceCode, string objectType, int index) =>
