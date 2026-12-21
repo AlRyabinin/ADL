@@ -1,25 +1,22 @@
 using System.Collections.ObjectModel;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using AdlpLib.Configuration.Application;
 using AdlpLib.Persistence.Entities;
 using AdlpdsConfig.Utils;
-using Avalonia;
-using Avalonia.Input;
 
 namespace AdlpdsConfig.Controls.Database;
 
-/// <summary>
-/// Окно редактирования справочника параметров устройств.
-/// </summary>
+/// <summary>Окно редактирования каталога параметров устройств.</summary>
 public sealed class DeviceParametersForm : Window
 {
     private readonly DeviceConfigRepository _repo;
-    private readonly ObservableCollection<DeviceParameterEntity> _items = new();
+    private readonly ObservableCollection<DeviceParameterCatalogRow> _items = new();
     private bool _isBusy;
-
     private readonly DataGrid _grid = new();
     private readonly Button _addButton = new() { Content = "Добавить", MinWidth = 110 };
     private readonly Button _deleteButton = new() { Content = "Удалить", MinWidth = 110 };
@@ -37,7 +34,6 @@ public sealed class DeviceParametersForm : Window
     public DeviceParametersForm(DeviceConfigRepository repo)
     {
         _repo = repo ?? throw new ArgumentNullException(nameof(repo));
-
         Title = "Параметры устройств";
         Width = 1250;
         Height = 650;
@@ -45,7 +41,6 @@ public sealed class DeviceParametersForm : Window
         MinHeight = 420;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
-
         BuildUi();
         Opened += async (_, _) => await LoadDataAsync();
     }
@@ -64,16 +59,15 @@ public sealed class DeviceParametersForm : Window
         _grid.ItemsSource = _items;
         _grid.SelectionChanged += (_, _) => UpdateButtons();
 
-        AddTextColumn("Индекс", nameof(DeviceParameterEntity.Index), 0.55);
-        AddTextColumn("Тип устройства", nameof(DeviceParameterEntity.DeviceType), 1.2);
-        AddTextColumn("Код устройства", nameof(DeviceParameterEntity.DeviceCode), 0.9);
-        AddTextColumn("Объект", nameof(DeviceParameterEntity.ObjectType), 0.95);
-        AddAccessColumn("GET", nameof(DeviceParameterEntity.CanGet));
-        AddAccessColumn("SET", nameof(DeviceParameterEntity.CanSet));
-        AddTextColumn("Тип данных", nameof(DeviceParameterEntity.DataType), 0.75);
-        AddTextColumn("Название в JSON", nameof(DeviceParameterEntity.JsonName), 1.2);
-        AddTextColumn("Название", nameof(DeviceParameterEntity.Name), 1.2);
-        AddTextColumn("Описание", nameof(DeviceParameterEntity.Description), 2.2);
+        AddTextColumn("Индекс", nameof(DeviceParameterCatalogRow.Index), 0.55);
+        AddTextColumn("Тип устройства", nameof(DeviceParameterCatalogRow.DeviceType), 1.1);
+        AddTextColumn("Объект", nameof(DeviceParameterCatalogRow.ObjectType), 0.85);
+        AddAccessColumn("GET", nameof(DeviceParameterCatalogRow.CanGet));
+        AddAccessColumn("SET", nameof(DeviceParameterCatalogRow.CanSet));
+        AddTextColumn("Тип данных", nameof(DeviceParameterCatalogRow.DataType), 0.7);
+        AddTextColumn("Название в JSON", nameof(DeviceParameterCatalogRow.JsonName), 1.1);
+        AddTextColumn("Название", nameof(DeviceParameterCatalogRow.Name), 1.1);
+        AddTextColumn("Описание", nameof(DeviceParameterCatalogRow.Description), 2.1);
 
         var toolbar = new WrapPanel { Margin = new Thickness(8, 8, 8, 6) };
         foreach(var button in new[] { _addButton, _deleteButton, _saveButton, _refreshButton })
@@ -82,7 +76,6 @@ public sealed class DeviceParametersForm : Window
             button.HorizontalContentAlignment = HorizontalAlignment.Center;
             toolbar.Children.Add(button);
         }
-
         _addButton.Click += (_, _) => AddRow();
         _deleteButton.Click += (_, _) => DeleteSelectedRow();
         _saveButton.Click += async (_, _) => await SaveDataAsync();
@@ -102,7 +95,6 @@ public sealed class DeviceParametersForm : Window
         root.Children.Add(bottom);
         root.Children.Add(_grid);
         Content = root;
-
         UpdateButtons();
     }
 
@@ -123,37 +115,28 @@ public sealed class DeviceParametersForm : Window
             Header = header,
             Binding = new Binding(property) { Mode = BindingMode.TwoWay },
             IsThreeState = true,
-            Width = new DataGridLength(0.55, DataGridLengthUnitType.Star)
+            Width = new DataGridLength(0.5, DataGridLengthUnitType.Star)
         });
     }
 
     private void AddRow()
     {
-        var row = new DeviceParameterEntity
+        var row = new DeviceParameterCatalogRow
         {
-            Index = 0,
-            DeviceType = "",
-            DeviceCode = "",
-            ObjectType = "DEVICE",
-            CanGet = null,
-            CanSet = null,
-            DataType = "U8",
-            JsonName = "",
-            Name = "",
-            Description = ""
+            Index = 0, DeviceType = "", ObjectType = "DEVICE",
+            CanGet = null, CanSet = null, DataType = "U8",
+            JsonName = "", Name = "", Description = ""
         };
-
         _items.Add(row);
         _grid.SelectedItem = row;
         UpdateButtons();
-        _status.Text = "Добавлена новая строка. Заполните поля и нажмите «Сохранить».";
+        _status.Text = "Добавлена новая связь. Заполните поля и нажмите «Сохранить».";
     }
 
     private void DeleteSelectedRow()
     {
-        if(_grid.SelectedItem is not DeviceParameterEntity selected)
+        if(_grid.SelectedItem is not DeviceParameterCatalogRow selected)
             return;
-
         _items.Remove(selected);
         UpdateButtons();
         _status.Text = "Строка удалена из списка. Нажмите «Сохранить», чтобы применить удаление в БД.";
@@ -168,7 +151,6 @@ public sealed class DeviceParametersForm : Window
             _items.Clear();
             foreach(var row in rows)
                 _items.Add(row);
-
             _status.Foreground = Brushes.DimGray;
             _status.Text = $"Записей: {_items.Count}";
         }
@@ -187,22 +169,18 @@ public sealed class DeviceParametersForm : Window
 
     private async Task SaveDataAsync()
     {
-        // Сначала переносим значения из активного редактора DataGrid в модель строки.
         _grid.CommitEdit(DataGridEditingUnit.Cell, true);
         _grid.CommitEdit(DataGridEditingUnit.Row, true);
-
         SetBusy(true, "Сохранение справочника…");
         try
         {
             await _repo.SaveDeviceParametersAsync(_items.ToList());
             var rows = await _repo.GetDeviceParametersAsync();
-
             _items.Clear();
             foreach(var row in rows)
                 _items.Add(row);
-
             _status.Foreground = Brushes.ForestGreen;
-            _status.Text = $"Сохранено. Записей: {_items.Count}";
+            _status.Text = $"Сохранено. Связей: {_items.Count}";
         }
         catch(Exception ex)
         {
@@ -222,7 +200,7 @@ public sealed class DeviceParametersForm : Window
         _isBusy = busy;
         _status.Text = status;
         _addButton.IsEnabled = !busy;
-        _deleteButton.IsEnabled = !busy && _grid.SelectedItem is DeviceParameterEntity;
+        _deleteButton.IsEnabled = !busy && _grid.SelectedItem is DeviceParameterCatalogRow;
         _saveButton.IsEnabled = !busy;
         _refreshButton.IsEnabled = !busy;
         _closeButton.IsEnabled = !busy;
@@ -232,6 +210,6 @@ public sealed class DeviceParametersForm : Window
 
     private void UpdateButtons()
     {
-        _deleteButton.IsEnabled = !_isBusy && _grid.SelectedItem is DeviceParameterEntity;
+        _deleteButton.IsEnabled = !_isBusy && _grid.SelectedItem is DeviceParameterCatalogRow;
     }
 }

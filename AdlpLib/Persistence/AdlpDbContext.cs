@@ -20,6 +20,8 @@ public sealed class AdlpDbContext : DbContext
     public DbSet<UserPermissionEntity> UserPermissions => Set<UserPermissionEntity>();
     public DbSet<DeviceEntity> Devices => Set<DeviceEntity>();
     public DbSet<DeviceParameterEntity> DeviceParameters => Set<DeviceParameterEntity>();
+    public DbSet<DeviceParameterDescriptionEntity> DeviceParameterDescriptions => Set<DeviceParameterDescriptionEntity>();
+    public DbSet<DeviceTypeParameterEntity> DeviceTypeParameters => Set<DeviceTypeParameterEntity>();
     public DbSet<ListSidEntity> ListSids => Set<ListSidEntity>();
     public DbSet<ObjectEntity> Objects => Set<ObjectEntity>();
     public DbSet<ListUuidEntity> ListUuids => Set<ListUuidEntity>();
@@ -417,18 +419,37 @@ public sealed class AdlpDbContext : DbContext
             entity.HasKey(x => x.Id);
             entity.Property(x => x.Id).ValueGeneratedOnAdd();
             entity.Property(x => x.Index).HasColumnName("ParameterIndex").IsRequired();
-            entity.Property(x => x.DeviceType).HasMaxLength(100).IsRequired();
-            entity.Property(x => x.DeviceCode).HasMaxLength(50).IsRequired();
             entity.Property(x => x.ObjectType).HasMaxLength(32).HasDefaultValue("DEVICE").IsRequired();
-            entity.Property(x => x.CanGet);
-            entity.Property(x => x.CanSet);
             entity.Property(x => x.DataType).HasMaxLength(32).IsRequired();
             entity.Property(x => x.JsonName).HasMaxLength(128).IsRequired();
             entity.Property(x => x.Name).HasMaxLength(255).IsRequired();
+            entity.HasIndex(x => new { x.ObjectType, x.Index }).IsUnique()
+                .HasDatabaseName("IX_DeviceParameters_ObjectType_Index");
+        });
+
+        modelBuilder.Entity<DeviceParameterDescriptionEntity>(entity =>
+        {
+            entity.ToTable("DeviceParameterDescriptions");
+            entity.HasKey(x => x.Key);
+            entity.Property(x => x.Key).HasMaxLength(64).IsRequired();
             entity.Property(x => x.Description).HasColumnType(isMySql ? "text" : "TEXT").IsRequired();
-            entity.HasIndex(x => new { x.DeviceCode, x.ObjectType, x.Index })
-                .IsUnique()
-                .HasDatabaseName("IX_DeviceParameters_DeviceCode_ObjectType_Index");
+        });
+
+        modelBuilder.Entity<DeviceTypeParameterEntity>(entity =>
+        {
+            entity.ToTable("DeviceTypeParameters");
+            entity.HasKey(x => new { x.DeviceType, x.ParameterId });
+            entity.Property(x => x.DeviceType).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.ParameterId).IsRequired();
+            entity.Property(x => x.DescriptionKey).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.CanGet);
+            entity.Property(x => x.CanSet);
+            entity.HasIndex(x => x.ParameterId);
+            entity.HasIndex(x => x.DescriptionKey);
+            entity.HasOne<DeviceParameterEntity>().WithMany().HasForeignKey(x => x.ParameterId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<DeviceParameterDescriptionEntity>().WithMany().HasForeignKey(x => x.DescriptionKey)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<TaypeDeviceEntity>(entity =>

@@ -40,67 +40,41 @@ namespace AdlpLib.Persistence.Migrations
                     b.ToTable("_audit_context", (string)null);
                 });
 
+            modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceParameterDescriptionEntity", b =>
+                {
+                    b.Property<string>("Key").IsRequired().HasMaxLength(64).HasColumnType("varchar(64)");
+                    b.Property<string>("Description").IsRequired().HasColumnType("text");
+                    b.HasKey("Key");
+                    b.ToTable("DeviceParameterDescriptions", (string)null);
+                });
+
             modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceParameterEntity", b =>
                 {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
+                    b.Property<long>("Id").ValueGeneratedOnAdd().HasColumnType("bigint");
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<bool?>("CanGet")
-                        .HasColumnType("tinyint(1)");
-
-                    b.Property<bool?>("CanSet")
-                        .HasColumnType("tinyint(1)");
-
-                    b.Property<string>("DataType")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("varchar(32)");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("DeviceCode")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("varchar(50)");
-
-                    b.Property<string>("ObjectType")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(32)
-                        .HasColumnType("varchar(32)")
-                        .HasDefaultValue("DEVICE");
-
-                    b.Property<string>("DeviceType")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
-
-                    b.Property<int>("Index")
-                        .HasColumnName("ParameterIndex")
-                        .HasColumnType("int");
-
-                    b.Property<string>("JsonName")
-                        .IsRequired()
-                        .HasMaxLength(128)
-                        .HasColumnType("varchar(128)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("varchar(255)");
-
+                    b.Property<string>("DataType").IsRequired().HasMaxLength(32).HasColumnType("varchar(32)");
+                    b.Property<int>("Index").HasColumnName("ParameterIndex").HasColumnType("int");
+                    b.Property<string>("JsonName").IsRequired().HasMaxLength(128).HasColumnType("varchar(128)");
+                    b.Property<string>("Name").IsRequired().HasMaxLength(255).HasColumnType("varchar(255)");
+                    b.Property<string>("ObjectType").IsRequired().ValueGeneratedOnAdd()
+                        .HasMaxLength(32).HasColumnType("varchar(32)").HasDefaultValue("DEVICE");
                     b.HasKey("Id");
-
-                    b.HasIndex("DeviceCode", "ObjectType", "Index")
-                        .IsUnique()
-                        .HasDatabaseName("IX_DeviceParameters_DeviceCode_ObjectType_Index");
-
+                    b.HasIndex("ObjectType", "Index").IsUnique()
+                        .HasDatabaseName("IX_DeviceParameters_ObjectType_Index");
                     b.ToTable("DeviceParameters", (string)null);
+                });
+
+            modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceTypeParameterEntity", b =>
+                {
+                    b.Property<string>("DeviceType").IsRequired().HasMaxLength(100).HasColumnType("varchar(100)");
+                    b.Property<long>("ParameterId").HasColumnType("bigint");
+                    b.Property<string>("DescriptionKey").IsRequired().HasMaxLength(64).HasColumnType("varchar(64)");
+                    b.Property<bool?>("CanGet").HasColumnType("tinyint(1)");
+                    b.Property<bool?>("CanSet").HasColumnType("tinyint(1)");
+                    b.HasKey("DeviceType", "ParameterId");
+                    b.HasIndex("DescriptionKey");
+                    b.HasIndex("ParameterId");
+                    b.ToTable("DeviceTypeParameters", (string)null);
                 });
 
             modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceEntity", b =>
@@ -1265,6 +1239,16 @@ namespace AdlpLib.Persistence.Migrations
                         .HasDatabaseName("UX_UserPermissions_UserId_PermissionCode");
 
                     b.ToTable("UserPermissions", (string)null);
+                });
+
+            modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceTypeParameterEntity", b =>
+                {
+                    b.HasOne("AdlpLib.Persistence.Entities.DeviceParameterDescriptionEntity", null)
+                        .WithMany().HasForeignKey("DescriptionKey")
+                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("AdlpLib.Persistence.Entities.DeviceParameterEntity", null)
+                        .WithMany().HasForeignKey("ParameterId")
+                        .OnDelete(DeleteBehavior.Cascade).IsRequired();
                 });
 
             modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceEntity", b =>

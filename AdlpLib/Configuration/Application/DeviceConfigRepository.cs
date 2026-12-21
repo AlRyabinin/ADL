@@ -1570,48 +1570,48 @@ namespace AdlpLib.Configuration.Application
         // Список, поиск, удаление
         // ---------------------------------------------------------------------
 
-        /// <summary>Возвращает справочник параметров устройств.</summary>
-        public async Task<List<DeviceParameterEntity>> GetDeviceParametersAsync(CancellationToken ct = default)
+        /// <summary>Возвращает общий каталог параметров с привязками к типам устройств.</summary>
+        public async Task<List<DeviceParameterCatalogRow>> GetDeviceParametersAsync(CancellationToken ct = default)
         {
             await using var db = CreateDbContext();
-            return await db.DeviceParameters.AsNoTracking()
-                .OrderBy(x => x.DeviceCode)
-                .ThenBy(x => x.ObjectType)
-                .ThenBy(x => x.Index)
-                .ToListAsync(ct)
-                .ConfigureAwait(false);
+            return await (
+                from typeParameter in db.DeviceTypeParameters.AsNoTracking()
+                join parameter in db.DeviceParameters.AsNoTracking()
+                    on typeParameter.ParameterId equals parameter.Id
+                join description in db.DeviceParameterDescriptions.AsNoTracking()
+                    on typeParameter.DescriptionKey equals description.Key
+                orderby typeParameter.DeviceType, parameter.ObjectType, parameter.Index
+                select new DeviceParameterCatalogRow
+                {
+                    Index = parameter.Index,
+                    DeviceType = typeParameter.DeviceType,
+                    ObjectType = parameter.ObjectType,
+                    CanGet = typeParameter.CanGet,
+                    CanSet = typeParameter.CanSet,
+                    DataType = parameter.DataType,
+                    JsonName = parameter.JsonName,
+                    Name = parameter.Name,
+                    Description = description.Description
+                }).ToListAsync(ct).ConfigureAwait(false);
         }
 
-        /// <summary>
-        /// Сохраняет весь справочник параметров: добавляет новые строки,
-        /// обновляет существующие и удаляет отсутствующие в переданном списке.
-        /// </summary>
+        /// <summary>Сохраняет каталог, разделяя параметры, описания и связи с типами устройств.</summary>
         public async Task SaveDeviceParametersAsync(
-            IReadOnlyCollection<DeviceParameterEntity> parameters,
+            IReadOnlyCollection<DeviceParameterCatalogRow> parameters,
             CancellationToken ct = default)
         {
             ArgumentNullException.ThrowIfNull(parameters);
-
             var rows = parameters.ToList();
-
             foreach(var row in rows)
             {
                 if(row.Index < 0)
                     throw new ArgumentException("Индекс параметра не может быть отрицательным.");
-
-                if(string.IsNullOrWhiteSpace(row.DeviceType) ||
-                   string.IsNullOrWhiteSpace(row.DeviceCode) ||
-                   string.IsNullOrWhiteSpace(row.ObjectType) ||
-                   string.IsNullOrWhiteSpace(row.DataType) ||
-                   string.IsNullOrWhiteSpace(row.JsonName) ||
+                if(string.IsNullOrWhiteSpace(row.DeviceType) || string.IsNullOrWhiteSpace(row.ObjectType) ||
+                   string.IsNullOrWhiteSpace(row.DataType) || string.IsNullOrWhiteSpace(row.JsonName) ||
                    string.IsNullOrWhiteSpace(row.Name))
-                {
-                    throw new ArgumentException(
-                        "Заполните тип устройства, код устройства, объект протокола, тип данных, название в JSON и название.");
-                }
+                    throw new ArgumentException("Заполните тип устройства, объект протокола, тип данных, название в JSON и название.");
 
                 row.DeviceType = row.DeviceType.Trim();
-                row.DeviceCode = row.DeviceCode.Trim();
                 row.ObjectType = row.ObjectType.Trim().ToUpperInvariant();
                 row.DataType = row.DataType.Trim();
                 row.JsonName = row.JsonName.Trim();
@@ -1619,62 +1619,68 @@ namespace AdlpLib.Configuration.Application
                 row.Description = row.Description?.Trim() ?? string.Empty;
             }
 
-            var duplicate = rows
-                .GroupBy(x => (DeviceCode: x.DeviceCode.ToUpperInvariant(), ObjectType: x.ObjectType.ToUpperInvariant(), Index: x.Index))
+            var duplicate = rows.GroupBy(
+                x => (Type: x.DeviceType.ToLowerInvariant(), Object: x.ObjectType, x.Index))
                 .FirstOrDefault(g => g.Count() > 1);
-
             if(duplicate != null)
-                throw new ArgumentException(
-                    $"Для типа устройства '{duplicate.Key.DeviceCode}', объекта '{duplicate.Key.ObjectType}' индекс {duplicate.Key.Index} указан несколько раз.");
+                throw new ArgumentException($"Параметр {duplicate.Key.Object}/{duplicate.Key.Index} повторяется для '{duplicate.Key.Type}'.");
+
+            var parameterGroups = rows.GroupBy(x => (x.ObjectType, x.Index)).ToList();
+            foreach(var group in parameterGroups)
+            {
+                if(group.Select(x => x.DataType).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1 ||
+                   group.Select(x => x.JsonName).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1)
+                    throw new ArgumentException($"У общего параметра {group.Key.ObjectType}/{group.Key.Index} разные DataType или JsonName.");
+            }
 
             await using var db = CreateDbContext();
             await PrepareConnectionAsync(db, ct).ConfigureAwait(false);
             await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
-
             try
             {
-                var existing = await db.DeviceParameters.ToListAsync(ct).ConfigureAwait(false);
-                var existingById = existing.ToDictionary(x => x.Id);
-                var incomingIds = rows.Where(x => x.Id > 0).Select(x => x.Id).ToHashSet();
+                db.DeviceTypeParameters.RemoveRange(await db.DeviceTypeParameters.ToListAsync(ct).ConfigureAwait(false));
+                db.DeviceParameters.RemoveRange(await db.DeviceParameters.ToListAsync(ct).ConfigureAwait(false));
+                db.DeviceParameterDescriptions.RemoveRange(await db.DeviceParameterDescriptions.ToListAsync(ct).ConfigureAwait(false));
+                await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
-                db.DeviceParameters.RemoveRange(existing.Where(x => !incomingIds.Contains(x.Id)));
-
-                foreach(var row in rows)
+                var parameterEntities = parameterGroups.Select(group =>
                 {
-                    if(row.Id == 0)
+                    var row = group.First();
+                    var displayName = group
+                        .Where(x => !string.Equals(x.Name, x.JsonName, StringComparison.OrdinalIgnoreCase))
+                        .Select(x => x.Name).FirstOrDefault() ?? row.Name;
+                    return new DeviceParameterEntity
                     {
-                        db.DeviceParameters.Add(new DeviceParameterEntity
-                        {
-                            Index = row.Index,
-                            DeviceType = row.DeviceType,
-                            DeviceCode = row.DeviceCode,
-                            ObjectType = row.ObjectType,
-                            CanGet = row.CanGet,
-                            CanSet = row.CanSet,
-                            DataType = row.DataType,
-                            JsonName = row.JsonName,
-                            Name = row.Name,
-                            Description = row.Description
-                        });
-                        continue;
-                    }
+                        Index = row.Index,
+                        ObjectType = row.ObjectType,
+                        DataType = row.DataType,
+                        JsonName = row.JsonName,
+                        Name = displayName
+                    };
+                }).ToList();
+                db.DeviceParameters.AddRange(parameterEntities);
+                await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
-                    if(!existingById.TryGetValue(row.Id, out var target))
-                        throw new InvalidOperationException(
-                            $"Запись параметра с Id={row.Id} больше не существует. Обновите список.");
+                var parameterMap = parameterEntities.ToDictionary(
+                    x => $"{x.ObjectType}\u001f{x.Index}", StringComparer.OrdinalIgnoreCase);
+                var descriptionEntities = rows.Select(x => x.Description).Distinct(StringComparer.Ordinal)
+                    .Select(description => new DeviceParameterDescriptionEntity
+                    {
+                        Key = DeviceParameterCatalogSeeder.CreateDescriptionKey(description),
+                        Description = description
+                    }).ToList();
+                db.DeviceParameterDescriptions.AddRange(descriptionEntities);
+                await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
-                    target.Index = row.Index;
-                    target.DeviceType = row.DeviceType;
-                    target.DeviceCode = row.DeviceCode;
-                    target.ObjectType = row.ObjectType;
-                    target.CanGet = row.CanGet;
-                    target.CanSet = row.CanSet;
-                    target.DataType = row.DataType;
-                    target.JsonName = row.JsonName;
-                    target.Name = row.Name;
-                    target.Description = row.Description;
-                }
-
+                var descriptionMap = descriptionEntities.ToDictionary(x => x.Description, x => x.Key, StringComparer.Ordinal);
+                db.DeviceTypeParameters.AddRange(rows.Select(row => new DeviceTypeParameterEntity
+                {
+                    DeviceType = row.DeviceType,
+                    ParameterId = parameterMap[$"{row.ObjectType}\u001f{row.Index}"].Id,
+                    DescriptionKey = descriptionMap[row.Description],
+                    CanGet = row.CanGet,
+                    CanSet = row.CanSet
+                }));
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
                 await tx.CommitAsync(ct).ConfigureAwait(false);
             }

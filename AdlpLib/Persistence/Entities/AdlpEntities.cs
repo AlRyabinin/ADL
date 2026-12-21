@@ -339,48 +339,60 @@ public sealed class TaypeDeviceEntity
     public DateTime DateRecOn { get; set; }
 }
 
-/// <summary>
-/// Пользователь ADL Server.
-/// </summary>
-/// <summary>
-/// Описание параметра протокола устройства.
-/// </summary>
+/// <summary>Общий параметр протокола устройства.</summary>
 public sealed class DeviceParameterEntity
 {
-    /// <summary>Внутренний идентификатор записи.</summary>
+    /// <summary>Внутренний идентификатор параметра.</summary>
     public long Id { get; set; }
-
     /// <summary>Числовой индекс параметра в протоколе.</summary>
     public int Index { get; set; }
-
-    /// <summary>Отображаемый тип устройства.</summary>
-    public string DeviceType { get; set; } = string.Empty;
-
     /// <summary>Тип объекта протокола: DEVICE, CHANNEL, GROUP, STREAM и т. д.</summary>
     public string ObjectType { get; set; } = "DEVICE";
-
-    /// <summary>Код типа устройства.</summary>
-    public string DeviceCode { get; set; } = string.Empty;
-
-    /// <summary>Поддерживает ли параметр чтение через GET; null — не указано.</summary>
-    public bool? CanGet { get; set; }
-
-    /// <summary>Поддерживает ли параметр запись через SET; null — не указано.</summary>
-    public bool? CanSet { get; set; }
-
-    /// <summary>Тип данных параметра (U8, U16, U32, STR и т. д.).</summary>
+    /// <summary>Тип данных параметра.</summary>
     public string DataType { get; set; } = string.Empty;
-
     /// <summary>Имя свойства в JSON.</summary>
     public string JsonName { get; set; } = string.Empty;
-
     /// <summary>Отображаемое название параметра.</summary>
     public string Name { get; set; } = string.Empty;
+}
 
-    /// <summary>Описание параметра.</summary>
+/// <summary>Справочник текстов описаний параметров.</summary>
+public sealed class DeviceParameterDescriptionEntity
+{
+    /// <summary>Стабильный ключ описания.</summary>
+    public string Key { get; set; } = string.Empty;
+    /// <summary>Текст описания.</summary>
     public string Description { get; set; } = string.Empty;
 }
 
+/// <summary>Наличие параметра и его свойства для конкретного типа устройства.</summary>
+public sealed class DeviceTypeParameterEntity
+{
+    /// <summary>Имя типа устройства по имени файла спецификации.</summary>
+    public string DeviceType { get; set; } = string.Empty;
+    /// <summary>Идентификатор общего параметра.</summary>
+    public long ParameterId { get; set; }
+    /// <summary>Ключ описания для конкретного типа устройства.</summary>
+    public string DescriptionKey { get; set; } = string.Empty;
+    /// <summary>Поддерживает ли тип устройства чтение через GET.</summary>
+    public bool? CanGet { get; set; }
+    /// <summary>Поддерживает ли тип устройства запись через SET.</summary>
+    public bool? CanSet { get; set; }
+}
+
+/// <summary>Плоское представление связей каталога для интерфейса редактирования.</summary>
+public sealed class DeviceParameterCatalogRow
+{
+    public int Index { get; set; }
+    public string DeviceType { get; set; } = string.Empty;
+    public string ObjectType { get; set; } = "DEVICE";
+    public bool? CanGet { get; set; }
+    public bool? CanSet { get; set; }
+    public string DataType { get; set; } = string.Empty;
+    public string JsonName { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+}
 public sealed class UserEntity
 {
     /// <summary>

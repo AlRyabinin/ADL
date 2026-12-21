@@ -18,16 +18,25 @@ internal static class AdlpSchemaSql
         @"CREATE TABLE IF NOT EXISTS DeviceParameters (
             Id INTEGER PRIMARY KEY AUTOINCREMENT,
             ParameterIndex INTEGER NOT NULL,
-            DeviceType TEXT NOT NULL,
-            DeviceCode TEXT NOT NULL,
             ObjectType TEXT NOT NULL DEFAULT 'DEVICE',
-            CanGet INTEGER NULL,
-            CanSet INTEGER NULL,
             DataType TEXT NOT NULL,
             JsonName TEXT NOT NULL,
             Name TEXT NOT NULL,
-            Description TEXT NOT NULL,
-            UNIQUE (DeviceCode, ObjectType, ParameterIndex)
+            UNIQUE (ObjectType, ParameterIndex)
+        );",
+        @"CREATE TABLE IF NOT EXISTS DeviceParameterDescriptions (
+            `Key` TEXT NOT NULL PRIMARY KEY,
+            Description TEXT NOT NULL
+        );",
+        @"CREATE TABLE IF NOT EXISTS DeviceTypeParameters (
+            DeviceType TEXT NOT NULL,
+            ParameterId INTEGER NOT NULL,
+            DescriptionKey TEXT NOT NULL,
+            CanGet INTEGER NULL,
+            CanSet INTEGER NULL,
+            PRIMARY KEY (DeviceType, ParameterId),
+            FOREIGN KEY (ParameterId) REFERENCES DeviceParameters(Id) ON DELETE CASCADE,
+            FOREIGN KEY (DescriptionKey) REFERENCES DeviceParameterDescriptions(`Key`) ON DELETE RESTRICT
         );",
         @"CREATE TABLE IF NOT EXISTS Devices (
             Id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -236,16 +245,29 @@ internal static class AdlpSchemaSql
         @"CREATE TABLE IF NOT EXISTS DeviceParameters (
             Id BIGINT AUTO_INCREMENT PRIMARY KEY,
             ParameterIndex INT NOT NULL,
-            DeviceType VARCHAR(100) NOT NULL,
-            DeviceCode VARCHAR(50) NOT NULL,
             ObjectType VARCHAR(32) NOT NULL DEFAULT 'DEVICE',
-            CanGet TINYINT(1) NULL,
-            CanSet TINYINT(1) NULL,
             DataType VARCHAR(32) NOT NULL,
             JsonName VARCHAR(128) NOT NULL,
             Name VARCHAR(255) NOT NULL,
-            Description TEXT NOT NULL,
-            UNIQUE KEY IX_DeviceParameters_DeviceCode_ObjectType_Index (DeviceCode, ObjectType, ParameterIndex)
+            UNIQUE KEY IX_DeviceParameters_ObjectType_Index (ObjectType, ParameterIndex)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
+        @"CREATE TABLE IF NOT EXISTS DeviceParameterDescriptions (
+            `Key` VARCHAR(64) NOT NULL PRIMARY KEY,
+            Description TEXT NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
+        @"CREATE TABLE IF NOT EXISTS DeviceTypeParameters (
+            DeviceType VARCHAR(100) NOT NULL,
+            ParameterId BIGINT NOT NULL,
+            DescriptionKey VARCHAR(64) NOT NULL,
+            CanGet TINYINT(1) NULL,
+            CanSet TINYINT(1) NULL,
+            PRIMARY KEY (DeviceType, ParameterId),
+            KEY IX_DeviceTypeParameters_ParameterId (ParameterId),
+            KEY IX_DeviceTypeParameters_DescriptionKey (DescriptionKey),
+            CONSTRAINT FK_DeviceTypeParameters_DeviceParameters
+                FOREIGN KEY (ParameterId) REFERENCES DeviceParameters(Id) ON DELETE CASCADE,
+            CONSTRAINT FK_DeviceTypeParameters_DeviceParameterDescriptions
+                FOREIGN KEY (DescriptionKey) REFERENCES DeviceParameterDescriptions(`Key`) ON DELETE RESTRICT
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
         @"CREATE TABLE IF NOT EXISTS _audit_context (
             `key` VARCHAR(255) NOT NULL PRIMARY KEY,
