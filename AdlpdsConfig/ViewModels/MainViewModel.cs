@@ -370,6 +370,26 @@ internal sealed partial class MainViewModel : ViewModelBase
         }
     });
 
+    /// <summary>Открывает справочник параметров устройств.</summary>
+    [RelayCommand]
+    private Task BdDeviceParameters() => Safe(async () =>
+    {
+        if(Repo == null)
+        {
+            await Info("Конфигурация подключения ещё не сохранена. Сохраните настройки и повторите.", "Нет подключения");
+            return;
+        }
+
+        try
+        {
+            await Dialogs.ShowLegacyAsync(new DeviceParametersForm(Repo));
+        }
+        catch(Exception ex)
+        {
+            await Info($"Не удалось открыть параметры устройств:\n{ex.Message}", "Ошибка");
+        }
+    });
+
     /// <summary>Удаляет все таблицы схемы AdlpConfig после подтверждения и создаёт их заново.</summary>
     [RelayCommand]
     private Task BdDelete() => Safe(async () =>
