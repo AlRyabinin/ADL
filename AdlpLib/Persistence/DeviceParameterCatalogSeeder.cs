@@ -56,6 +56,7 @@ public static class DeviceParameterCatalogSeeder
         var descriptionMap = existingDescriptions.ToDictionary(
             x => x.Description,
             StringComparer.Ordinal);
+        var descriptionById = existingDescriptions.ToDictionary(x => x.Id);
 
         int added = 0;
 
@@ -92,7 +93,11 @@ public static class DeviceParameterCatalogSeeder
                 parameter.ValueRange = seedRange;
 
             // Сохраняем существующее описание; для нового параметра создаём запись справочника.
-            if(parameter.DescriptionId == 0 || parameter.Description is null)
+            if(parameter.DescriptionId > 0 && descriptionById.TryGetValue(parameter.DescriptionId, out var currentDescription))
+            {
+                parameter.Description = currentDescription;
+            }
+            else
             {
                 string description = BuildCommonDescription(group);
                 if(!descriptionMap.TryGetValue(description, out var descriptionEntity))
@@ -103,6 +108,9 @@ public static class DeviceParameterCatalogSeeder
                     };
                     db.DeviceParameterDescriptions.Add(descriptionEntity);
                     descriptionMap.Add(description, descriptionEntity);
+                }
+                if(descriptionEntity.Id > 0)
+                    descriptionById[descriptionEntity.Id] = descriptionEntity;
                 }
 
                 parameter.Description = descriptionEntity;
