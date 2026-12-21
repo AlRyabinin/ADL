@@ -41,6 +41,26 @@ public static class DeviceParameterCatalogSeeder
 
         ValidateCatalog(catalog);
 
+        // Загружаем существующие параметры и описания, чтобы Seeder
+        // мог обновлять каталог без создания повторных записей.
+        var existingParameters = await db.DeviceParameters
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var parameterMap = existingParameters.ToDictionary(
+            x => MakeParameterKey(x.ObjectType, x.Index),
+            StringComparer.OrdinalIgnoreCase);
+
+        var existingDescriptions = await db.DeviceParameterDescriptions
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var descriptionMap = existingDescriptions.ToDictionary(
+            x => x.Key,
+            StringComparer.OrdinalIgnoreCase);
+
+        int added = 0;
+
         var groups = catalog
             .GroupBy(x => MakeParameterKey(x.ObjectType, x.Index), StringComparer.OrdinalIgnoreCase)
             .ToList();
