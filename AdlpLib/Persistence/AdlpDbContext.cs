@@ -420,6 +420,10 @@ public sealed class AdlpDbContext : DbContext
             entity.Property(x => x.Description)
                 .HasColumnType(isMySql ? "text" : "TEXT")
                 .IsRequired();
+            entity.Property(x => x.Language)
+                .HasMaxLength(10)
+                .HasDefaultValue("РУ")
+                .IsRequired();
         });
 
         modelBuilder.Entity<DeviceParameterEntity>(entity =>
