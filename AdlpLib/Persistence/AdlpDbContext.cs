@@ -419,11 +419,14 @@ public sealed class AdlpDbContext : DbContext
             entity.Property(x => x.Index).HasColumnName("ParameterIndex").IsRequired();
             entity.Property(x => x.DeviceType).HasMaxLength(100).IsRequired();
             entity.Property(x => x.DeviceCode).HasMaxLength(50).IsRequired();
+            entity.Property(x => x.ObjectType).HasMaxLength(32).IsRequired();
             entity.Property(x => x.DataType).HasMaxLength(32).IsRequired();
             entity.Property(x => x.JsonName).HasMaxLength(128).IsRequired();
             entity.Property(x => x.Name).HasMaxLength(255).IsRequired();
             entity.Property(x => x.Description).HasColumnType(isMySql ? "text" : "TEXT").IsRequired();
-            entity.HasIndex(x => new { x.DeviceCode, x.Index }).IsUnique();
+            entity.HasIndex(x => new { x.DeviceCode, x.ObjectType, x.Index })
+                .IsUnique()
+                .HasDatabaseName("IX_DeviceParameters_DeviceCode_ObjectType_Index");
         });
 
         modelBuilder.Entity<TaypeDeviceEntity>(entity =>
