@@ -9,6 +9,14 @@ public partial class UseNumericDescriptionId : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {
+        // Сначала снимаем старую связь, чтобы MySQL разрешил заменить PK справочника.
+        migrationBuilder.DropForeignKey(
+            name: "FK_DP_DPD_DescKey",
+            table: "DeviceParameters");
+        migrationBuilder.DropIndex(
+            name: "IX_DeviceParameters_DescriptionKey",
+            table: "DeviceParameters");
+
         // Преобразуем справочник описаний: добавляем числовой PK,
         // сохраняя старый Key до переноса всех внешних ссылок.
         migrationBuilder.Sql(@"ALTER TABLE `DeviceParameterDescriptions`
@@ -36,12 +44,6 @@ public partial class UseNumericDescriptionId : Migration
             oldType: "int",
             oldNullable: true);
 
-        migrationBuilder.DropForeignKey(
-            name: "FK_DP_DPD_DescKey",
-            table: "DeviceParameters");
-        migrationBuilder.DropIndex(
-            name: "IX_DeviceParameters_DescriptionKey",
-            table: "DeviceParameters");
         migrationBuilder.DropColumn(
             name: "DescriptionKey",
             table: "DeviceParameters");
