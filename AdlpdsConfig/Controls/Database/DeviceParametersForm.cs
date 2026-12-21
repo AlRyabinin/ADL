@@ -35,9 +35,9 @@ public sealed class DeviceParametersForm : Window
     {
         _repo = repo ?? throw new ArgumentNullException(nameof(repo));
         Title = "Параметры устройств";
-        Width = 1250;
-        Height = 650;
-        MinWidth = 900;
+        Width = 1650;
+        Height = 700;
+        MinWidth = 1150;
         MinHeight = 420;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
@@ -59,15 +59,25 @@ public sealed class DeviceParametersForm : Window
         _grid.ItemsSource = _items;
         _grid.SelectionChanged += (_, _) => UpdateButtons();
 
-        AddTextColumn("Индекс", nameof(DeviceParameterCatalogRow.Index), 0.55);
-        AddTextColumn("Тип устройства", nameof(DeviceParameterCatalogRow.DeviceType), 1.1);
-        AddTextColumn("Объект", nameof(DeviceParameterCatalogRow.ObjectType), 0.85);
+        AddTextColumn("Индекс", nameof(DeviceParameterCatalogRow.Index), 0.45);
+        AddTextColumn("Объект", nameof(DeviceParameterCatalogRow.ObjectType), 0.65);
+        AddTextColumn("Тип данных", nameof(DeviceParameterCatalogRow.DataType), 0.6);
+        AddTextColumn("Имя JSON", nameof(DeviceParameterCatalogRow.JsonName), 0.9);
+        AddTextColumn("Название параметра", nameof(DeviceParameterCatalogRow.Name), 1.0);
+        AddTextColumn("Диапазон значений", nameof(DeviceParameterCatalogRow.ValueRange), 0.9);
         AddAccessColumn("GET", nameof(DeviceParameterCatalogRow.CanGet));
         AddAccessColumn("SET", nameof(DeviceParameterCatalogRow.CanSet));
-        AddTextColumn("Тип данных", nameof(DeviceParameterCatalogRow.DataType), 0.7);
-        AddTextColumn("Название в JSON", nameof(DeviceParameterCatalogRow.JsonName), 1.1);
-        AddTextColumn("Название", nameof(DeviceParameterCatalogRow.Name), 1.1);
-        AddTextColumn("Описание", nameof(DeviceParameterCatalogRow.Description), 2.1);
+        AddPresentColumn("DC96", nameof(DeviceParameterCatalogRow.IsPresentDc96));
+        AddPresentColumn("DIM220", nameof(DeviceParameterCatalogRow.IsPresentDim220));
+        AddPresentColumn("ИКБ", nameof(DeviceParameterCatalogRow.IsPresentIkb));
+        AddPresentColumn("PixelGate", nameof(DeviceParameterCatalogRow.IsPresentPixelgate));
+        AddPresentColumn("MobiGate", nameof(DeviceParameterCatalogRow.IsPresentMobigate));
+        AddPresentColumn("NetGate", nameof(DeviceParameterCatalogRow.IsPresentNetgate));
+        AddPresentColumn("NetGate8", nameof(DeviceParameterCatalogRow.IsPresentNetgate8));
+        AddPresentColumn("PictGate", nameof(DeviceParameterCatalogRow.IsPresentPictgate));
+        AddPresentColumn("ПУ24", nameof(DeviceParameterCatalogRow.IsPresentPu24));
+        AddPresentColumn("ПУ6", nameof(DeviceParameterCatalogRow.IsPresentPu6));
+        AddTextColumn("Описание параметра", nameof(DeviceParameterCatalogRow.Description), 2.2);
 
         var toolbar = new WrapPanel { Margin = new Thickness(8, 8, 8, 6) };
         foreach(var button in new[] { _addButton, _deleteButton, _saveButton, _refreshButton })
@@ -119,13 +129,23 @@ public sealed class DeviceParametersForm : Window
         });
     }
 
+    private void AddPresentColumn(string header, string property)
+    {
+        _grid.Columns.Add(new DataGridCheckBoxColumn
+        {
+            Header = header,
+            Binding = new Binding(property) { Mode = BindingMode.TwoWay },
+            Width = new DataGridLength(0.55, DataGridLengthUnitType.Star)
+        });
+    }
+
     private void AddRow()
     {
         var row = new DeviceParameterCatalogRow
         {
-            Index = 0, DeviceType = "", ObjectType = "DEVICE",
+            Index = 0, ObjectType = "DEVICE",
             CanGet = null, CanSet = null, DataType = "U8",
-            JsonName = "", Name = "", Description = ""
+            JsonName = "", Name = "", ValueRange = "", Description = ""
         };
         _items.Add(row);
         _grid.SelectedItem = row;
@@ -152,7 +172,7 @@ public sealed class DeviceParametersForm : Window
             foreach(var row in rows)
                 _items.Add(row);
             _status.Foreground = Brushes.DimGray;
-            _status.Text = $"Записей: {_items.Count}";
+            _status.Text = $"Параметров: {_items.Count}";
         }
         catch(Exception ex)
         {
@@ -180,7 +200,7 @@ public sealed class DeviceParametersForm : Window
             foreach(var row in rows)
                 _items.Add(row);
             _status.Foreground = Brushes.ForestGreen;
-            _status.Text = $"Сохранено. Связей: {_items.Count}";
+            _status.Text = $"Сохранено. Параметров: {_items.Count}";
         }
         catch(Exception ex)
         {
