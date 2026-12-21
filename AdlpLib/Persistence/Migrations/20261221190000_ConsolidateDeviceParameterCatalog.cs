@@ -95,12 +95,12 @@ public partial class ConsolidateDeviceParameterCatalog : Migration
 
         migrationBuilder.AlterColumn<string>(name: "DescriptionKey", table: "DeviceParameters", type: "varchar(64)", maxLength: 64, nullable: false, oldClrType: typeof(string), oldType: "varchar(64)", oldMaxLength: 64, oldNullable: true);
         migrationBuilder.CreateIndex(name: "IX_DeviceParameters_DescriptionKey", table: "DeviceParameters", column: "DescriptionKey");
-        migrationBuilder.AddForeignKey(name: "FK_DeviceParameters_DeviceParameterDescriptions_DescriptionKey", table: "DeviceParameters", column: "DescriptionKey", principalTable: "DeviceParameterDescriptions", principalColumn: "Key", onDelete: ReferentialAction.Restrict);
+        migrationBuilder.AddForeignKey(name: "FK_DP_DPD_DescKey", table: "DeviceParameters", column: "DescriptionKey", principalTable: "DeviceParameterDescriptions", principalColumn: "Key", onDelete: ReferentialAction.Restrict);
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.DropForeignKey(name: "FK_DeviceParameters_DeviceParameterDescriptions_DescriptionKey", table: "DeviceParameters");
+        migrationBuilder.DropForeignKey(name: "FK_DP_DPD_DescKey", table: "DeviceParameters");
         migrationBuilder.DropIndex(name: "IX_DeviceParameters_DescriptionKey", table: "DeviceParameters");
 
         migrationBuilder.CreateTable(name: "DeviceTypeParameters",
@@ -115,8 +115,8 @@ public partial class ConsolidateDeviceParameterCatalog : Migration
             constraints: table =>
             {
                 table.PrimaryKey("PK_DeviceTypeParameters", x => new { x.DeviceType, x.ParameterId });
-                table.ForeignKey(name: "FK_DeviceTypeParameters_DeviceParameters_ParameterId", column: x => x.ParameterId, principalTable: "DeviceParameters", principalColumn: "Id", onDelete: ReferentialAction.Cascade);
-                table.ForeignKey(name: "FK_DeviceTypeParameters_DeviceParameterDescriptions_DescriptionKey", column: x => x.DescriptionKey, principalTable: "DeviceParameterDescriptions", principalColumn: "Key", onDelete: ReferentialAction.Restrict);
+                table.ForeignKey(name: "FK_DTP_DP_ParameterId", column: x => x.ParameterId, principalTable: "DeviceParameters", principalColumn: "Id", onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(name: "FK_DTP_DPD_DescKey", column: x => x.DescriptionKey, principalTable: "DeviceParameterDescriptions", principalColumn: "Key", onDelete: ReferentialAction.Restrict);
             });
 
         migrationBuilder.CreateIndex(name: "IX_DeviceTypeParameters_ParameterId", table: "DeviceTypeParameters", column: "ParameterId");
