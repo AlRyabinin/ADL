@@ -1,6 +1,4 @@
 using System.Reflection;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using AdlpLib.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -56,8 +54,8 @@ public static class DeviceParameterCatalogSeeder
             .ConfigureAwait(false);
 
         var descriptionMap = existingDescriptions.ToDictionary(
-            x => x.Key,
-            StringComparer.OrdinalIgnoreCase);
+            x => x.Description,
+            StringComparer.Ordinal);
 
         int added = 0;
 
@@ -93,24 +91,21 @@ public static class DeviceParameterCatalogSeeder
             if(!string.IsNullOrWhiteSpace(seedRange))
                 parameter.ValueRange = seedRange;
 
-            // Keep a description edited in the database; populate only a new or broken reference.
-            if(!descriptionMap.ContainsKey(parameter.DescriptionKey))
+            // Сохраняем существующее описание; для нового параметра создаём запись справочника.
+            if(parameter.DescriptionId == 0 || parameter.Description is null)
             {
                 string description = BuildCommonDescription(group);
-                string descriptionKey = CreateDescriptionKey(description);
-
-                if(!descriptionMap.ContainsKey(descriptionKey))
+                if(!descriptionMap.TryGetValue(description, out var descriptionEntity))
                 {
-                    var descriptionEntity = new DeviceParameterDescriptionEntity
+                    descriptionEntity = new DeviceParameterDescriptionEntity
                     {
-                        Key = descriptionKey,
                         Description = description
                     };
                     db.DeviceParameterDescriptions.Add(descriptionEntity);
-                    descriptionMap.Add(descriptionKey, descriptionEntity);
+                    descriptionMap.Add(description, descriptionEntity);
                 }
 
-                parameter.DescriptionKey = descriptionKey;
+                parameter.Description = descriptionEntity;
             }
 
             parameter.CanGet = MergeAccessFlag(group.Select(x => x.CanGet));
@@ -132,14 +127,6 @@ public static class DeviceParameterCatalogSeeder
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return added;
-    }
-
-    /// <summary>Создаёт ключ SHA-256 для текста описания.</summary>
-    public static string CreateDescriptionKey(string description)
-    {
-        ArgumentNullException.ThrowIfNull(description);
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(description)))
-            .ToLowerInvariant();
     }
 
     private static bool IsPresent(IEnumerable<DeviceParameterSeedRow> rows, string deviceType) =>
