@@ -362,6 +362,12 @@ public sealed class DeviceParameterEntity
     /// <summary>Код типа устройства.</summary>
     public string DeviceCode { get; set; } = string.Empty;
 
+    /// <summary>Поддерживает ли параметр чтение через GET; null — не указано.</summary>
+    public bool? CanGet { get; set; }
+
+    /// <summary>Поддерживает ли параметр запись через SET; null — не указано.</summary>
+    public bool? CanSet { get; set; }
+
     /// <summary>Тип данных параметра (U8, U16, U32, STR и т. д.).</summary>
     public string DataType { get; set; } = string.Empty;
 
