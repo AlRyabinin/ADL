@@ -12,9 +12,27 @@ public partial class NormalizeDeviceParameterCatalog : Migration
         // Сохраняем исходные данные во временной таблице текущего соединения.
         // Постоянные таблицы с суффиксами Legacy не создаются.
         migrationBuilder.Sql("DROP TEMPORARY TABLE IF EXISTS `_DeviceParametersSource`;");
-        migrationBuilder.Sql("CREATE TEMPORARY TABLE `_DeviceParametersSource` AS SELECT * FROM `DeviceParameters`;");
+        // При повторном запуске после старой частично выполненной версии миграции
+        // исходные данные могли остаться в DeviceParameters_Legacy. Берём их,
+        // если такая таблица существует; иначе используем исходную DeviceParameters.
+        migrationBuilder.Sql(@"SET @adl_parameter_source =
+            IF(EXISTS(
+                SELECT 1 FROM information_schema.tables
+                WHERE table_schema = DATABASE()
+                  AND table_name = 'DeviceParameters_Legacy'),
+                'DeviceParameters_Legacy',
+                'DeviceParameters');
+            SET @adl_parameter_sql = CONCAT(
+                'CREATE TEMPORARY TABLE `_DeviceParametersSource` AS SELECT * FROM `',
+                @adl_parameter_source, '`');
+            PREPARE adl_parameter_stmt FROM @adl_parameter_sql;
+            EXECUTE adl_parameter_stmt;
+            DEALLOCATE PREPARE adl_parameter_stmt;");
 
-        migrationBuilder.DropTable(name: "DeviceParameters");
+        // Удаляем остатки неудачного предыдущего запуска в правильном порядке.
+        migrationBuilder.Sql("DROP TABLE IF EXISTS `DeviceTypeParameters`;");
+        migrationBuilder.Sql("DROP TABLE IF EXISTS `DeviceParameters`;");
+        migrationBuilder.Sql("DROP TABLE IF EXISTS `DeviceParameterDescriptions`;");
 
         migrationBuilder.Sql(@"CREATE TABLE `DeviceParameters` (
             `Id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -71,6 +89,8 @@ public partial class NormalizeDeviceParameterCatalog : Migration
                 AND parameter.`JsonName`=source.`JsonName`;");
 
         migrationBuilder.Sql("DROP TEMPORARY TABLE IF EXISTS `_DeviceParametersSource`;");
+        // Удаляем таблицу, оставшуюся от прежнего неудачного запуска.
+        migrationBuilder.Sql("DROP TABLE IF EXISTS `DeviceParameters_Legacy`;");
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
