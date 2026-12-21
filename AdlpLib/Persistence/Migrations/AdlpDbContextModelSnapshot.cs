@@ -42,9 +42,10 @@ namespace AdlpLib.Persistence.Migrations
 
             modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceParameterDescriptionEntity", b =>
                 {
-                    b.Property<string>("Key").IsRequired().HasMaxLength(64).HasColumnType("varchar(64)");
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
                     b.Property<string>("Description").IsRequired().HasColumnType("text");
-                    b.HasKey("Key");
+                    b.HasKey("Id");
                     b.ToTable("DeviceParameterDescriptions", (string)null);
                 });
 
@@ -55,7 +56,7 @@ namespace AdlpLib.Persistence.Migrations
                     b.Property<bool?>("CanGet").HasColumnType("tinyint(1)");
                     b.Property<bool?>("CanSet").HasColumnType("tinyint(1)");
                     b.Property<string>("DataType").IsRequired().HasMaxLength(32).HasColumnType("varchar(32)");
-                    b.Property<string>("DescriptionKey").IsRequired().HasMaxLength(64).HasColumnType("varchar(64)");
+                    b.Property<int>("DescriptionId").HasColumnType("int");
                     b.Property<int>("Index").HasColumnName("ParameterIndex").HasColumnType("int");
                     b.Property<bool>("IsPresentDc96").ValueGeneratedOnAdd().HasColumnType("tinyint(1)")
                         .HasColumnName("IsPresent_dc96").HasDefaultValue(false);
@@ -84,7 +85,7 @@ namespace AdlpLib.Persistence.Migrations
                     b.Property<string>("ValueRange").IsRequired().ValueGeneratedOnAdd()
                         .HasMaxLength(512).HasColumnType("varchar(512)").HasDefaultValue("");
                     b.HasKey("Id");
-                    b.HasIndex("DescriptionKey");
+                    b.HasIndex("DescriptionId");
                     b.HasIndex("ObjectType", "Index").IsUnique()
                         .HasDatabaseName("IX_DeviceParameters_ObjectType_Index");
                     b.ToTable("DeviceParameters", (string)null);
@@ -1256,10 +1257,12 @@ modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceEntity", b =>
 
                         modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceParameterEntity", b =>
                 {
-                    b.HasOne("AdlpLib.Persistence.Entities.DeviceParameterDescriptionEntity", null)
-                        .WithMany().HasForeignKey("DescriptionKey")
-                        .HasConstraintName("FK_DP_DPD_DescKey")
+                    b.HasOne("AdlpLib.Persistence.Entities.DeviceParameterDescriptionEntity", "Description")
+                        .WithMany().HasForeignKey("DescriptionId")
+                        .HasConstraintName("FK_DP_DPD_DescriptionId")
                         .OnDelete(DeleteBehavior.Restrict).IsRequired();
+
+                    b.Navigation("Description");
                 });
 
 modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceEntity", b =>
