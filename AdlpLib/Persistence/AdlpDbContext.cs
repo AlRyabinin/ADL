@@ -415,8 +415,8 @@ public sealed class AdlpDbContext : DbContext
         modelBuilder.Entity<DeviceParameterDescriptionEntity>(entity =>
         {
             entity.ToTable("DeviceParameterDescriptions");
-            entity.HasKey(x => x.Key);
-            entity.Property(x => x.Key).HasMaxLength(64).IsRequired();
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).ValueGeneratedOnAdd();
             entity.Property(x => x.Description)
                 .HasColumnType(isMySql ? "text" : "TEXT")
                 .IsRequired();
@@ -433,7 +433,7 @@ public sealed class AdlpDbContext : DbContext
             entity.Property(x => x.JsonName).HasMaxLength(128).IsRequired();
             entity.Property(x => x.Name).HasMaxLength(255).IsRequired();
             entity.Property(x => x.ValueRange).HasMaxLength(512).HasDefaultValue("").IsRequired();
-            entity.Property(x => x.DescriptionKey).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.DescriptionId).IsRequired();
             entity.Property(x => x.CanGet);
             entity.Property(x => x.CanSet);
             entity.Property(x => x.IsPresentDc96).HasColumnName("IsPresent_dc96").HasDefaultValue(false);
@@ -448,11 +448,11 @@ public sealed class AdlpDbContext : DbContext
             entity.Property(x => x.IsPresentPu6).HasColumnName("IsPresent_pu6").HasDefaultValue(false);
             entity.HasIndex(x => new { x.ObjectType, x.Index }).IsUnique()
                 .HasDatabaseName("IX_DeviceParameters_ObjectType_Index");
-            entity.HasIndex(x => x.DescriptionKey);
-            entity.HasOne<DeviceParameterDescriptionEntity>()
+            entity.HasIndex(x => x.DescriptionId);
+            entity.HasOne(x => x.Description)
                 .WithMany()
-                .HasForeignKey(x => x.DescriptionKey)
-                .HasConstraintName("FK_DP_DPD_DescKey")
+                .HasForeignKey(x => x.DescriptionId)
+                .HasConstraintName("FK_DP_DPD_DescriptionId")
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
