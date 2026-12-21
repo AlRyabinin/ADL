@@ -15,6 +15,10 @@ internal static class AdlpSchemaSql
 
     private static readonly string[] Sqlite =
     {
+        @"CREATE TABLE IF NOT EXISTS DeviceParameterDescriptions (
+            `Key` TEXT NOT NULL PRIMARY KEY,
+            Description TEXT NOT NULL
+        );",
         @"CREATE TABLE IF NOT EXISTS DeviceParameters (
             Id INTEGER PRIMARY KEY AUTOINCREMENT,
             ParameterIndex INTEGER NOT NULL,
@@ -22,20 +26,21 @@ internal static class AdlpSchemaSql
             DataType TEXT NOT NULL,
             JsonName TEXT NOT NULL,
             Name TEXT NOT NULL,
-            UNIQUE (ObjectType, ParameterIndex)
-        );",
-        @"CREATE TABLE IF NOT EXISTS DeviceParameterDescriptions (
-            `Key` TEXT NOT NULL PRIMARY KEY,
-            Description TEXT NOT NULL
-        );",
-        @"CREATE TABLE IF NOT EXISTS DeviceTypeParameters (
-            DeviceType TEXT NOT NULL,
-            ParameterId INTEGER NOT NULL,
+            ValueRange TEXT NOT NULL DEFAULT '',
             DescriptionKey TEXT NOT NULL,
             CanGet INTEGER NULL,
             CanSet INTEGER NULL,
-            PRIMARY KEY (DeviceType, ParameterId),
-            FOREIGN KEY (ParameterId) REFERENCES DeviceParameters(Id) ON DELETE CASCADE,
+            IsPresent_dc96 INTEGER NOT NULL DEFAULT 0,
+            IsPresent_dim220 INTEGER NOT NULL DEFAULT 0,
+            IsPresent_ikb INTEGER NOT NULL DEFAULT 0,
+            IsPresent_pixelgate INTEGER NOT NULL DEFAULT 0,
+            IsPresent_mobigate INTEGER NOT NULL DEFAULT 0,
+            IsPresent_netgate INTEGER NOT NULL DEFAULT 0,
+            IsPresent_netgate8 INTEGER NOT NULL DEFAULT 0,
+            IsPresent_pictgate INTEGER NOT NULL DEFAULT 0,
+            IsPresent_pu24 INTEGER NOT NULL DEFAULT 0,
+            IsPresent_pu6 INTEGER NOT NULL DEFAULT 0,
+            UNIQUE (ObjectType, ParameterIndex),
             FOREIGN KEY (DescriptionKey) REFERENCES DeviceParameterDescriptions(`Key`) ON DELETE RESTRICT
         );",
         @"CREATE TABLE IF NOT EXISTS Devices (
@@ -242,6 +247,10 @@ internal static class AdlpSchemaSql
 
     private static readonly string[] MySql =
     {
+        @"CREATE TABLE IF NOT EXISTS DeviceParameterDescriptions (
+            `Key` VARCHAR(64) NOT NULL PRIMARY KEY,
+            Description TEXT NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
         @"CREATE TABLE IF NOT EXISTS DeviceParameters (
             Id BIGINT AUTO_INCREMENT PRIMARY KEY,
             ParameterIndex INT NOT NULL,
@@ -249,24 +258,23 @@ internal static class AdlpSchemaSql
             DataType VARCHAR(32) NOT NULL,
             JsonName VARCHAR(128) NOT NULL,
             Name VARCHAR(255) NOT NULL,
-            UNIQUE KEY IX_DeviceParameters_ObjectType_Index (ObjectType, ParameterIndex)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
-        @"CREATE TABLE IF NOT EXISTS DeviceParameterDescriptions (
-            `Key` VARCHAR(64) NOT NULL PRIMARY KEY,
-            Description TEXT NOT NULL
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
-        @"CREATE TABLE IF NOT EXISTS DeviceTypeParameters (
-            DeviceType VARCHAR(100) NOT NULL,
-            ParameterId BIGINT NOT NULL,
+            ValueRange VARCHAR(512) NOT NULL DEFAULT '',
             DescriptionKey VARCHAR(64) NOT NULL,
             CanGet TINYINT(1) NULL,
             CanSet TINYINT(1) NULL,
-            PRIMARY KEY (DeviceType, ParameterId),
-            KEY IX_DeviceTypeParameters_ParameterId (ParameterId),
-            KEY IX_DeviceTypeParameters_DescriptionKey (DescriptionKey),
-            CONSTRAINT FK_DeviceTypeParameters_DeviceParameters_ParameterId
-                FOREIGN KEY (ParameterId) REFERENCES DeviceParameters(Id) ON DELETE CASCADE,
-            CONSTRAINT FK_DeviceTypeParameters_DeviceParameterDescriptions_DescriptionKey
+            IsPresent_dc96 TINYINT(1) NOT NULL DEFAULT 0,
+            IsPresent_dim220 TINYINT(1) NOT NULL DEFAULT 0,
+            IsPresent_ikb TINYINT(1) NOT NULL DEFAULT 0,
+            IsPresent_pixelgate TINYINT(1) NOT NULL DEFAULT 0,
+            IsPresent_mobigate TINYINT(1) NOT NULL DEFAULT 0,
+            IsPresent_netgate TINYINT(1) NOT NULL DEFAULT 0,
+            IsPresent_netgate8 TINYINT(1) NOT NULL DEFAULT 0,
+            IsPresent_pictgate TINYINT(1) NOT NULL DEFAULT 0,
+            IsPresent_pu24 TINYINT(1) NOT NULL DEFAULT 0,
+            IsPresent_pu6 TINYINT(1) NOT NULL DEFAULT 0,
+            UNIQUE KEY IX_DeviceParameters_ObjectType_Index (ObjectType, ParameterIndex),
+            KEY IX_DeviceParameters_DescriptionKey (DescriptionKey),
+            CONSTRAINT FK_DeviceParameters_DeviceParameterDescriptions_DescriptionKey
                 FOREIGN KEY (DescriptionKey) REFERENCES DeviceParameterDescriptions(`Key`) ON DELETE RESTRICT
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
         @"CREATE TABLE IF NOT EXISTS _audit_context (
