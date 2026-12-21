@@ -19,6 +19,7 @@ public sealed class AdlpDbContext : DbContext
     public DbSet<UserEntity> Users => Set<UserEntity>();
     public DbSet<UserPermissionEntity> UserPermissions => Set<UserPermissionEntity>();
     public DbSet<DeviceEntity> Devices => Set<DeviceEntity>();
+    public DbSet<DeviceParameterEntity> DeviceParameters => Set<DeviceParameterEntity>();
     public DbSet<ListSidEntity> ListSids => Set<ListSidEntity>();
     public DbSet<ObjectEntity> Objects => Set<ObjectEntity>();
     public DbSet<ListUuidEntity> ListUuids => Set<ListUuidEntity>();
@@ -408,6 +409,21 @@ public sealed class AdlpDbContext : DbContext
             entity.HasOne(x => x.UuidRecord).WithMany().HasForeignKey(x => x.PkListUuid).OnDelete(DeleteBehavior.Restrict);
             entity.Property(x => x.PkListSid).HasColumnName("PKlistSID").HasColumnType("char(8)").HasMaxLength(8).IsFixedLength();
             entity.HasOne(x => x.SidRecord).WithMany().HasForeignKey(x => x.PkListSid).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<DeviceParameterEntity>(entity =>
+        {
+            entity.ToTable("DeviceParameters");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).ValueGeneratedOnAdd();
+            entity.Property(x => x.Index).HasColumnName("ParameterIndex").IsRequired();
+            entity.Property(x => x.DeviceType).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.DeviceCode).HasMaxLength(50).IsRequired();
+            entity.Property(x => x.DataType).HasMaxLength(32).IsRequired();
+            entity.Property(x => x.JsonName).HasMaxLength(128).IsRequired();
+            entity.Property(x => x.Name).HasMaxLength(255).IsRequired();
+            entity.Property(x => x.Description).HasColumnType(isMySql ? "text" : "TEXT").IsRequired();
+            entity.HasIndex(x => new { x.DeviceCode, x.Index }).IsUnique();
         });
 
         modelBuilder.Entity<TaypeDeviceEntity>(entity =>
