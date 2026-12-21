@@ -1571,116 +1571,130 @@ namespace AdlpLib.Configuration.Application
         // ---------------------------------------------------------------------
 
         /// <summary>Возвращает общий каталог параметров с привязками к типам устройств.</summary>
+        /// <summary>Возвращает общий каталог параметров и описаний.</summary>
         public async Task<List<DeviceParameterCatalogRow>> GetDeviceParametersAsync(CancellationToken ct = default)
         {
             await using var db = CreateDbContext();
             return await (
-                from typeParameter in db.DeviceTypeParameters.AsNoTracking()
-                join parameter in db.DeviceParameters.AsNoTracking()
-                    on typeParameter.ParameterId equals parameter.Id
+                from parameter in db.DeviceParameters.AsNoTracking()
                 join description in db.DeviceParameterDescriptions.AsNoTracking()
-                    on typeParameter.DescriptionKey equals description.Key
-                orderby typeParameter.DeviceType, parameter.ObjectType, parameter.Index
+                    on parameter.DescriptionKey equals description.Key
+                orderby parameter.ObjectType, parameter.Index
                 select new DeviceParameterCatalogRow
                 {
                     Index = parameter.Index,
-                    DeviceType = typeParameter.DeviceType,
                     ObjectType = parameter.ObjectType,
-                    CanGet = typeParameter.CanGet,
-                    CanSet = typeParameter.CanSet,
+                    CanGet = parameter.CanGet,
+                    CanSet = parameter.CanSet,
                     DataType = parameter.DataType,
                     JsonName = parameter.JsonName,
                     Name = parameter.Name,
-                    Description = description.Description
+                    ValueRange = parameter.ValueRange,
+                    Description = description.Description,
+                    IsPresentDc96 = parameter.IsPresentDc96,
+                    IsPresentDim220 = parameter.IsPresentDim220,
+                    IsPresentIkb = parameter.IsPresentIkb,
+                    IsPresentPixelgate = parameter.IsPresentPixelgate,
+                    IsPresentMobigate = parameter.IsPresentMobigate,
+                    IsPresentNetgate = parameter.IsPresentNetgate,
+                    IsPresentNetgate8 = parameter.IsPresentNetgate8,
+                    IsPresentPictgate = parameter.IsPresentPictgate,
+                    IsPresentPu24 = parameter.IsPresentPu24,
+                    IsPresentPu6 = parameter.IsPresentPu6
                 }).ToListAsync(ct).ConfigureAwait(false);
         }
 
-        /// <summary>Сохраняет каталог, разделяя параметры, описания и связи с типами устройств.</summary>
+        /// <summary>Сохраняет параметры и описания в двух связанных таблицах.</summary>
         public async Task SaveDeviceParametersAsync(
             IReadOnlyCollection<DeviceParameterCatalogRow> parameters,
             CancellationToken ct = default)
         {
             ArgumentNullException.ThrowIfNull(parameters);
             var rows = parameters.ToList();
+
             foreach(var row in rows)
             {
                 if(row.Index < 0)
                     throw new ArgumentException("Индекс параметра не может быть отрицательным.");
-                if(string.IsNullOrWhiteSpace(row.DeviceType) || string.IsNullOrWhiteSpace(row.ObjectType) ||
-                   string.IsNullOrWhiteSpace(row.DataType) || string.IsNullOrWhiteSpace(row.JsonName) ||
+                if(string.IsNullOrWhiteSpace(row.ObjectType) ||
+                   string.IsNullOrWhiteSpace(row.DataType) ||
+                   string.IsNullOrWhiteSpace(row.JsonName) ||
                    string.IsNullOrWhiteSpace(row.Name))
-                    throw new ArgumentException("Заполните тип устройства, объект протокола, тип данных, название в JSON и название.");
+                {
+                    throw new ArgumentException(
+                        "Заполните индекс, тип объекта, тип данных, имя JSON и название параметра.");
+                }
 
-                row.DeviceType = row.DeviceType.Trim();
                 row.ObjectType = row.ObjectType.Trim().ToUpperInvariant();
                 row.DataType = row.DataType.Trim();
                 row.JsonName = row.JsonName.Trim();
                 row.Name = row.Name.Trim();
+                row.ValueRange = row.ValueRange?.Trim() ?? string.Empty;
                 row.Description = row.Description?.Trim() ?? string.Empty;
             }
 
             var duplicate = rows.GroupBy(
-                x => (Type: x.DeviceType.ToLowerInvariant(), Object: x.ObjectType, x.Index))
-                .FirstOrDefault(g => g.Count() > 1);
+                x => (Object: x.ObjectType, x.Index))
+                .FirstOrDefault(group => group.Count() > 1);
             if(duplicate != null)
-                throw new ArgumentException($"Параметр {duplicate.Key.Object}/{duplicate.Key.Index} повторяется для '{duplicate.Key.Type}'.");
-
-            var parameterGroups = rows.GroupBy(x => (x.ObjectType, x.Index)).ToList();
-            foreach(var group in parameterGroups)
             {
-                if(group.Select(x => x.DataType).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1 ||
-                   group.Select(x => x.JsonName).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1)
-                    throw new ArgumentException($"У общего параметра {group.Key.ObjectType}/{group.Key.Index} разные DataType или JsonName.");
+                throw new ArgumentException(
+                    $"Параметр {duplicate.Key.Object}/{duplicate.Key.Index} указан более одного раза.");
             }
 
             await using var db = CreateDbContext();
             await PrepareConnectionAsync(db, ct).ConfigureAwait(false);
             await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+
             try
             {
-                db.DeviceTypeParameters.RemoveRange(await db.DeviceTypeParameters.ToListAsync(ct).ConfigureAwait(false));
-                db.DeviceParameters.RemoveRange(await db.DeviceParameters.ToListAsync(ct).ConfigureAwait(false));
-                db.DeviceParameterDescriptions.RemoveRange(await db.DeviceParameterDescriptions.ToListAsync(ct).ConfigureAwait(false));
+                db.DeviceParameters.RemoveRange(
+                    await db.DeviceParameters.ToListAsync(ct).ConfigureAwait(false));
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
-                var parameterEntities = parameterGroups.Select(group =>
-                {
-                    var row = group.First();
-                    var displayName = group
-                        .Where(x => !string.Equals(x.Name, x.JsonName, StringComparison.OrdinalIgnoreCase))
-                        .Select(x => x.Name).FirstOrDefault() ?? row.Name;
-                    return new DeviceParameterEntity
-                    {
-                        Index = row.Index,
-                        ObjectType = row.ObjectType,
-                        DataType = row.DataType,
-                        JsonName = row.JsonName,
-                        Name = displayName
-                    };
-                }).ToList();
-                db.DeviceParameters.AddRange(parameterEntities);
+                db.DeviceParameterDescriptions.RemoveRange(
+                    await db.DeviceParameterDescriptions.ToListAsync(ct).ConfigureAwait(false));
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
-                var parameterMap = parameterEntities.ToDictionary(
-                    x => $"{x.ObjectType}\u001f{x.Index}", StringComparer.OrdinalIgnoreCase);
-                var descriptionEntities = rows.Select(x => x.Description).Distinct(StringComparer.Ordinal)
+                var descriptions = rows
+                    .Select(row => row.Description)
+                    .Distinct(StringComparer.Ordinal)
                     .Select(description => new DeviceParameterDescriptionEntity
                     {
                         Key = DeviceParameterCatalogSeeder.CreateDescriptionKey(description),
                         Description = description
-                    }).ToList();
-                db.DeviceParameterDescriptions.AddRange(descriptionEntities);
+                    })
+                    .ToList();
+
+                db.DeviceParameterDescriptions.AddRange(descriptions);
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
-                var descriptionMap = descriptionEntities.ToDictionary(x => x.Description, x => x.Key, StringComparer.Ordinal);
-                db.DeviceTypeParameters.AddRange(rows.Select(row => new DeviceTypeParameterEntity
+                var descriptionMap = descriptions.ToDictionary(
+                    x => x.Description, x => x.Key, StringComparer.Ordinal);
+
+                db.DeviceParameters.AddRange(rows.Select(row => new DeviceParameterEntity
                 {
-                    DeviceType = row.DeviceType,
-                    ParameterId = parameterMap[$"{row.ObjectType}\u001f{row.Index}"].Id,
+                    Index = row.Index,
+                    ObjectType = row.ObjectType,
+                    DataType = row.DataType,
+                    JsonName = row.JsonName,
+                    Name = row.Name,
+                    ValueRange = row.ValueRange,
                     DescriptionKey = descriptionMap[row.Description],
                     CanGet = row.CanGet,
-                    CanSet = row.CanSet
+                    CanSet = row.CanSet,
+                    IsPresentDc96 = row.IsPresentDc96,
+                    IsPresentDim220 = row.IsPresentDim220,
+                    IsPresentIkb = row.IsPresentIkb,
+                    IsPresentPixelgate = row.IsPresentPixelgate,
+                    IsPresentMobigate = row.IsPresentMobigate,
+                    IsPresentNetgate = row.IsPresentNetgate,
+                    IsPresentNetgate8 = row.IsPresentNetgate8,
+                    IsPresentPictgate = row.IsPresentPictgate,
+                    IsPresentPu24 = row.IsPresentPu24,
+                    IsPresentPu6 = row.IsPresentPu6
                 }));
+
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
                 await tx.CommitAsync(ct).ConfigureAwait(false);
             }
