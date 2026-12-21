@@ -21,7 +21,6 @@ public sealed class AdlpDbContext : DbContext
     public DbSet<DeviceEntity> Devices => Set<DeviceEntity>();
     public DbSet<DeviceParameterEntity> DeviceParameters => Set<DeviceParameterEntity>();
     public DbSet<DeviceParameterDescriptionEntity> DeviceParameterDescriptions => Set<DeviceParameterDescriptionEntity>();
-    public DbSet<DeviceTypeParameterEntity> DeviceTypeParameters => Set<DeviceTypeParameterEntity>();
     public DbSet<ListSidEntity> ListSids => Set<ListSidEntity>();
     public DbSet<ObjectEntity> Objects => Set<ObjectEntity>();
     public DbSet<ListUuidEntity> ListUuids => Set<ListUuidEntity>();
@@ -413,6 +412,16 @@ public sealed class AdlpDbContext : DbContext
             entity.HasOne(x => x.SidRecord).WithMany().HasForeignKey(x => x.PkListSid).OnDelete(DeleteBehavior.Restrict);
         });
 
+        modelBuilder.Entity<DeviceParameterDescriptionEntity>(entity =>
+        {
+            entity.ToTable("DeviceParameterDescriptions");
+            entity.HasKey(x => x.Key);
+            entity.Property(x => x.Key).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.Description)
+                .HasColumnType(isMySql ? "text" : "TEXT")
+                .IsRequired();
+        });
+
         modelBuilder.Entity<DeviceParameterEntity>(entity =>
         {
             entity.ToTable("DeviceParameters");
@@ -423,32 +432,26 @@ public sealed class AdlpDbContext : DbContext
             entity.Property(x => x.DataType).HasMaxLength(32).IsRequired();
             entity.Property(x => x.JsonName).HasMaxLength(128).IsRequired();
             entity.Property(x => x.Name).HasMaxLength(255).IsRequired();
-            entity.HasIndex(x => new { x.ObjectType, x.Index }).IsUnique()
-                .HasDatabaseName("IX_DeviceParameters_ObjectType_Index");
-        });
-
-        modelBuilder.Entity<DeviceParameterDescriptionEntity>(entity =>
-        {
-            entity.ToTable("DeviceParameterDescriptions");
-            entity.HasKey(x => x.Key);
-            entity.Property(x => x.Key).HasMaxLength(64).IsRequired();
-            entity.Property(x => x.Description).HasColumnType(isMySql ? "text" : "TEXT").IsRequired();
-        });
-
-        modelBuilder.Entity<DeviceTypeParameterEntity>(entity =>
-        {
-            entity.ToTable("DeviceTypeParameters");
-            entity.HasKey(x => new { x.DeviceType, x.ParameterId });
-            entity.Property(x => x.DeviceType).HasMaxLength(100).IsRequired();
-            entity.Property(x => x.ParameterId).IsRequired();
+            entity.Property(x => x.ValueRange).HasMaxLength(512).HasDefaultValue("").IsRequired();
             entity.Property(x => x.DescriptionKey).HasMaxLength(64).IsRequired();
             entity.Property(x => x.CanGet);
             entity.Property(x => x.CanSet);
-            entity.HasIndex(x => x.ParameterId);
+            entity.Property(x => x.IsPresentDc96).HasColumnName("IsPresent_dc96").HasDefaultValue(false);
+            entity.Property(x => x.IsPresentDim220).HasColumnName("IsPresent_dim220").HasDefaultValue(false);
+            entity.Property(x => x.IsPresentIkb).HasColumnName("IsPresent_ikb").HasDefaultValue(false);
+            entity.Property(x => x.IsPresentPixelgate).HasColumnName("IsPresent_pixelgate").HasDefaultValue(false);
+            entity.Property(x => x.IsPresentMobigate).HasColumnName("IsPresent_mobigate").HasDefaultValue(false);
+            entity.Property(x => x.IsPresentNetgate).HasColumnName("IsPresent_netgate").HasDefaultValue(false);
+            entity.Property(x => x.IsPresentNetgate8).HasColumnName("IsPresent_netgate8").HasDefaultValue(false);
+            entity.Property(x => x.IsPresentPictgate).HasColumnName("IsPresent_pictgate").HasDefaultValue(false);
+            entity.Property(x => x.IsPresentPu24).HasColumnName("IsPresent_pu24").HasDefaultValue(false);
+            entity.Property(x => x.IsPresentPu6).HasColumnName("IsPresent_pu6").HasDefaultValue(false);
+            entity.HasIndex(x => new { x.ObjectType, x.Index }).IsUnique()
+                .HasDatabaseName("IX_DeviceParameters_ObjectType_Index");
             entity.HasIndex(x => x.DescriptionKey);
-            entity.HasOne<DeviceParameterEntity>().WithMany().HasForeignKey(x => x.ParameterId)
-                .OnDelete(DeleteBehavior.Cascade);
-            entity.HasOne<DeviceParameterDescriptionEntity>().WithMany().HasForeignKey(x => x.DescriptionKey)
+            entity.HasOne<DeviceParameterDescriptionEntity>()
+                .WithMany()
+                .HasForeignKey(x => x.DescriptionKey)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
