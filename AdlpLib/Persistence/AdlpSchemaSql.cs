@@ -20,11 +20,12 @@ internal static class AdlpSchemaSql
             ParameterIndex INTEGER NOT NULL,
             DeviceType TEXT NOT NULL,
             DeviceCode TEXT NOT NULL,
+            ObjectType TEXT NOT NULL DEFAULT 'DEVICE',
             DataType TEXT NOT NULL,
             JsonName TEXT NOT NULL,
             Name TEXT NOT NULL,
             Description TEXT NOT NULL,
-            UNIQUE (DeviceCode, ParameterIndex)
+            UNIQUE (DeviceCode, ObjectType, ParameterIndex)
         );",
         @"CREATE TABLE IF NOT EXISTS Devices (
             Id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -235,11 +236,12 @@ internal static class AdlpSchemaSql
             ParameterIndex INT NOT NULL,
             DeviceType VARCHAR(100) NOT NULL,
             DeviceCode VARCHAR(50) NOT NULL,
+            ObjectType VARCHAR(32) NOT NULL DEFAULT 'DEVICE',
             DataType VARCHAR(32) NOT NULL,
             JsonName VARCHAR(128) NOT NULL,
             Name VARCHAR(255) NOT NULL,
             Description TEXT NOT NULL,
-            UNIQUE KEY UX_DeviceParameters_DeviceCode_ParameterIndex (DeviceCode, ParameterIndex)
+            UNIQUE KEY IX_DeviceParameters_DeviceCode_ObjectType_Index (DeviceCode, ObjectType, ParameterIndex)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
         @"CREATE TABLE IF NOT EXISTS _audit_context (
             `key` VARCHAR(255) NOT NULL PRIMARY KEY,
