@@ -1260,6 +1260,7 @@ modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceEntity", b =>
                 {
                     b.HasOne("AdlpLib.Persistence.Entities.DeviceParameterDescriptionEntity", null)
                         .WithMany().HasForeignKey("DescriptionKey")
+                        .HasConstraintName("FK_DP_DPD_DescKey")
                         .OnDelete(DeleteBehavior.Restrict).IsRequired();
                 });
 
