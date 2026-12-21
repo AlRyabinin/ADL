@@ -68,6 +68,8 @@ public sealed class DeviceParametersForm : Window
         AddTextColumn("Тип устройства", nameof(DeviceParameterEntity.DeviceType), 1.2);
         AddTextColumn("Код устройства", nameof(DeviceParameterEntity.DeviceCode), 0.9);
         AddTextColumn("Объект", nameof(DeviceParameterEntity.ObjectType), 0.95);
+        AddAccessColumn("GET", nameof(DeviceParameterEntity.CanGet));
+        AddAccessColumn("SET", nameof(DeviceParameterEntity.CanSet));
         AddTextColumn("Тип данных", nameof(DeviceParameterEntity.DataType), 0.75);
         AddTextColumn("Название в JSON", nameof(DeviceParameterEntity.JsonName), 1.2);
         AddTextColumn("Название", nameof(DeviceParameterEntity.Name), 1.2);
@@ -114,6 +116,17 @@ public sealed class DeviceParametersForm : Window
         });
     }
 
+    private void AddAccessColumn(string header, string property)
+    {
+        _grid.Columns.Add(new DataGridCheckBoxColumn
+        {
+            Header = header,
+            Binding = new Binding(property) { Mode = BindingMode.TwoWay },
+            IsThreeState = true,
+            Width = new DataGridLength(0.55, DataGridLengthUnitType.Star)
+        });
+    }
+
     private void AddRow()
     {
         var row = new DeviceParameterEntity
@@ -122,6 +135,8 @@ public sealed class DeviceParametersForm : Window
             DeviceType = "",
             DeviceCode = "",
             ObjectType = "DEVICE",
+            CanGet = null,
+            CanSet = null,
             DataType = "U8",
             JsonName = "",
             Name = "",
