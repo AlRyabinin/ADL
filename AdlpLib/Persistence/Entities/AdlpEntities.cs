@@ -393,6 +393,8 @@ public sealed class DeviceParameterDescriptionEntity
     public int Id { get; set; }
     /// <summary>Текст описания параметра.</summary>
     public string Description { get; set; } = string.Empty;
+    /// <summary>Язык текста описания, например РУ.</summary>
+    public string Language { get; set; } = "РУ";
 }
 
 /// <summary>Плоская модель каталога параметров для интерфейса редактирования.</summary>
@@ -407,6 +409,7 @@ public sealed class DeviceParameterCatalogRow
     public bool? CanGet { get; set; }
     public bool? CanSet { get; set; }
     public string Description { get; set; } = string.Empty;
+    public string Language { get; set; } = "РУ";
     public bool IsPresentDc96 { get; set; }
     public bool IsPresentDim220 { get; set; }
     public bool IsPresentIkb { get; set; }
