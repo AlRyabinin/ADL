@@ -135,14 +135,14 @@ public partial class UseNumericDescriptionId : Migration
             principalColumn: "Key",
             onDelete: ReferentialAction.Restrict);
 
-        migrationBuilder.DropUniqueConstraint(
-            name: "AK_DeviceParameterDescriptions_Key",
-            table: "DeviceParameterDescriptions");
-
         migrationBuilder.Sql(@"ALTER TABLE `DeviceParameterDescriptions`
             DROP PRIMARY KEY,
             DROP COLUMN `Id`,
             ADD PRIMARY KEY (`Key`);");
+
+        migrationBuilder.DropUniqueConstraint(
+            name: "AK_DeviceParameterDescriptions_Key",
+            table: "DeviceParameterDescriptions");
 
         migrationBuilder.DropColumn(
             name: "DescriptionId",
