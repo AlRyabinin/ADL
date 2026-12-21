@@ -15,7 +15,7 @@ namespace AdlpLib.Persistence.Migrations
     [Migration("20261221140000_AddDeviceParameterObjectType")]
     partial class AddDeviceParameterObjectType : Migration
     {
-        protected override void BuildModel(ModelBuilder modelBuilder)
+        protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
