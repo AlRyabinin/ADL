@@ -1578,7 +1578,7 @@ namespace AdlpLib.Configuration.Application
             return await (
                 from parameter in db.DeviceParameters.AsNoTracking()
                 join description in db.DeviceParameterDescriptions.AsNoTracking()
-                    on parameter.DescriptionKey equals description.Key
+                    on parameter.DescriptionId equals description.Id
                 orderby parameter.ObjectType, parameter.Index
                 select new DeviceParameterCatalogRow
                 {
@@ -1661,7 +1661,6 @@ namespace AdlpLib.Configuration.Application
                     .Distinct(StringComparer.Ordinal)
                     .Select(description => new DeviceParameterDescriptionEntity
                     {
-                        Key = DeviceParameterCatalogSeeder.CreateDescriptionKey(description),
                         Description = description
                     })
                     .ToList();
@@ -1670,7 +1669,7 @@ namespace AdlpLib.Configuration.Application
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
                 var descriptionMap = descriptions.ToDictionary(
-                    x => x.Description, x => x.Key, StringComparer.Ordinal);
+                    x => x.Description, x => x.Id, StringComparer.Ordinal);
 
                 db.DeviceParameters.AddRange(rows.Select(row => new DeviceParameterEntity
                 {
@@ -1680,7 +1679,7 @@ namespace AdlpLib.Configuration.Application
                     JsonName = row.JsonName,
                     Name = row.Name,
                     ValueRange = row.ValueRange,
-                    DescriptionKey = descriptionMap[row.Description],
+                    DescriptionId = descriptionMap[row.Description],
                     CanGet = row.CanGet,
                     CanSet = row.CanSet,
                     IsPresentDc96 = row.IsPresentDc96,
