@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace AdlpLib.Persistence.Migrations
 {
     [DbContext(typeof(AdlpDbContext))]
-    [Migration("20261221160000_AddDeviceParameterAccessFlags")]
-    partial class AddDeviceParameterAccessFlags : Migration
+    [Migration("20261221140000_AddDeviceParameterObjectType")]
+    partial class AddDeviceParameterObjectType : Migration
     {
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
@@ -49,12 +49,6 @@ namespace AdlpLib.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<bool?>("CanGet")
-                        .HasColumnType("tinyint(1)");
-
-                    b.Property<bool?>("CanSet")
-                        .HasColumnType("tinyint(1)");
 
                     b.Property<string>("DataType")
                         .IsRequired()
