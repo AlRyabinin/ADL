@@ -202,7 +202,8 @@ public static class AdlpDatabaseInitializer
             await ExecuteSqliteAsync(connection, "DROP TABLE IF EXISTS DeviceParameterDescriptions_New;", ct).ConfigureAwait(false);
             await ExecuteSqliteAsync(connection, @"CREATE TABLE DeviceParameterDescriptions_New (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                Description TEXT NOT NULL
+                Description TEXT NOT NULL,
+                Language TEXT NOT NULL DEFAULT 'РУ'
             );", ct).ConfigureAwait(false);
 
             await ExecuteSqliteAsync(connection, @"CREATE TABLE DeviceParameters_New (
@@ -238,9 +239,9 @@ public static class AdlpDatabaseInitializer
                 int descriptionId;
                 await using(var descriptionCommand = connection.CreateCommand())
                 {
-                    descriptionCommand.CommandText = @"INSERT INTO DeviceParameterDescriptions_New (Description)
-                        SELECT @description
-                        WHERE NOT EXISTS (SELECT 1 FROM DeviceParameterDescriptions_New WHERE Description = @description);";
+                    descriptionCommand.CommandText = @"INSERT INTO DeviceParameterDescriptions_New (Description, Language)
+                        SELECT @description, 'РУ'
+                        WHERE NOT EXISTS (SELECT 1 FROM DeviceParameterDescriptions_New WHERE Description = @description AND Language = 'РУ');";
                     AddSqliteParameter(descriptionCommand, "@description", descriptionText);
                     await descriptionCommand.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
                 }
