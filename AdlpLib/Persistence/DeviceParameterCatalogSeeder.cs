@@ -54,8 +54,7 @@ public static class DeviceParameterCatalogSeeder
             .ConfigureAwait(false);
 
         var descriptionMap = existingDescriptions.ToDictionary(
-            x => x.Description,
-            StringComparer.Ordinal);
+            x => (x.Description, x.Language));
         var descriptionById = existingDescriptions.ToDictionary(x => x.Id);
 
         int added = 0;
@@ -100,14 +99,14 @@ public static class DeviceParameterCatalogSeeder
             else
             {
                 string description = BuildCommonDescription(group);
-                if(!descriptionMap.TryGetValue(description, out var descriptionEntity))
+                if(!descriptionMap.TryGetValue((description, "РУ"), out var descriptionEntity))
                 {
                     descriptionEntity = new DeviceParameterDescriptionEntity
                     {
                         Description = description
                     };
                     db.DeviceParameterDescriptions.Add(descriptionEntity);
-                    descriptionMap.Add(description, descriptionEntity);
+                    descriptionMap.Add((description, "РУ"), descriptionEntity);
                 }
                 parameter.Description = descriptionEntity;
             }
