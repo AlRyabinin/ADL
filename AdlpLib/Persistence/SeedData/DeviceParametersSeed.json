@@ -7,7 +7,7 @@
     "DataType": "STR",
     "JsonName": "ChannelName",
     "Name": "Имя канала",
-    "Description": "96. Имя, до 31 байта windows-1251",
+    "Description": "Имя, до 31 байта windows-1251",
     "CanGet": true,
     "CanSet": true
   },
@@ -19,7 +19,7 @@
     "DataType": "U16",
     "JsonName": "ChannelIndex",
     "Name": "Индекс канала",
-    "Description": "96. Глобальный номер; вычисляется из base + local - 1. Только чтение",
+    "Description": "Глобальный номер; вычисляется из base + local - 1. Только чтение",
     "CanGet": true,
     "CanSet": false
   },
@@ -31,7 +31,7 @@
     "DataType": "U8",
     "JsonName": "ChannelControl",
     "Name": "Тип управления каналом",
-    "Description": "96. 0 — прямое/DC, 1 — DMX",
+    "Description": "0 — прямое/DC, 1 — DMX",
     "CanGet": true,
     "CanSet": true
   },
@@ -43,7 +43,7 @@
     "DataType": "U32",
     "JsonName": "ChannelStreamId",
     "Name": "Поток канала",
-    "Description": "96. Упакованный поток: (type << 16) | universe",
+    "Description": "Упакованный поток: (type << 16) | universe",
     "CanGet": true,
     "CanSet": true
   },
@@ -55,7 +55,7 @@
     "DataType": "U16",
     "JsonName": "ChannelPatch",
     "Name": "DMX-патч",
-    "Description": "96. Патч DMX, 0..512; 0 — без патча",
+    "Description": "Патч DMX, 0..512; 0 — без патча",
     "CanGet": true,
     "CanSet": true
   },
@@ -67,7 +67,7 @@
     "DataType": "U8",
     "JsonName": "ChannelWide",
     "Name": "Разрядность канала",
-    "Description": "96. 0 — 8 бит, 1 — 16 бит. DC96 принимает 16-бит, но полки ведут 8-битное значение",
+    "Description": "0 — 8 бит, 1 — 16 бит. DC96 принимает 16-бит, но полки ведут 8-битное значение",
     "CanGet": true,
     "CanSet": true
   },
@@ -79,7 +79,7 @@
     "DataType": "U8",
     "JsonName": "ChannelType",
     "Name": "Тип канала",
-    "Description": "96. Тип канала пульта; DC96 не поддерживает",
+    "Description": "Тип канала пульта; DC96 не поддерживает",
     "CanGet": false,
     "CanSet": false
   },
@@ -91,7 +91,7 @@
     "DataType": "U8",
     "JsonName": "ChannelCurve",
     "Name": "Кривая канала",
-    "Description": "96. Кривая: 0 LINEAR, 1 S-CURVE, 2 NONDIM, 3 PARK. Значения >3 дают нулевой выход",
+    "Description": "Кривая: 0 LINEAR, 1 S-CURVE, 2 NONDIM, 3 PARK. Значения >3 дают нулевой выход",
     "CanGet": true,
     "CanSet": true
   },
@@ -103,7 +103,7 @@
     "DataType": "U8",
     "JsonName": "ChannelPreheat",
     "Name": "Преднакал",
-    "Description": "96. Преднакал, 0..100 %",
+    "Description": "Преднакал, 0..100 %",
     "CanGet": true,
     "CanSet": true
   },
@@ -115,7 +115,7 @@
     "DataType": "U8",
     "JsonName": "ChannelLimit",
     "Name": "Ограничение уровня",
-    "Description": "96. Лимит, 0..100 %",
+    "Description": "Лимит, 0..100 %",
     "CanGet": true,
     "CanSet": true
   },
@@ -127,7 +127,7 @@
     "DataType": "U32",
     "JsonName": "ChannelSwitchDelay",
     "Name": "Задержка переключения",
-    "Description": "96. Задержка переключения, мс",
+    "Description": "Задержка переключения, мс",
     "CanGet": true,
     "CanSet": true
   },
@@ -547,7 +547,7 @@
     "DataType": "U32",
     "JsonName": "IgmpAddress",
     "Name": "Адрес IGMP-подписки",
-    "Description": "32. Multicast-подписка; index = 1..32",
+    "Description": "Multicast-подписка; index = 1..32",
     "CanGet": true,
     "CanSet": true
   },
@@ -559,7 +559,7 @@
     "DataType": "U32",
     "JsonName": "StreamId",
     "Name": "Идентификатор потока",
-    "Description": "3. (type << 16) | universe",
+    "Description": "(type << 16) | universe",
     "CanGet": true,
     "CanSet": true
   },
@@ -571,7 +571,7 @@
     "DataType": "U16",
     "JsonName": "StreamStart",
     "Name": "Начальный адрес потока",
-    "Description": "3. Стартовый адрес потока, 1..512",
+    "Description": "Стартовый адрес потока, 1..512",
     "CanGet": true,
     "CanSet": true
   },
@@ -1123,7 +1123,7 @@
     "DataType": "U32",
     "JsonName": "IgmpAddress",
     "Name": "Адрес IGMP-подписки",
-    "Description": "32. Multicast-подписка; index = 1..32",
+    "Description": "Multicast-подписка; index = 1..32",
     "CanGet": true,
     "CanSet": true
   },
@@ -1159,7 +1159,7 @@
     "DataType": "STR",
     "JsonName": "ChannelName",
     "Name": "Имя канала",
-    "Description": "24. Имя канала, до 31 байта в windows-1251; в прошивке strncpy с завершающим NUL",
+    "Description": "Имя канала, до 31 байта в windows-1251; в прошивке strncpy с завершающим NUL",
     "CanGet": true,
     "CanSet": true
   },
@@ -1171,7 +1171,7 @@
     "DataType": "U16",
     "JsonName": "ChannelIndex",
     "Name": "Индекс канала",
-    "Description": "24. Глобальный номер канала; вычисляется как base + local - 1. Только чтение",
+    "Description": "Глобальный номер канала; вычисляется как base + local - 1. Только чтение",
     "CanGet": true,
     "CanSet": false
   },
@@ -1183,7 +1183,7 @@
     "DataType": "U8",
     "JsonName": "ChannelControl",
     "Name": "Тип управления каналом",
-    "Description": "24. 0 — прямое/DC, 1 — DMX. Запись может быть отклонена, пока канал удерживается локальным управлением",
+    "Description": "0 — прямое/DC, 1 — DMX. Запись может быть отклонена, пока канал удерживается локальным управлением",
     "CanGet": true,
     "CanSet": true
   },
@@ -1195,7 +1195,7 @@
     "DataType": "U32",
     "JsonName": "ChannelStreamId",
     "Name": "Поток канала",
-    "Description": "24. Упакованный идентификатор потока: (type << 16) | universe. См. §5.1",
+    "Description": "Упакованный идентификатор потока: (type << 16) | universe. См. §5.1",
     "CanGet": true,
     "CanSet": true
   },
@@ -1207,7 +1207,7 @@
     "DataType": "U16",
     "JsonName": "ChannelPatch",
     "Name": "DMX-патч",
-    "Description": "24. Патч DMX. Фактическая проверка в set_patch: 0..511; 0 — без патча, 512 молча не принимается (хотя комментарий обещает 1..512)",
+    "Description": "Патч DMX. Фактическая проверка в set_patch: 0..511; 0 — без патча, 512 молча не принимается (хотя комментарий обещает 1..512)",
     "CanGet": true,
     "CanSet": true
   },
@@ -1219,7 +1219,7 @@
     "DataType": "U8",
     "JsonName": "ChannelWide",
     "Name": "Разрядность канала",
-    "Description": "24. 0 — 8 бит, 1 — 16 бит DMX. Для реле влияет только на порог/интерпретацию значения",
+    "Description": "0 — 8 бит, 1 — 16 бит DMX. Для реле влияет только на порог/интерпретацию значения",
     "CanGet": true,
     "CanSet": true
   },
@@ -1231,7 +1231,7 @@
     "DataType": "U8",
     "JsonName": "ChannelType",
     "Name": "Тип канала",
-    "Description": "24. Тип канала пульта; у IKB не обрабатывается",
+    "Description": "Тип канала пульта; у IKB не обрабатывается",
     "CanGet": false,
     "CanSet": false
   },
@@ -1243,7 +1243,7 @@
     "DataType": "U8",
     "JsonName": "ChannelCurve",
     "Name": "Кривая канала",
-    "Description": "24. Номер кривой, 0..255; принимается и хранится. Для релейного IKB не влияет на выход",
+    "Description": "Номер кривой, 0..255; принимается и хранится. Для релейного IKB не влияет на выход",
     "CanGet": true,
     "CanSet": true
   },
@@ -1255,7 +1255,7 @@
     "DataType": "U8",
     "JsonName": "ChannelPreheat",
     "Name": "Преднакал",
-    "Description": "24. Преднакал, 0..100 %; принимается и хранится. Для релейного IKB не влияет на выход",
+    "Description": "Преднакал, 0..100 %; принимается и хранится. Для релейного IKB не влияет на выход",
     "CanGet": true,
     "CanSet": true
   },
@@ -1267,7 +1267,7 @@
     "DataType": "U8",
     "JsonName": "ChannelLimit",
     "Name": "Ограничение уровня",
-    "Description": "24. Лимит, 0..100 %; принимается и хранится. Для релейного IKB не влияет на выход",
+    "Description": "Лимит, 0..100 %; принимается и хранится. Для релейного IKB не влияет на выход",
     "CanGet": true,
     "CanSet": true
   },
@@ -1279,7 +1279,7 @@
     "DataType": "U32",
     "JsonName": "ChannelSwitchDelay",
     "Name": "Задержка переключения",
-    "Description": "24. Задержка между сменами состояния, мс",
+    "Description": "Задержка между сменами состояния, мс",
     "CanGet": true,
     "CanSet": true
   },
@@ -1531,7 +1531,7 @@
     "DataType": "U32",
     "JsonName": "IgmpAddress",
     "Name": "Адрес IGMP-подписки",
-    "Description": "32. Адрес multicast-группы; index = 1..32 (слот). 0 — очистить слот",
+    "Description": "Адрес multicast-группы; index = 1..32 (слот). 0 — очистить слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -1819,7 +1819,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRecordable",
     "Name": "Запись конвейера",
-    "Description": "4. 1..N | 0/1 диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0/1 диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -1831,7 +1831,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceA",
     "Name": "Источник A конвейера",
-    "Description": "4. 1..N | StreamId диапазон индексов конвейера 1..4",
+    "Description": "1..N | StreamId диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -1843,7 +1843,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceB",
     "Name": "Источник B конвейера",
-    "Description": "4. 1..N | StreamId диапазон индексов конвейера 1..4",
+    "Description": "1..N | StreamId диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -1855,7 +1855,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceC",
     "Name": "Источник C конвейера",
-    "Description": "4. 1..N | StreamId диапазон индексов конвейера 1..4",
+    "Description": "1..N | StreamId диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -1867,7 +1867,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorDestination",
     "Name": "Назначение конвейера",
-    "Description": "4. 1..N | StreamId диапазон индексов конвейера 1..4",
+    "Description": "1..N | StreamId диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -1879,7 +1879,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSourceSelect",
     "Name": "Выбор источника конвейера",
-    "Description": "4. 1..N | 0=A, 1=сумма B/C, 2=приоритет B над C диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0=A, 1=сумма B/C, 2=приоритет B над C диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -1891,7 +1891,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSumType",
     "Name": "Алгоритм суммирования",
-    "Description": "4. 1..N | 0=максимум, 1=последний активный, 2=замена диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0=максимум, 1=последний активный, 2=замена диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -1903,7 +1903,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBFrom",
     "Name": "Начало диапазона B",
-    "Description": "4. 1..N | замена B, с канала диапазон индексов конвейера 1..4",
+    "Description": "1..N | замена B, с канала диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -1915,7 +1915,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBTo",
     "Name": "Конец диапазона B",
-    "Description": "4. 1..N | замена B, по канал диапазон индексов конвейера 1..4",
+    "Description": "1..N | замена B, по канал диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -1927,7 +1927,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCFrom",
     "Name": "Начало диапазона C",
-    "Description": "4. 1..N | замена C, с канала диапазон индексов конвейера 1..4",
+    "Description": "1..N | замена C, с канала диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -1939,7 +1939,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCTo",
     "Name": "Конец диапазона C",
-    "Description": "4. 1..N | замена C, по канал диапазон индексов конвейера 1..4",
+    "Description": "1..N | замена C, по канал диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -1951,7 +1951,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorFrequency",
     "Name": "Частота конвейера",
-    "Description": "4. 1..N | 0 — постоянно; >2 приводится к 0 диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0 — постоянно; >2 приводится к 0 диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -1963,7 +1963,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorTimeouted",
     "Name": "Флаг таймаута",
-    "Description": "4. 1..N | 0/1; флаг таймаута диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0/1; флаг таймаута диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -1975,7 +1975,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRdmEnabled",
     "Name": "Разрешение RDM",
-    "Description": "4. 1..N | 0/1 диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0/1 диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -1987,7 +1987,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorCount",
     "Name": "Количество конвейеров",
-    "Description": "4. 0 | RO, фактическое число конвейеров диапазон индексов конвейера 1..4",
+    "Description": "0 | RO, фактическое число конвейеров диапазон индексов конвейера 1..4",
     "CanGet": true,
     "CanSet": false
   },
@@ -1999,7 +1999,7 @@
     "DataType": "U32",
     "JsonName": "IgmpAddress",
     "Name": "Адрес IGMP-подписки",
-    "Description": "32. Подписка IGMP, слоты 1..32; backup-секция IGMP",
+    "Description": "Подписка IGMP, слоты 1..32; backup-секция IGMP",
     "CanGet": null,
     "CanSet": null
   },
@@ -2011,7 +2011,7 @@
     "DataType": "STR",
     "JsonName": "ChannelName",
     "Name": "Имя канала",
-    "Description": "20. пусто — str_config_pixelgate_channel_params.name",
+    "Description": "пусто — str_config_pixelgate_channel_params.name",
     "CanGet": true,
     "CanSet": null
   },
@@ -2023,7 +2023,7 @@
     "DataType": "U16",
     "JsonName": "ChannelIndex",
     "Name": "Индекс канала",
-    "Description": "20. 0 — глобальный номер канала",
+    "Description": "0 — глобальный номер канала",
     "CanGet": true,
     "CanSet": null
   },
@@ -2035,7 +2035,7 @@
     "DataType": "STR",
     "JsonName": "PixelgateLineName",
     "Name": "Имя линии PixelGate",
-    "Description": "20. ❌ undefined на 1.0.0.0 | реализовано в 1.0.1.3",
+    "Description": "❌ undefined на 1.0.0.0 | реализовано в 1.0.1.3",
     "CanGet": null,
     "CanSet": null
   },
@@ -2275,7 +2275,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRecordable",
     "Name": "Запись конвейера",
-    "Description": "4. 1..N | 0/1 диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0/1 диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -2287,7 +2287,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceA",
     "Name": "Источник A конвейера",
-    "Description": "4. 1..N | StreamId диапазон индексов конвейера 1..4",
+    "Description": "1..N | StreamId диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -2299,7 +2299,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceB",
     "Name": "Источник B конвейера",
-    "Description": "4. 1..N | StreamId диапазон индексов конвейера 1..4",
+    "Description": "1..N | StreamId диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -2311,7 +2311,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceC",
     "Name": "Источник C конвейера",
-    "Description": "4. 1..N | StreamId диапазон индексов конвейера 1..4",
+    "Description": "1..N | StreamId диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -2323,7 +2323,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorDestination",
     "Name": "Назначение конвейера",
-    "Description": "4. 1..N | StreamId диапазон индексов конвейера 1..4",
+    "Description": "1..N | StreamId диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -2335,7 +2335,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSourceSelect",
     "Name": "Выбор источника конвейера",
-    "Description": "4. 1..N | 0=A, 1=сумма B/C, 2=приоритет B над C диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0=A, 1=сумма B/C, 2=приоритет B над C диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -2347,7 +2347,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSumType",
     "Name": "Алгоритм суммирования",
-    "Description": "4. 1..N | 0=максимум, 1=последний активный, 2=замена диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0=максимум, 1=последний активный, 2=замена диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -2359,7 +2359,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBFrom",
     "Name": "Начало диапазона B",
-    "Description": "4. 1..N | замена B, с канала диапазон индексов конвейера 1..4",
+    "Description": "1..N | замена B, с канала диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -2371,7 +2371,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBTo",
     "Name": "Конец диапазона B",
-    "Description": "4. 1..N | замена B, по канал диапазон индексов конвейера 1..4",
+    "Description": "1..N | замена B, по канал диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -2383,7 +2383,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCFrom",
     "Name": "Начало диапазона C",
-    "Description": "4. 1..N | замена C, с канала диапазон индексов конвейера 1..4",
+    "Description": "1..N | замена C, с канала диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -2395,7 +2395,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCTo",
     "Name": "Конец диапазона C",
-    "Description": "4. 1..N | замена C, по канал диапазон индексов конвейера 1..4",
+    "Description": "1..N | замена C, по канал диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -2407,7 +2407,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorFrequency",
     "Name": "Частота конвейера",
-    "Description": "4. 1..N | 0 — постоянно; >2 приводится к 0 диапазон индексов конвейера 1..4. В MOBIGATE 1.0.1.13 частота 44 является пассивной и записью не настраивается",
+    "Description": "1..N | 0 — постоянно; >2 приводится к 0 диапазон индексов конвейера 1..4. В MOBIGATE 1.0.1.13 частота 44 является пассивной и записью не настраивается",
     "CanGet": null,
     "CanSet": null
   },
@@ -2419,7 +2419,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorTimeouted",
     "Name": "Флаг таймаута",
-    "Description": "4. 1..N | 0/1; флаг таймаута диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0/1; флаг таймаута диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -2431,7 +2431,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRdmEnabled",
     "Name": "Разрешение RDM",
-    "Description": "4. 1..N | 0/1 диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0/1 диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -2443,7 +2443,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorCount",
     "Name": "Количество конвейеров",
-    "Description": "4. 0 | RO, фактическое число конвейеров диапазон индексов конвейера 1..4",
+    "Description": "0 | RO, фактическое число конвейеров диапазон индексов конвейера 1..4",
     "CanGet": true,
     "CanSet": false
   },
@@ -2455,7 +2455,7 @@
     "DataType": "U32",
     "JsonName": "IgmpAddress",
     "Name": "Адрес IGMP-подписки",
-    "Description": "8. GET/SET адреса IGMP-подписок; слоты 1..32 (MOBIGATE: до 8 в конфигурации EEPROM)",
+    "Description": "GET/SET адреса IGMP-подписок; слоты 1..32 (MOBIGATE: до 8 в конфигурации EEPROM)",
     "CanGet": true,
     "CanSet": true
   },
@@ -3031,7 +3031,7 @@
     "DataType": "U32",
     "JsonName": "IgmpAddress",
     "Name": "Адрес IGMP-подписки",
-    "Description": "32. GET/SET адреса IGMP-подписок; слоты 1..32 (MOBIGATE: до 8 в конфигурации EEPROM)",
+    "Description": "GET/SET адреса IGMP-подписок; слоты 1..32 (MOBIGATE: до 8 в конфигурации EEPROM)",
     "CanGet": true,
     "CanSet": true
   },
@@ -3271,7 +3271,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRecordable",
     "Name": "Запись конвейера",
-    "Description": "8. 1..N | 0/1 диапазон индексов конвейера 1..8",
+    "Description": "1..N | 0/1 диапазон индексов конвейера 1..8",
     "CanGet": null,
     "CanSet": null
   },
@@ -3283,7 +3283,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceA",
     "Name": "Источник A конвейера",
-    "Description": "8. 1..N | StreamId диапазон индексов конвейера 1..8",
+    "Description": "1..N | StreamId диапазон индексов конвейера 1..8",
     "CanGet": null,
     "CanSet": null
   },
@@ -3295,7 +3295,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceB",
     "Name": "Источник B конвейера",
-    "Description": "8. 1..N | StreamId диапазон индексов конвейера 1..8",
+    "Description": "1..N | StreamId диапазон индексов конвейера 1..8",
     "CanGet": null,
     "CanSet": null
   },
@@ -3307,7 +3307,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceC",
     "Name": "Источник C конвейера",
-    "Description": "8. 1..N | StreamId диапазон индексов конвейера 1..8",
+    "Description": "1..N | StreamId диапазон индексов конвейера 1..8",
     "CanGet": null,
     "CanSet": null
   },
@@ -3319,7 +3319,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorDestination",
     "Name": "Назначение конвейера",
-    "Description": "8. 1..N | StreamId диапазон индексов конвейера 1..8",
+    "Description": "1..N | StreamId диапазон индексов конвейера 1..8",
     "CanGet": null,
     "CanSet": null
   },
@@ -3331,7 +3331,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSourceSelect",
     "Name": "Выбор источника конвейера",
-    "Description": "8. 1..N | 0=A, 1=сумма B/C, 2=приоритет B над C диапазон индексов конвейера 1..8",
+    "Description": "1..N | 0=A, 1=сумма B/C, 2=приоритет B над C диапазон индексов конвейера 1..8",
     "CanGet": null,
     "CanSet": null
   },
@@ -3343,7 +3343,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSumType",
     "Name": "Алгоритм суммирования",
-    "Description": "8. 1..N | 0=максимум, 1=последний активный, 2=замена диапазон индексов конвейера 1..8",
+    "Description": "1..N | 0=максимум, 1=последний активный, 2=замена диапазон индексов конвейера 1..8",
     "CanGet": null,
     "CanSet": null
   },
@@ -3355,7 +3355,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBFrom",
     "Name": "Начало диапазона B",
-    "Description": "8. 1..N | замена B, с канала диапазон индексов конвейера 1..8",
+    "Description": "1..N | замена B, с канала диапазон индексов конвейера 1..8",
     "CanGet": null,
     "CanSet": null
   },
@@ -3367,7 +3367,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBTo",
     "Name": "Конец диапазона B",
-    "Description": "8. 1..N | замена B, по канал диапазон индексов конвейера 1..8",
+    "Description": "1..N | замена B, по канал диапазон индексов конвейера 1..8",
     "CanGet": null,
     "CanSet": null
   },
@@ -3379,7 +3379,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCFrom",
     "Name": "Начало диапазона C",
-    "Description": "8. 1..N | замена C, с канала диапазон индексов конвейера 1..8",
+    "Description": "1..N | замена C, с канала диапазон индексов конвейера 1..8",
     "CanGet": null,
     "CanSet": null
   },
@@ -3391,7 +3391,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCTo",
     "Name": "Конец диапазона C",
-    "Description": "8. 1..N | замена C, по канал диапазон индексов конвейера 1..8",
+    "Description": "1..N | замена C, по канал диапазон индексов конвейера 1..8",
     "CanGet": null,
     "CanSet": null
   },
@@ -3403,7 +3403,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorFrequency",
     "Name": "Частота конвейера",
-    "Description": "8. 1..N | 0 — постоянно; >2 приводится к 0 диапазон индексов конвейера 1..8",
+    "Description": "1..N | 0 — постоянно; >2 приводится к 0 диапазон индексов конвейера 1..8",
     "CanGet": null,
     "CanSet": null
   },
@@ -3415,7 +3415,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorTimeouted",
     "Name": "Флаг таймаута",
-    "Description": "8. 1..N | 0/1; флаг таймаута диапазон индексов конвейера 1..8",
+    "Description": "1..N | 0/1; флаг таймаута диапазон индексов конвейера 1..8",
     "CanGet": null,
     "CanSet": null
   },
@@ -3427,7 +3427,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRdmEnabled",
     "Name": "Разрешение RDM",
-    "Description": "8. 1..N | 0/1 диапазон индексов конвейера 1..8",
+    "Description": "1..N | 0/1 диапазон индексов конвейера 1..8",
     "CanGet": null,
     "CanSet": null
   },
@@ -3439,7 +3439,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorCount",
     "Name": "Количество конвейеров",
-    "Description": "8. 0 | RO, фактическое число конвейеров диапазон индексов конвейера 1..8",
+    "Description": "0 | RO, фактическое число конвейеров диапазон индексов конвейера 1..8",
     "CanGet": true,
     "CanSet": false
   },
@@ -3451,7 +3451,7 @@
     "DataType": "U32",
     "JsonName": "IgmpAddress",
     "Name": "Адрес IGMP-подписки",
-    "Description": "32. GET/SET адреса IGMP-подписок; слоты 1..32 (MOBIGATE: до 8 в конфигурации EEPROM)",
+    "Description": "GET/SET адреса IGMP-подписок; слоты 1..32 (MOBIGATE: до 8 в конфигурации EEPROM)",
     "CanGet": true,
     "CanSet": true
   },
@@ -3703,7 +3703,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRecordable",
     "Name": "Запись конвейера",
-    "Description": "4. 1..N | 0/1 диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0/1 диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -3715,7 +3715,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceA",
     "Name": "Источник A конвейера",
-    "Description": "4. 1..N | StreamId диапазон индексов конвейера 1..4",
+    "Description": "1..N | StreamId диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -3727,7 +3727,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceB",
     "Name": "Источник B конвейера",
-    "Description": "4. 1..N | StreamId диапазон индексов конвейера 1..4",
+    "Description": "1..N | StreamId диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -3739,7 +3739,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceC",
     "Name": "Источник C конвейера",
-    "Description": "4. 1..N | StreamId диапазон индексов конвейера 1..4",
+    "Description": "1..N | StreamId диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -3751,7 +3751,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorDestination",
     "Name": "Назначение конвейера",
-    "Description": "4. 1..N | StreamId диапазон индексов конвейера 1..4",
+    "Description": "1..N | StreamId диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -3763,7 +3763,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSourceSelect",
     "Name": "Выбор источника конвейера",
-    "Description": "4. 1..N | 0=A, 1=сумма B/C, 2=приоритет B над C диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0=A, 1=сумма B/C, 2=приоритет B над C диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -3775,7 +3775,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSumType",
     "Name": "Алгоритм суммирования",
-    "Description": "4. 1..N | 0=максимум, 1=последний активный, 2=замена диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0=максимум, 1=последний активный, 2=замена диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -3787,7 +3787,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBFrom",
     "Name": "Начало диапазона B",
-    "Description": "4. 1..N | замена B, с канала диапазон индексов конвейера 1..4",
+    "Description": "1..N | замена B, с канала диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -3799,7 +3799,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBTo",
     "Name": "Конец диапазона B",
-    "Description": "4. 1..N | замена B, по канал диапазон индексов конвейера 1..4",
+    "Description": "1..N | замена B, по канал диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -3811,7 +3811,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCFrom",
     "Name": "Начало диапазона C",
-    "Description": "4. 1..N | замена C, с канала диапазон индексов конвейера 1..4",
+    "Description": "1..N | замена C, с канала диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -3823,7 +3823,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCTo",
     "Name": "Конец диапазона C",
-    "Description": "4. 1..N | замена C, по канал диапазон индексов конвейера 1..4",
+    "Description": "1..N | замена C, по канал диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -3835,7 +3835,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorFrequency",
     "Name": "Частота конвейера",
-    "Description": "4. 1..N | 0 — постоянно; >2 приводится к 0 диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0 — постоянно; >2 приводится к 0 диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -3847,7 +3847,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorTimeouted",
     "Name": "Флаг таймаута",
-    "Description": "4. 1..N | 0/1; флаг таймаута диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0/1; флаг таймаута диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -3859,7 +3859,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRdmEnabled",
     "Name": "Разрешение RDM",
-    "Description": "4. 1..N | 0/1 диапазон индексов конвейера 1..4",
+    "Description": "1..N | 0/1 диапазон индексов конвейера 1..4",
     "CanGet": null,
     "CanSet": null
   },
@@ -3871,7 +3871,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorCount",
     "Name": "Количество конвейеров",
-    "Description": "4. 0 | RO, фактическое число конвейеров диапазон индексов конвейера 1..4",
+    "Description": "0 | RO, фактическое число конвейеров диапазон индексов конвейера 1..4",
     "CanGet": true,
     "CanSet": false
   },
@@ -3883,7 +3883,7 @@
     "DataType": "U32",
     "JsonName": "IgmpAddress",
     "Name": "Адрес IGMP-подписки",
-    "Description": "32. GET/SET адреса IGMP-подписок; слоты 1..32 (MOBIGATE: до 8 в конфигурации EEPROM)",
+    "Description": "GET/SET адреса IGMP-подписок; слоты 1..32 (MOBIGATE: до 8 в конфигурации EEPROM)",
     "CanGet": true,
     "CanSet": true
   },
@@ -4027,7 +4027,7 @@
     "DataType": "U8",
     "JsonName": "ControlButtonPage",
     "Name": "Страница кнопки",
-    "Description": "96. Страница, обычно 1..4 (DevicePageCount)",
+    "Description": "Страница, обычно 1..4 (DevicePageCount)",
     "CanGet": true,
     "CanSet": true
   },
@@ -4039,7 +4039,7 @@
     "DataType": "U16",
     "JsonName": "ControlButtonLocal",
     "Name": "Локальный канал кнопки",
-    "Description": "96. Локальный канал PU24 (1..48)",
+    "Description": "Локальный канал PU24 (1..48)",
     "CanGet": true,
     "CanSet": true
   },
@@ -4051,7 +4051,7 @@
     "DataType": "U16",
     "JsonName": "ControlButtonPosX",
     "Name": "Координата X кнопки",
-    "Description": "96. Координата X",
+    "Description": "Координата X",
     "CanGet": true,
     "CanSet": true
   },
@@ -4063,7 +4063,7 @@
     "DataType": "U16",
     "JsonName": "ControlButtonPosY",
     "Name": "Координата Y кнопки",
-    "Description": "96. Координата Y",
+    "Description": "Координата Y",
     "CanGet": true,
     "CanSet": true
   },
@@ -4075,7 +4075,7 @@
     "DataType": "U8",
     "JsonName": "ControlButtonIcon",
     "Name": "Иконка кнопки",
-    "Description": "96. Номер иконки/картинки кнопки",
+    "Description": "Номер иконки/картинки кнопки",
     "CanGet": true,
     "CanSet": true
   },
@@ -4087,7 +4087,7 @@
     "DataType": "U8",
     "JsonName": "ControlButtonColor",
     "Name": "Цвет кнопки",
-    "Description": "96. Номер цвета из набора",
+    "Description": "Номер цвета из набора",
     "CanGet": true,
     "CanSet": true
   },
@@ -4483,7 +4483,7 @@
     "DataType": "U16",
     "JsonName": "GroupIndex",
     "Name": "Индекс группы",
-    "Description": "24. Глобальный номер группы; 0 — локальная группа",
+    "Description": "Глобальный номер группы; 0 — локальная группа",
     "CanGet": true,
     "CanSet": true
   },
@@ -4495,7 +4495,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4507,7 +4507,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4519,7 +4519,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4531,7 +4531,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4543,7 +4543,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4555,7 +4555,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4567,7 +4567,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4579,7 +4579,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4591,7 +4591,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4603,7 +4603,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4615,7 +4615,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4627,7 +4627,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4639,7 +4639,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4651,7 +4651,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4663,7 +4663,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4675,7 +4675,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4687,7 +4687,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4699,7 +4699,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4711,7 +4711,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4723,7 +4723,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4735,7 +4735,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4747,7 +4747,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4759,7 +4759,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4771,7 +4771,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4783,7 +4783,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4795,7 +4795,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4807,7 +4807,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4819,7 +4819,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4831,7 +4831,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4843,7 +4843,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4855,7 +4855,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4867,7 +4867,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4879,7 +4879,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4891,7 +4891,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4903,7 +4903,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4915,7 +4915,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4927,7 +4927,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4939,7 +4939,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4951,7 +4951,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4963,7 +4963,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4975,7 +4975,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4987,7 +4987,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -4999,7 +4999,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5011,7 +5011,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5023,7 +5023,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5035,7 +5035,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5047,7 +5047,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5059,7 +5059,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5071,7 +5071,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5083,7 +5083,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5095,7 +5095,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5107,7 +5107,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5119,7 +5119,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5131,7 +5131,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5143,7 +5143,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5155,7 +5155,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5167,7 +5167,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5179,7 +5179,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5191,7 +5191,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5203,7 +5203,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5215,7 +5215,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5227,7 +5227,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5239,7 +5239,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5251,7 +5251,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5263,7 +5263,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5275,7 +5275,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5287,7 +5287,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5299,7 +5299,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5311,7 +5311,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5323,7 +5323,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5335,7 +5335,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5347,7 +5347,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5359,7 +5359,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5371,7 +5371,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5383,7 +5383,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5395,7 +5395,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5407,7 +5407,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5419,7 +5419,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5431,7 +5431,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5443,7 +5443,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5455,7 +5455,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5467,7 +5467,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5479,7 +5479,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5491,7 +5491,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5503,7 +5503,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5515,7 +5515,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5527,7 +5527,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5539,7 +5539,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5551,7 +5551,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5563,7 +5563,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5575,7 +5575,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5587,7 +5587,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5599,7 +5599,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5611,7 +5611,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5623,7 +5623,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5635,7 +5635,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5647,7 +5647,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5659,7 +5659,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5671,7 +5671,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5683,7 +5683,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "24. Номера каналов ADLDC в группе; 0 — пустой слот",
+    "Description": "Номера каналов ADLDC в группе; 0 — пустой слот",
     "CanGet": true,
     "CanSet": true
   },
@@ -5695,7 +5695,7 @@
     "DataType": "U32",
     "JsonName": "IgmpAddress",
     "Name": "Адрес IGMP-подписки",
-    "Description": "32. IGMP-подписка; объект IGMP, index = 1..32",
+    "Description": "IGMP-подписка; объект IGMP, index = 1..32",
     "CanGet": true,
     "CanSet": true
   },
@@ -5707,7 +5707,7 @@
     "DataType": "STR",
     "JsonName": "PictureName",
     "Name": "Название картины",
-    "Description": "24. Имя локальной картины, до 31 байта",
+    "Description": "Имя локальной картины, до 31 байта",
     "CanGet": true,
     "CanSet": true
   },
@@ -5719,7 +5719,7 @@
     "DataType": "UNKNOWN",
     "JsonName": "PictureTriggerPresetWrite",
     "Name": "Запись preset картины",
-    "Description": "24. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан",
+    "Description": "Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан",
     "CanGet": false,
     "CanSet": false
   },
@@ -5731,7 +5731,7 @@
     "DataType": "UNKNOWN",
     "JsonName": "PictureFadeIn",
     "Name": "Время Fade In",
-    "Description": "24. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан",
+    "Description": "Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан",
     "CanGet": false,
     "CanSet": false
   },
@@ -5743,7 +5743,7 @@
     "DataType": "UNKNOWN",
     "JsonName": "PictureFadeOut",
     "Name": "Время Fade Out",
-    "Description": "24. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан",
+    "Description": "Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан",
     "CanGet": false,
     "CanSet": false
   },
@@ -5755,7 +5755,7 @@
     "DataType": "UNKNOWN",
     "JsonName": "PicturePreset",
     "Name": "Номер preset",
-    "Description": "24. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан",
+    "Description": "Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан",
     "CanGet": false,
     "CanSet": false
   },
@@ -5767,7 +5767,7 @@
     "DataType": "UNKNOWN",
     "JsonName": "PictureMux1",
     "Name": "Мультиплексор 1",
-    "Description": "24. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан",
+    "Description": "Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан",
     "CanGet": false,
     "CanSet": false
   },
@@ -5779,7 +5779,7 @@
     "DataType": "UNKNOWN",
     "JsonName": "PictureMux2",
     "Name": "Мультиплексор 2",
-    "Description": "24. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан",
+    "Description": "Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан",
     "CanGet": false,
     "CanSet": false
   },
@@ -5791,7 +5791,7 @@
     "DataType": "UNKNOWN",
     "JsonName": "PictureMux3",
     "Name": "Мультиплексор 3",
-    "Description": "24. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан",
+    "Description": "Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан",
     "CanGet": false,
     "CanSet": false
   },
@@ -5803,7 +5803,7 @@
     "DataType": "UNKNOWN",
     "JsonName": "PictureMux4",
     "Name": "Мультиплексор 4",
-    "Description": "24. Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан",
+    "Description": "Параметр назван в спецификации PU24 среди кодов 91..98, но не реализован; тип данных в документе не указан",
     "CanGet": false,
     "CanSet": false
   },
@@ -5815,7 +5815,7 @@
     "DataType": "STR",
     "JsonName": "ChannelName",
     "Name": "Имя канала",
-    "Description": "6. Имя канала",
+    "Description": "Имя канала",
     "CanGet": true,
     "CanSet": true
   },
@@ -5827,7 +5827,7 @@
     "DataType": "U16",
     "JsonName": "ChannelIndex",
     "Name": "Индекс канала",
-    "Description": "6. Глобальный номер управляемого канала ADLDC",
+    "Description": "Глобальный номер управляемого канала ADLDC",
     "CanGet": true,
     "CanSet": true
   },
@@ -5839,7 +5839,7 @@
     "DataType": "U8",
     "JsonName": "ControlButtonPage",
     "Name": "Страница кнопки",
-    "Description": "7. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24",
+    "Description": "Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24",
     "CanGet": false,
     "CanSet": false
   },
@@ -5851,7 +5851,7 @@
     "DataType": "U16",
     "JsonName": "ControlButtonLocal",
     "Name": "Локальный канал кнопки",
-    "Description": "7. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24",
+    "Description": "Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24",
     "CanGet": false,
     "CanSet": false
   },
@@ -5863,7 +5863,7 @@
     "DataType": "U16",
     "JsonName": "ControlButtonPosX",
     "Name": "Координата X кнопки",
-    "Description": "7. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24",
+    "Description": "Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24",
     "CanGet": false,
     "CanSet": false
   },
@@ -5875,7 +5875,7 @@
     "DataType": "U16",
     "JsonName": "ControlButtonPosY",
     "Name": "Координата Y кнопки",
-    "Description": "7. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24",
+    "Description": "Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24",
     "CanGet": false,
     "CanSet": false
   },
@@ -5887,7 +5887,7 @@
     "DataType": "U8",
     "JsonName": "ControlButtonIcon",
     "Name": "Иконка кнопки",
-    "Description": "7. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24",
+    "Description": "Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24",
     "CanGet": false,
     "CanSet": false
   },
@@ -5899,7 +5899,7 @@
     "DataType": "U8",
     "JsonName": "ControlButtonColor",
     "Name": "Цвет кнопки",
-    "Description": "7. Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24",
+    "Description": "Код перечислен в спецификации PU6, но ADLP-параметры кнопок не реализованы (возвращается undefined). Тип взят из одноимённого параметра PU24",
     "CanGet": false,
     "CanSet": false
   },
@@ -6091,7 +6091,7 @@
     "DataType": "U16",
     "JsonName": "GroupIndex",
     "Name": "Индекс группы",
-    "Description": "6. Глобальный номер группы",
+    "Description": "Глобальный номер группы",
     "CanGet": true,
     "CanSet": true
   }
