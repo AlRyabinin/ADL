@@ -62,6 +62,9 @@ public static class AdlpDatabaseInitializer
                         cancellationToken).ConfigureAwait(false);
 
                     await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+
+                    // The catalog seed runs under the same server-wide lock as migrations.
+                    await DeviceParameterCatalogSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -98,6 +101,7 @@ public static class AdlpDatabaseInitializer
                         ParameterIndex INTEGER NOT NULL,
                         DeviceType TEXT NOT NULL,
                         DeviceCode TEXT NOT NULL,
+                        ObjectType TEXT NOT NULL DEFAULT 'DEVICE',
                         DataType TEXT NOT NULL,
                         JsonName TEXT NOT NULL,
                         Name TEXT NOT NULL,
@@ -105,10 +109,18 @@ public static class AdlpDatabaseInitializer
                     );",
                     cancellationToken).ConfigureAwait(false);
 
+                await EnsureSqliteObjectTypeColumnAsync(db, cancellationToken).ConfigureAwait(false);
+
                 await db.Database.ExecuteSqlRawAsync(
-                    @"CREATE UNIQUE INDEX IF NOT EXISTS IX_DeviceParameters_DeviceCode_Index
-                      ON DeviceParameters (DeviceCode, ParameterIndex);",
+                    "DROP INDEX IF EXISTS IX_DeviceParameters_DeviceCode_Index;",
                     cancellationToken).ConfigureAwait(false);
+
+                await db.Database.ExecuteSqlRawAsync(
+                    @"CREATE UNIQUE INDEX IF NOT EXISTS IX_DeviceParameters_DeviceCode_ObjectType_Index
+                      ON DeviceParameters (DeviceCode, ObjectType, ParameterIndex);",
+                    cancellationToken).ConfigureAwait(false);
+
+                await DeviceParameterCatalogSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
                 return;
             }
 
@@ -118,6 +130,46 @@ public static class AdlpDatabaseInitializer
         finally
         {
             MigrationLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Adds the ObjectType column to an existing SQLite catalog without recreating the database.
+    /// </summary>
+    private static async Task EnsureSqliteObjectTypeColumnAsync(
+        AdlpDbContext db,
+        CancellationToken cancellationToken)
+    {
+        await db.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var connection = db.Database.GetDbConnection();
+            bool hasObjectType = false;
+
+            await using(var command = connection.CreateCommand())
+            {
+                command.CommandText = "PRAGMA table_info('DeviceParameters');";
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                while(await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    if(string.Equals(reader.GetString(1), "ObjectType", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasObjectType = true;
+                        break;
+                    }
+                }
+            }
+
+            if(!hasObjectType)
+            {
+                await db.Database.ExecuteSqlRawAsync(
+                    "ALTER TABLE DeviceParameters ADD COLUMN ObjectType TEXT NOT NULL DEFAULT 'DEVICE';",
+                    cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync().ConfigureAwait(false);
         }
     }
 
