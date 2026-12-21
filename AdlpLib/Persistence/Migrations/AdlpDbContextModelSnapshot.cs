@@ -45,6 +45,7 @@ namespace AdlpLib.Persistence.Migrations
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
                     b.Property<string>("Description").IsRequired().HasColumnType("text");
+                    b.Property<string>("Language").IsRequired().ValueGeneratedOnAdd().HasMaxLength(10).HasColumnType("varchar(10)").HasDefaultValue("РУ");
                     b.HasKey("Id");
                     b.ToTable("DeviceParameterDescriptions", (string)null);
                 });
