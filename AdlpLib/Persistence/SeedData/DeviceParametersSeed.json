@@ -17,7 +17,7 @@
     "DataType": "U16",
     "JsonName": "ChannelIndex",
     "Name": "Индекс канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..96. GET: ✅; SET: ❌. Глобальный номер; вычисляется из `base + local - 1`. Только чтение."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..96. GET: ✅; SET: ❌. Глобальный номер; вычисляется из base + local - 1. Только чтение."
   },
   {
     "Index": 12,
@@ -27,7 +27,7 @@
     "DataType": "U8",
     "JsonName": "ChannelControl",
     "Name": "Тип управления каналом",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..96. GET: ✅; SET: ✅. `0` — прямое/DC, `1` — DMX."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..96. GET: ✅; SET: ✅. 0 — прямое/DC, 1 — DMX."
   },
   {
     "Index": 13,
@@ -37,7 +37,7 @@
     "DataType": "U32",
     "JsonName": "ChannelStreamId",
     "Name": "Поток канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..96. GET: ✅; SET: ✅. Упакованный поток: `(type << 16) \\ | universe`."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..96. GET: ✅; SET: ✅. Упакованный поток: (type << 16) | universe."
   },
   {
     "Index": 14,
@@ -47,7 +47,7 @@
     "DataType": "U16",
     "JsonName": "ChannelPatch",
     "Name": "DMX-патч",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..96. GET: ✅; SET: ✅. Патч DMX, `0..512`; `0` — без патча."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..96. GET: ✅; SET: ✅. Патч DMX, 0..512; 0 — без патча."
   },
   {
     "Index": 15,
@@ -57,7 +57,7 @@
     "DataType": "U8",
     "JsonName": "ChannelWide",
     "Name": "Разрядность канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..96. GET: ✅; SET: ✅. `0` — 8 бит, `1` — 16 бит. DC96 принимает 16-бит, но полки ведут 8-битное значение."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..96. GET: ✅; SET: ✅. 0 — 8 бит, 1 — 16 бит. DC96 принимает 16-бит, но полки ведут 8-битное значение."
   },
   {
     "Index": 16,
@@ -77,7 +77,7 @@
     "DataType": "U8",
     "JsonName": "ChannelCurve",
     "Name": "Кривая канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..96. GET: ✅; SET: ✅. Кривая: `0` LINEAR, `1` S-CURVE, `2` NONDIM, `3` PARK. Значения `>3` дают нулевой выход."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..96. GET: ✅; SET: ✅. Кривая: 0 LINEAR, 1 S-CURVE, 2 NONDIM, 3 PARK. Значения >3 дают нулевой выход."
   },
   {
     "Index": 18,
@@ -87,7 +87,7 @@
     "DataType": "U8",
     "JsonName": "ChannelPreheat",
     "Name": "Преднакал",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..96. GET: ✅; SET: ✅. Преднакал, `0..100` %."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..96. GET: ✅; SET: ✅. Преднакал, 0..100 %."
   },
   {
     "Index": 19,
@@ -97,7 +97,7 @@
     "DataType": "U8",
     "JsonName": "ChannelLimit",
     "Name": "Ограничение уровня",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..96. GET: ✅; SET: ✅. Лимит, `0..100` %."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..96. GET: ✅; SET: ✅. Лимит, 0..100 %."
   },
   {
     "Index": 20,
@@ -127,7 +127,7 @@
     "DataType": "STR",
     "JsonName": "DeviceName",
     "Name": "Имя устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Имя устройства, до 31 байта; хранится в `device_params.name`."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Имя устройства, до 31 байта; хранится в device_params.name."
   },
   {
     "Index": 2,
@@ -137,7 +137,7 @@
     "DataType": "U16",
     "JsonName": "DeviceBlock",
     "Name": "Номер блока",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Номер блока; не меняет `DeviceStartChannel`."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Номер блока; не меняет DeviceStartChannel."
   },
   {
     "Index": 3,
@@ -187,7 +187,7 @@
     "DataType": "U8",
     "JsonName": "DeviceConfiguration",
     "Name": "Применение конфигурации",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Запись `0` — применить/сохранить. См. §8."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Запись 0 — применить/сохранить. См. §8."
   },
   {
     "Index": 8,
@@ -417,7 +417,7 @@
     "DataType": "U8",
     "JsonName": "DeviceTargetTemperature",
     "Name": "Целевая температура",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Целевая температура диммера, `0..60` °C; по умолчанию 45."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Целевая температура диммера, 0..60 °C; по умолчанию 45."
   },
   {
     "Index": 128,
@@ -427,7 +427,7 @@
     "DataType": "U8",
     "JsonName": "DeviceStatusTransport",
     "Name": "Транспорт статусов",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `0` — broadcast, `1` — multicast."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. 0 — broadcast, 1 — multicast."
   },
   {
     "Index": 129,
@@ -437,7 +437,7 @@
     "DataType": "U32",
     "JsonName": "DeviceStatusMulticastAddress",
     "Name": "Multicast-адрес статусов",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Своя группа статусов; `0` — нет."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Своя группа статусов; 0 — нет."
   },
   {
     "Index": 200,
@@ -447,7 +447,7 @@
     "DataType": "U32",
     "JsonName": "IgmpAddress",
     "Name": "Адрес IGMP-подписки",
-    "Description": "IGMP (object_type=7), индекс объекта: 1..32. GET: ✅; SET: ✅. Multicast-подписка; `index = 1..32`."
+    "Description": "IGMP (object_type=7), индекс объекта: 1..32. GET: ✅; SET: ✅. Multicast-подписка; index = 1..32."
   },
   {
     "Index": 60,
@@ -457,7 +457,7 @@
     "DataType": "U32",
     "JsonName": "StreamId",
     "Name": "Идентификатор потока",
-    "Description": "STREAM (object_type=3), индекс объекта: 1..3. GET: ✅; SET: ✅. `(type << 16) \\ | universe`."
+    "Description": "STREAM (object_type=3), индекс объекта: 1..3. GET: ✅; SET: ✅. (type << 16) | universe."
   },
   {
     "Index": 61,
@@ -467,7 +467,7 @@
     "DataType": "U16",
     "JsonName": "StreamStart",
     "Name": "Начальный адрес потока",
-    "Description": "STREAM (object_type=3), индекс объекта: 1..3. GET: ✅; SET: ✅. Стартовый адрес потока, `1..512`."
+    "Description": "STREAM (object_type=3), индекс объекта: 1..3. GET: ✅; SET: ✅. Стартовый адрес потока, 1..512."
   },
   {
     "Index": 10,
@@ -487,7 +487,7 @@
     "DataType": "U16",
     "JsonName": "ChannelIndex",
     "Name": "Индекс канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..N (6/12/24). GET: ✅; SET: ❌. Глобальный номер; вычисляется из `base + local - 1`. Только чтение."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..N (6/12/24). GET: ✅; SET: ❌. Глобальный номер; вычисляется из base + local - 1. Только чтение."
   },
   {
     "Index": 12,
@@ -497,7 +497,7 @@
     "DataType": "U8",
     "JsonName": "ChannelControl",
     "Name": "Тип управления каналом",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..N (6/12/24). GET: ✅; SET: ✅. `0` — прямое/DC, `1` — DMX."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..N (6/12/24). GET: ✅; SET: ✅. 0 — прямое/DC, 1 — DMX."
   },
   {
     "Index": 13,
@@ -507,7 +507,7 @@
     "DataType": "U32",
     "JsonName": "ChannelStreamId",
     "Name": "Поток канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..N (6/12/24). GET: ✅; SET: ✅. Упакованный поток: `(type << 16) \\ | universe`."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..N (6/12/24). GET: ✅; SET: ✅. Упакованный поток: (type << 16) | universe."
   },
   {
     "Index": 14,
@@ -517,7 +517,7 @@
     "DataType": "U16",
     "JsonName": "ChannelPatch",
     "Name": "DMX-патч",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..N (6/12/24). GET: ✅; SET: ✅. Патч DMX, `0..512`; `0` — без патча."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..N (6/12/24). GET: ✅; SET: ✅. Патч DMX, 0..512; 0 — без патча."
   },
   {
     "Index": 15,
@@ -527,7 +527,7 @@
     "DataType": "U8",
     "JsonName": "ChannelWide",
     "Name": "Разрядность канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..N (6/12/24). GET: ✅; SET: ✅. `0` — 8 бит, `1` — 16 бит."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..N (6/12/24). GET: ✅; SET: ✅. 0 — 8 бит, 1 — 16 бит."
   },
   {
     "Index": 16,
@@ -547,7 +547,7 @@
     "DataType": "U8",
     "JsonName": "ChannelCurve",
     "Name": "Кривая канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..N (6/12/24). GET: ✅; SET: ✅. `0..3`; значения `>3` дают нулевой выход."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..N (6/12/24). GET: ✅; SET: ✅. 0..3; значения >3 дают нулевой выход."
   },
   {
     "Index": 18,
@@ -557,7 +557,7 @@
     "DataType": "U8",
     "JsonName": "ChannelPreheat",
     "Name": "Преднакал",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..N (6/12/24). GET: ✅; SET: ✅. Преднакал, `0..100` %."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..N (6/12/24). GET: ✅; SET: ✅. Преднакал, 0..100 %."
   },
   {
     "Index": 19,
@@ -567,7 +567,7 @@
     "DataType": "U8",
     "JsonName": "ChannelLimit",
     "Name": "Ограничение уровня",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..N (6/12/24). GET: ✅; SET: ✅. Лимит, `0..100` %."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..N (6/12/24). GET: ✅; SET: ✅. Лимит, 0..100 %."
   },
   {
     "Index": 20,
@@ -597,7 +597,7 @@
     "DataType": "STR",
     "JsonName": "DeviceName",
     "Name": "Имя устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Имя устройства, до 31 байта; хранится в `device_params.device_label`."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Имя устройства, до 31 байта; хранится в device_params.device_label."
   },
   {
     "Index": 2,
@@ -607,7 +607,7 @@
     "DataType": "U16",
     "JsonName": "DeviceBlock",
     "Name": "Номер блока",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Номер блока; не меняет `DeviceStartChannel`."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Номер блока; не меняет DeviceStartChannel."
   },
   {
     "Index": 3,
@@ -657,7 +657,7 @@
     "DataType": "U8",
     "JsonName": "DeviceConfiguration",
     "Name": "Применение конфигурации",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Запись `0` — применить/сохранить. См. §8."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Запись 0 — применить/сохранить. См. §8."
   },
   {
     "Index": 8,
@@ -887,7 +887,7 @@
     "DataType": "U8",
     "JsonName": "DeviceTargetTemperature",
     "Name": "Целевая температура",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Целевая температура, `0..60` °C; по умолчанию 45. При миграции старой конфигурации `0` заменяется на `45`."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Целевая температура, 0..60 °C; по умолчанию 45. При миграции старой конфигурации 0 заменяется на 45."
   },
   {
     "Index": 128,
@@ -897,7 +897,7 @@
     "DataType": "U8",
     "JsonName": "DeviceStatusTransport",
     "Name": "Транспорт статусов",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `0` — broadcast, `1` — multicast."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. 0 — broadcast, 1 — multicast."
   },
   {
     "Index": 129,
@@ -907,7 +907,7 @@
     "DataType": "U32",
     "JsonName": "DeviceStatusMulticastAddress",
     "Name": "Multicast-адрес статусов",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Своя группа статусов; `0` — нет."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Своя группа статусов; 0 — нет."
   },
   {
     "Index": 200,
@@ -917,7 +917,7 @@
     "DataType": "U32",
     "JsonName": "IgmpAddress",
     "Name": "Адрес IGMP-подписки",
-    "Description": "IGMP (object_type=7), индекс объекта: 1..32. GET: ✅; SET: ✅. Multicast-подписка; `index = 1..32`."
+    "Description": "IGMP (object_type=7), индекс объекта: 1..32. GET: ✅; SET: ✅. Multicast-подписка; index = 1..32."
   },
   {
     "Index": 60,
@@ -927,7 +927,7 @@
     "DataType": "U32",
     "JsonName": "StreamId",
     "Name": "Идентификатор потока",
-    "Description": "STREAM (object_type=3), индекс объекта: 1. GET: ✅; SET: ✅. `(type << 16) \\ | universe`."
+    "Description": "STREAM (object_type=3), индекс объекта: 1. GET: ✅; SET: ✅. (type << 16) | universe."
   },
   {
     "Index": 61,
@@ -937,7 +937,7 @@
     "DataType": "U16",
     "JsonName": "StreamStart",
     "Name": "Начальный адрес потока",
-    "Description": "STREAM (object_type=3), индекс объекта: 1. GET: ✅; SET: ✅. Стартовый адрес, `1..512`."
+    "Description": "STREAM (object_type=3), индекс объекта: 1. GET: ✅; SET: ✅. Стартовый адрес, 1..512."
   },
   {
     "Index": 10,
@@ -947,7 +947,7 @@
     "DataType": "STR",
     "JsonName": "ChannelName",
     "Name": "Имя канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ✅. Имя канала, до 31 байта в windows-1251; в прошивке `strncpy` с завершающим NUL."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ✅. Имя канала, до 31 байта в windows-1251; в прошивке strncpy с завершающим NUL."
   },
   {
     "Index": 11,
@@ -957,7 +957,7 @@
     "DataType": "U16",
     "JsonName": "ChannelIndex",
     "Name": "Индекс канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ❌. Глобальный номер канала; вычисляется как `base + local - 1`. Только чтение."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ❌. Глобальный номер канала; вычисляется как base + local - 1. Только чтение."
   },
   {
     "Index": 12,
@@ -967,7 +967,7 @@
     "DataType": "U8",
     "JsonName": "ChannelControl",
     "Name": "Тип управления каналом",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ✅. `0` — прямое/DC, `1` — DMX. Запись может быть отклонена, пока канал удерживается локальным управлением."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ✅. 0 — прямое/DC, 1 — DMX. Запись может быть отклонена, пока канал удерживается локальным управлением."
   },
   {
     "Index": 13,
@@ -977,7 +977,7 @@
     "DataType": "U32",
     "JsonName": "ChannelStreamId",
     "Name": "Поток канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ✅. Упакованный идентификатор потока: `(type << 16) \\ | universe`. См. §5.1."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ✅. Упакованный идентификатор потока: (type << 16) | universe. См. §5.1."
   },
   {
     "Index": 14,
@@ -987,7 +987,7 @@
     "DataType": "U16",
     "JsonName": "ChannelPatch",
     "Name": "DMX-патч",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ✅. Патч DMX. Фактическая проверка в `set_patch`: `0..511`; `0` — без патча, `512` молча не принимается (хотя комментарий обещает `1..512`)."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ✅. Патч DMX. Фактическая проверка в set_patch: 0..511; 0 — без патча, 512 молча не принимается (хотя комментарий обещает 1..512)."
   },
   {
     "Index": 15,
@@ -997,7 +997,7 @@
     "DataType": "U8",
     "JsonName": "ChannelWide",
     "Name": "Разрядность канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ✅. `0` — 8 бит, `1` — 16 бит DMX. Для реле влияет только на порог/интерпретацию значения."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ✅. 0 — 8 бит, 1 — 16 бит DMX. Для реле влияет только на порог/интерпретацию значения."
   },
   {
     "Index": 16,
@@ -1017,7 +1017,7 @@
     "DataType": "U8",
     "JsonName": "ChannelCurve",
     "Name": "Кривая канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ✅. Номер кривой, `0..255`; принимается и хранится. Для релейного IKB не влияет на выход."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ✅. Номер кривой, 0..255; принимается и хранится. Для релейного IKB не влияет на выход."
   },
   {
     "Index": 18,
@@ -1027,7 +1027,7 @@
     "DataType": "U8",
     "JsonName": "ChannelPreheat",
     "Name": "Преднакал",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ✅. Преднакал, `0..100` %; принимается и хранится. Для релейного IKB не влияет на выход."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ✅. Преднакал, 0..100 %; принимается и хранится. Для релейного IKB не влияет на выход."
   },
   {
     "Index": 19,
@@ -1037,7 +1037,7 @@
     "DataType": "U8",
     "JsonName": "ChannelLimit",
     "Name": "Ограничение уровня",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ✅. Лимит, `0..100` %; принимается и хранится. Для релейного IKB не влияет на выход."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..24. GET: ✅; SET: ✅. Лимит, 0..100 %; принимается и хранится. Для релейного IKB не влияет на выход."
   },
   {
     "Index": 20,
@@ -1057,7 +1057,7 @@
     "DataType": "STR",
     "JsonName": "CoreVersion",
     "Name": "Версия ядра ADLPDS",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: —. Версия ядра ADLPDS (например `7.0.2.2`), **не** версия ПО. Версия прошивки — через `FIRMWARE DETECT`."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: —. Версия ядра ADLPDS (например 7.0.2.2), не версия ПО. Версия прошивки — через FIRMWARE DETECT."
   },
   {
     "Index": 1,
@@ -1067,7 +1067,7 @@
     "DataType": "STR",
     "JsonName": "DeviceName",
     "Name": "Имя устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. В IKB не реализовано (`get_name/set_name` возвращают `false`). В статусе тип всегда `IKB`, в UI имя формируется как `ИКБ24 #N`."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ❌. В IKB не реализовано (get_name/set_name возвращают false). В статусе тип всегда IKB, в UI имя формируется как ИКБ24 #N."
   },
   {
     "Index": 2,
@@ -1077,7 +1077,7 @@
     "DataType": "U16",
     "JsonName": "DeviceBlock",
     "Name": "Номер блока",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Номер блока. Меняет `device_params.block` и номер в ядре, но **не** пересчитывает `DeviceStartChannel`."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Номер блока. Меняет device_params.block и номер в ядре, но не пересчитывает DeviceStartChannel."
   },
   {
     "Index": 3,
@@ -1087,7 +1087,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetIP",
     "Name": "IP-адрес устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. IPv4 в сетевом порядке байт (big-endian), например `0xC0A801C8` = `192.168.1.200`. Применяется после финализации/таймера сети."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. IPv4 в сетевом порядке байт (big-endian), например 0xC0A801C8 = 192.168.1.200. Применяется после финализации/таймера сети."
   },
   {
     "Index": 4,
@@ -1127,7 +1127,7 @@
     "DataType": "U8",
     "JsonName": "DeviceConfiguration",
     "Name": "Применение конфигурации",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Служебный: чтение — флаг запроса конфигурации; запись `0` — применить/зафиксировать конфигурацию. См. §7."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Служебный: чтение — флаг запроса конфигурации; запись 0 — применить/зафиксировать конфигурацию. См. §7."
   },
   {
     "Index": 8,
@@ -1147,7 +1147,7 @@
     "DataType": "U8",
     "JsonName": "DeviceFirmware",
     "Name": "Флаг запроса прошивки",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Служебный флаг **запроса прошивки**, не команда сохранения. Запись `0` сбрасывает флаг. См. §7."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Служебный флаг запроса прошивки, не команда сохранения. Запись 0 сбрасывает флаг. См. §7."
   },
   {
     "Index": 31,
@@ -1157,7 +1157,7 @@
     "DataType": "U16",
     "JsonName": "DeviceStartChannel",
     "Name": "Базовый канал",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Базовый (стартовый) канал. Обычно `1 + (block-1)*24`, но связь не автоматическая."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Базовый (стартовый) канал. Обычно 1 + (block-1)*24, но связь не автоматическая."
   },
   {
     "Index": 35,
@@ -1177,7 +1177,7 @@
     "DataType": "U8",
     "JsonName": "DeviceArtnetNet2Enabled",
     "Name": "Включение Art-Net 2.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ✅. Включение Art-Net 2.x. В прошивке IKB **чтение не реализовано**, запись работает."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ❌; SET: ✅. Включение Art-Net 2.x. В прошивке IKB чтение не реализовано, запись работает."
   },
   {
     "Index": 81,
@@ -1217,7 +1217,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet10Address",
     "Name": "IP Art-Net 10.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ⚠️; SET: ✅. Запись корректна; **чтение в 1.0.x возвращает маску 85** из-за опечатки в `on_param_get`. Не использовать GET для проверки IP."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ⚠️; SET: ✅. Запись корректна; чтение в 1.0.x возвращает маску 85 из-за опечатки в on_param_get. Не использовать GET для проверки IP."
   },
   {
     "Index": 85,
@@ -1237,7 +1237,7 @@
     "DataType": "U8",
     "JsonName": "DeviceStatusTransport",
     "Name": "Транспорт статусов",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `0` — broadcast, `1` — multicast."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. 0 — broadcast, 1 — multicast."
   },
   {
     "Index": 129,
@@ -1247,7 +1247,7 @@
     "DataType": "U32",
     "JsonName": "DeviceStatusMulticastAddress",
     "Name": "Multicast-адрес статусов",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Своя группа рассылки статусов; `0` — не задана."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Своя группа рассылки статусов; 0 — не задана."
   },
   {
     "Index": 200,
@@ -1257,7 +1257,7 @@
     "DataType": "U32",
     "JsonName": "IgmpAddress",
     "Name": "Адрес IGMP-подписки",
-    "Description": "IGMP (object_type=7), индекс объекта: 1..32. GET: ✅; SET: ✅. Адрес multicast-группы; `index = 1..32` (слот). `0` — очистить слот."
+    "Description": "IGMP (object_type=7), индекс объекта: 1..32. GET: ✅; SET: ✅. Адрес multicast-группы; index = 1..32 (слот). 0 — очистить слот."
   },
   {
     "Index": 60,
@@ -1267,7 +1267,7 @@
     "DataType": "U32",
     "JsonName": "StreamId",
     "Name": "Идентификатор потока",
-    "Description": "STREAM (object_type=3), индекс объекта: 1. GET: ✅; SET: ✅. `(stream_type << 16) \\ | universe`."
+    "Description": "STREAM (object_type=3), индекс объекта: 1. GET: ✅; SET: ✅. (stream_type << 16) | universe."
   },
   {
     "Index": 61,
@@ -1277,7 +1277,7 @@
     "DataType": "U16",
     "JsonName": "StreamStart",
     "Name": "Начальный адрес потока",
-    "Description": "STREAM (object_type=3), индекс объекта: 1. GET: ✅; SET: ✅. Стартовый адрес потока, `1..512`. Значение вне диапазона молча игнорируется, хотя SET может вернуть успех — проверяйте чтением."
+    "Description": "STREAM (object_type=3), индекс объекта: 1. GET: ✅; SET: ✅. Стартовый адрес потока, 1..512. Значение вне диапазона молча игнорируется, хотя SET может вернуть успех — проверяйте чтением."
   },
   {
     "Index": 0,
@@ -1297,7 +1297,7 @@
     "DataType": "STR",
     "JsonName": "DeviceName",
     "Name": "Имя устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.name[16]` (до 15 символов) Код и тип перенесены из общей спецификации NETGATE для родственного gate-профиля."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.name[16] (до 15 символов) Код и тип перенесены из общей спецификации NETGATE для родственного gate-профиля."
   },
   {
     "Index": 2,
@@ -1307,7 +1307,7 @@
     "DataType": "U16",
     "JsonName": "DeviceBlock",
     "Name": "Номер блока",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.block` Код и тип перенесены из общей спецификации NETGATE для родственного gate-профиля."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.block Код и тип перенесены из общей спецификации NETGATE для родственного gate-профиля."
   },
   {
     "Index": 3,
@@ -1357,7 +1357,7 @@
     "DataType": "U8",
     "JsonName": "DeviceConfiguration",
     "Name": "Применение конфигурации",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. ядро; запись `0` — применить Код и тип перенесены из общей спецификации NETGATE для родственного gate-профиля."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. ядро; запись 0 — применить Код и тип перенесены из общей спецификации NETGATE для родственного gate-профиля."
   },
   {
     "Index": 8,
@@ -1367,7 +1367,7 @@
     "DataType": "RAW[16]",
     "JsonName": "DeviceUUID",
     "Name": "UUID устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.uuid` Код и тип перенесены из общей спецификации NETGATE для родственного gate-профиля."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.uuid Код и тип перенесены из общей спецификации NETGATE для родственного gate-профиля."
   },
   {
     "Index": 9,
@@ -1407,7 +1407,7 @@
     "DataType": "U32",
     "JsonName": "DeviceSystemId",
     "Name": "Идентификатор системы",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.sid` Код и тип перенесены из общей спецификации NETGATE для родственного gate-профиля."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.sid Код и тип перенесены из общей спецификации NETGATE для родственного gate-профиля."
   },
   {
     "Index": 80,
@@ -1497,7 +1497,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRecordable",
     "Name": "Запись конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0/1 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0/1 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 151,
@@ -1507,7 +1507,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceA",
     "Name": "Источник A конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 152,
@@ -1517,7 +1517,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceB",
     "Name": "Источник B конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 153,
@@ -1527,7 +1527,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceC",
     "Name": "Источник C конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 154,
@@ -1537,7 +1537,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorDestination",
     "Name": "Назначение конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 155,
@@ -1547,7 +1547,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSourceSelect",
     "Name": "Выбор источника конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0=A, 1=сумма B/C, 2=приоритет B над C Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0=A, 1=сумма B/C, 2=приоритет B над C Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 156,
@@ -1557,7 +1557,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSumType",
     "Name": "Алгоритм суммирования",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0=максимум, 1=последний активный, 2=замена Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0=максимум, 1=последний активный, 2=замена Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 157,
@@ -1567,7 +1567,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBFrom",
     "Name": "Начало диапазона B",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | замена B, с канала Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | замена B, с канала Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 158,
@@ -1577,7 +1577,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBTo",
     "Name": "Конец диапазона B",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | замена B, по канал Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | замена B, по канал Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 159,
@@ -1587,7 +1587,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCFrom",
     "Name": "Начало диапазона C",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | замена C, с канала Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | замена C, с канала Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 160,
@@ -1597,7 +1597,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCTo",
     "Name": "Конец диапазона C",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | замена C, по канал Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | замена C, по канал Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 161,
@@ -1607,7 +1607,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorFrequency",
     "Name": "Частота конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0 — постоянно; `>2` приводится к 0 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0 — постоянно; >2 приводится к 0 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 162,
@@ -1617,7 +1617,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorTimeouted",
     "Name": "Флаг таймаута",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0/1; флаг таймаута Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0/1; флаг таймаута Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 163,
@@ -1627,7 +1627,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRdmEnabled",
     "Name": "Разрешение RDM",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0/1 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0/1 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 164,
@@ -1637,7 +1637,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorCount",
     "Name": "Количество конвейеров",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 0 | **RO**, фактическое число конвейеров Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 0 | RO, фактическое число конвейеров Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 200,
@@ -1657,7 +1657,7 @@
     "DataType": "STR",
     "JsonName": "ChannelName",
     "Name": "Имя канала",
-    "Description": "PIXELGATE_CHANNEL (object_type=6), индекс объекта: 1..20. ✅ пусто | `str_config_pixelgate_channel_params.name`"
+    "Description": "PIXELGATE_CHANNEL (object_type=6), индекс объекта: 1..20. ✅ пусто | str_config_pixelgate_channel_params.name"
   },
   {
     "Index": 11,
@@ -1697,7 +1697,7 @@
     "DataType": "STR",
     "JsonName": "DeviceName",
     "Name": "Имя устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.name[16]` (до 15 символов) Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.name[16] (до 15 символов) Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 2,
@@ -1707,7 +1707,7 @@
     "DataType": "U16",
     "JsonName": "DeviceBlock",
     "Name": "Номер блока",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.block` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.block Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 3,
@@ -1717,7 +1717,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetIP",
     "Name": "IP-адрес устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.ip` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.ip Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 4,
@@ -1727,7 +1727,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetMask",
     "Name": "Маска сети",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.mask` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.mask Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 5,
@@ -1737,7 +1737,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetGateway",
     "Name": "Шлюз",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.gateway` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.gateway Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 6,
@@ -1747,7 +1747,7 @@
     "DataType": "RAW[6]",
     "JsonName": "DeviceNetMAC",
     "Name": "MAC-адрес",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.mac` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.mac Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 7,
@@ -1757,7 +1757,7 @@
     "DataType": "U8",
     "JsonName": "DeviceConfiguration",
     "Name": "Применение конфигурации",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. ядро; запись `0` — применить Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. ядро; запись 0 — применить Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 8,
@@ -1767,7 +1767,7 @@
     "DataType": "RAW[16]",
     "JsonName": "DeviceUUID",
     "Name": "UUID устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.uuid` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.uuid Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 9,
@@ -1787,7 +1787,7 @@
     "DataType": "U32",
     "JsonName": "DeviceSystemId",
     "Name": "Идентификатор системы",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.sid` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.sid Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 80,
@@ -1797,7 +1797,7 @@
     "DataType": "U8",
     "JsonName": "DeviceArtnetNet2Enabled",
     "Name": "Включение Art-Net 2.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.flags` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.flags Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 81,
@@ -1807,7 +1807,7 @@
     "DataType": "U8",
     "JsonName": "DeviceArtnetNet10Enabled",
     "Name": "Включение Art-Net 10.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.flags` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.flags Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 82,
@@ -1817,7 +1817,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet2Address",
     "Name": "IP Art-Net 2.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.artnet_ip2` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_ip2 Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 83,
@@ -1827,7 +1827,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet2Netmask",
     "Name": "Маска Art-Net 2.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.artnet_nm2` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_nm2 Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 84,
@@ -1837,7 +1837,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet10Address",
     "Name": "IP Art-Net 10.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.artnet_ip10` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_ip10 Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 85,
@@ -1847,7 +1847,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet10Netmask",
     "Name": "Маска Art-Net 10.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.artnet_nm10` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_nm10 Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 128,
@@ -1877,7 +1877,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRecordable",
     "Name": "Запись конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0/1 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0/1 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 151,
@@ -1887,7 +1887,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceA",
     "Name": "Источник A конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 152,
@@ -1897,7 +1897,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceB",
     "Name": "Источник B конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 153,
@@ -1907,7 +1907,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceC",
     "Name": "Источник C конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 154,
@@ -1917,7 +1917,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorDestination",
     "Name": "Назначение конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 155,
@@ -1927,7 +1927,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSourceSelect",
     "Name": "Выбор источника конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0=A, 1=сумма B/C, 2=приоритет B над C Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0=A, 1=сумма B/C, 2=приоритет B над C Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 156,
@@ -1937,7 +1937,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSumType",
     "Name": "Алгоритм суммирования",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0=максимум, 1=последний активный, 2=замена Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0=максимум, 1=последний активный, 2=замена Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 157,
@@ -1947,7 +1947,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBFrom",
     "Name": "Начало диапазона B",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | замена B, с канала Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | замена B, с канала Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 158,
@@ -1957,7 +1957,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBTo",
     "Name": "Конец диапазона B",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | замена B, по канал Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | замена B, по канал Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 159,
@@ -1967,7 +1967,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCFrom",
     "Name": "Начало диапазона C",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | замена C, с канала Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | замена C, с канала Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 160,
@@ -1977,7 +1977,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCTo",
     "Name": "Конец диапазона C",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | замена C, по канал Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | замена C, по канал Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 161,
@@ -1987,7 +1987,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorFrequency",
     "Name": "Частота конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0 — постоянно; `>2` приводится к 0 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4. В MOBIGATE 1.0.1.13 частота 44 является пассивной и записью не настраивается."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0 — постоянно; >2 приводится к 0 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4. В MOBIGATE 1.0.1.13 частота 44 является пассивной и записью не настраивается."
   },
   {
     "Index": 162,
@@ -1997,7 +1997,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorTimeouted",
     "Name": "Флаг таймаута",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0/1; флаг таймаута Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0/1; флаг таймаута Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 163,
@@ -2007,7 +2007,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRdmEnabled",
     "Name": "Разрешение RDM",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0/1 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0/1 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 164,
@@ -2017,7 +2017,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorCount",
     "Name": "Количество конвейеров",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 0 | **RO**, фактическое число конвейеров Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 0 | RO, фактическое число конвейеров Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 200,
@@ -2047,7 +2047,7 @@
     "DataType": "STR",
     "JsonName": "DeviceName",
     "Name": "Имя устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.name[16]` (до 15 символов)"
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.name[16] (до 15 символов)"
   },
   {
     "Index": 2,
@@ -2057,7 +2057,7 @@
     "DataType": "U16",
     "JsonName": "DeviceBlock",
     "Name": "Номер блока",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.block`"
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.block"
   },
   {
     "Index": 3,
@@ -2067,7 +2067,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetIP",
     "Name": "IP-адрес устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.ip`"
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.ip"
   },
   {
     "Index": 4,
@@ -2077,7 +2077,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetMask",
     "Name": "Маска сети",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.mask`"
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.mask"
   },
   {
     "Index": 5,
@@ -2087,7 +2087,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetGateway",
     "Name": "Шлюз",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.gateway`"
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.gateway"
   },
   {
     "Index": 6,
@@ -2097,7 +2097,7 @@
     "DataType": "RAW[6]",
     "JsonName": "DeviceNetMAC",
     "Name": "MAC-адрес",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.mac`"
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.mac"
   },
   {
     "Index": 7,
@@ -2107,7 +2107,7 @@
     "DataType": "U8",
     "JsonName": "DeviceConfiguration",
     "Name": "Применение конфигурации",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. ядро; запись `0` — применить"
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. ядро; запись 0 — применить"
   },
   {
     "Index": 8,
@@ -2117,7 +2117,7 @@
     "DataType": "RAW[16]",
     "JsonName": "DeviceUUID",
     "Name": "UUID устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.uuid`"
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.uuid"
   },
   {
     "Index": 9,
@@ -2137,7 +2137,7 @@
     "DataType": "U32",
     "JsonName": "DeviceSystemId",
     "Name": "Идентификатор системы",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.sid`"
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.sid"
   },
   {
     "Index": 80,
@@ -2147,7 +2147,7 @@
     "DataType": "U8",
     "JsonName": "DeviceArtnetNet2Enabled",
     "Name": "Включение Art-Net 2.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.flags`"
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.flags"
   },
   {
     "Index": 81,
@@ -2157,7 +2157,7 @@
     "DataType": "U8",
     "JsonName": "DeviceArtnetNet10Enabled",
     "Name": "Включение Art-Net 10.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.flags`"
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.flags"
   },
   {
     "Index": 82,
@@ -2167,7 +2167,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet2Address",
     "Name": "IP Art-Net 2.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.artnet_ip2`"
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_ip2"
   },
   {
     "Index": 83,
@@ -2177,7 +2177,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet2Netmask",
     "Name": "Маска Art-Net 2.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.artnet_nm2`"
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_nm2"
   },
   {
     "Index": 84,
@@ -2187,7 +2187,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet10Address",
     "Name": "IP Art-Net 10.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.artnet_ip10`"
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_ip10"
   },
   {
     "Index": 85,
@@ -2197,7 +2197,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet10Netmask",
     "Name": "Маска Art-Net 10.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.artnet_nm10`"
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_nm10"
   },
   {
     "Index": 128,
@@ -2227,7 +2227,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRecordable",
     "Name": "Запись конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..N (2/4). 1..N | 0/1"
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1.1..N | 0/1"
   },
   {
     "Index": 151,
@@ -2237,7 +2237,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceA",
     "Name": "Источник A конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..N (2/4). 1..N | StreamId"
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1.1..N | StreamId"
   },
   {
     "Index": 152,
@@ -2247,7 +2247,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceB",
     "Name": "Источник B конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..N (2/4). 1..N | StreamId"
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1.1..N | StreamId"
   },
   {
     "Index": 153,
@@ -2257,7 +2257,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceC",
     "Name": "Источник C конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..N (2/4). 1..N | StreamId"
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1.1..N | StreamId"
   },
   {
     "Index": 154,
@@ -2267,7 +2267,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorDestination",
     "Name": "Назначение конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..N (2/4). 1..N | StreamId"
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1.1..N | StreamId"
   },
   {
     "Index": 155,
@@ -2277,7 +2277,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSourceSelect",
     "Name": "Выбор источника конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..N (2/4). 1..N | 0=A, 1=сумма B/C, 2=приоритет B над C"
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1.1..N | 0=A, 1=сумма B/C, 2=приоритет B над C"
   },
   {
     "Index": 156,
@@ -2287,7 +2287,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSumType",
     "Name": "Алгоритм суммирования",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..N (2/4). 1..N | 0=максимум, 1=последний активный, 2=замена"
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1.1..N | 0=максимум, 1=последний активный, 2=замена"
   },
   {
     "Index": 157,
@@ -2297,7 +2297,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBFrom",
     "Name": "Начало диапазона B",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..N (2/4). 1..N | замена B, с канала"
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1.1..N | замена B, с канала"
   },
   {
     "Index": 158,
@@ -2307,7 +2307,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBTo",
     "Name": "Конец диапазона B",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..N (2/4). 1..N | замена B, по канал"
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1.1..N | замена B, по канал"
   },
   {
     "Index": 159,
@@ -2317,7 +2317,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCFrom",
     "Name": "Начало диапазона C",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..N (2/4). 1..N | замена C, с канала"
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1.1..N | замена C, с канала"
   },
   {
     "Index": 160,
@@ -2327,7 +2327,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCTo",
     "Name": "Конец диапазона C",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..N (2/4). 1..N | замена C, по канал"
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1.1..N | замена C, по канал"
   },
   {
     "Index": 161,
@@ -2337,7 +2337,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorFrequency",
     "Name": "Частота конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..N (2/4). 1..N | 0 — постоянно; `>2` приводится к 0"
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1.1..N | 0 — постоянно; >2 приводится к 0"
   },
   {
     "Index": 162,
@@ -2347,7 +2347,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorTimeouted",
     "Name": "Флаг таймаута",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..N (2/4). 1..N | 0/1; флаг таймаута"
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1.1..N | 0/1; флаг таймаута"
   },
   {
     "Index": 163,
@@ -2357,7 +2357,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRdmEnabled",
     "Name": "Разрешение RDM",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..N (2/4). 1..N | 0/1"
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1.1..N | 0/1"
   },
   {
     "Index": 164,
@@ -2367,7 +2367,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorCount",
     "Name": "Количество конвейеров",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..N (2/4). 0 | **RO**, фактическое число конвейеров"
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1.0 | RO, фактическое число конвейеров"
   },
   {
     "Index": 200,
@@ -2397,7 +2397,7 @@
     "DataType": "STR",
     "JsonName": "DeviceName",
     "Name": "Имя устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.name[16]` (до 15 символов) Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.name[16] (до 15 символов) Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 2,
@@ -2407,7 +2407,7 @@
     "DataType": "U16",
     "JsonName": "DeviceBlock",
     "Name": "Номер блока",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.block` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.block Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 3,
@@ -2417,7 +2417,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetIP",
     "Name": "IP-адрес устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.ip` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.ip Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 4,
@@ -2427,7 +2427,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetMask",
     "Name": "Маска сети",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.mask` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.mask Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 5,
@@ -2437,7 +2437,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetGateway",
     "Name": "Шлюз",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.gateway` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.gateway Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 6,
@@ -2447,7 +2447,7 @@
     "DataType": "RAW[6]",
     "JsonName": "DeviceNetMAC",
     "Name": "MAC-адрес",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.mac` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.mac Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 7,
@@ -2457,7 +2457,7 @@
     "DataType": "U8",
     "JsonName": "DeviceConfiguration",
     "Name": "Применение конфигурации",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. ядро; запись `0` — применить Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. ядро; запись 0 — применить Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 8,
@@ -2467,7 +2467,7 @@
     "DataType": "RAW[16]",
     "JsonName": "DeviceUUID",
     "Name": "UUID устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.uuid` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.uuid Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 9,
@@ -2487,7 +2487,7 @@
     "DataType": "U32",
     "JsonName": "DeviceSystemId",
     "Name": "Идентификатор системы",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.sid` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.sid Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 80,
@@ -2497,7 +2497,7 @@
     "DataType": "U8",
     "JsonName": "DeviceArtnetNet2Enabled",
     "Name": "Включение Art-Net 2.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.flags` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.flags Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 81,
@@ -2507,7 +2507,7 @@
     "DataType": "U8",
     "JsonName": "DeviceArtnetNet10Enabled",
     "Name": "Включение Art-Net 10.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.flags` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.flags Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 82,
@@ -2517,7 +2517,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet2Address",
     "Name": "IP Art-Net 2.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.artnet_ip2` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_ip2 Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 83,
@@ -2527,7 +2527,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet2Netmask",
     "Name": "Маска Art-Net 2.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.artnet_nm2` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_nm2 Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 84,
@@ -2537,7 +2537,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet10Address",
     "Name": "IP Art-Net 10.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.artnet_ip10` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_ip10 Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 85,
@@ -2547,7 +2547,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet10Netmask",
     "Name": "Маска Art-Net 10.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.artnet_nm10` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_nm10 Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 128,
@@ -2577,7 +2577,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRecordable",
     "Name": "Запись конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. .N (2/4). 1..N | 0/1 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. 1..N | 0/1 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
   },
   {
     "Index": 151,
@@ -2587,7 +2587,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceA",
     "Name": "Источник A конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. .N (2/4). 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
   },
   {
     "Index": 152,
@@ -2597,7 +2597,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceB",
     "Name": "Источник B конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. .N (2/4). 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
   },
   {
     "Index": 153,
@@ -2607,7 +2607,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceC",
     "Name": "Источник C конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. .N (2/4). 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
   },
   {
     "Index": 154,
@@ -2617,7 +2617,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorDestination",
     "Name": "Назначение конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. .N (2/4). 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
   },
   {
     "Index": 155,
@@ -2627,7 +2627,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSourceSelect",
     "Name": "Выбор источника конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. .N (2/4). 1..N | 0=A, 1=сумма B/C, 2=приоритет B над C Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. 1..N | 0=A, 1=сумма B/C, 2=приоритет B над C Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
   },
   {
     "Index": 156,
@@ -2637,7 +2637,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSumType",
     "Name": "Алгоритм суммирования",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. .N (2/4). 1..N | 0=максимум, 1=последний активный, 2=замена Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. 1..N | 0=максимум, 1=последний активный, 2=замена Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
   },
   {
     "Index": 157,
@@ -2647,7 +2647,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBFrom",
     "Name": "Начало диапазона B",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. .N (2/4). 1..N | замена B, с канала Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. 1..N | замена B, с канала Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
   },
   {
     "Index": 158,
@@ -2657,7 +2657,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBTo",
     "Name": "Конец диапазона B",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. .N (2/4). 1..N | замена B, по канал Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. 1..N | замена B, по канал Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
   },
   {
     "Index": 159,
@@ -2667,7 +2667,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCFrom",
     "Name": "Начало диапазона C",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. .N (2/4). 1..N | замена C, с канала Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. 1..N | замена C, с канала Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
   },
   {
     "Index": 160,
@@ -2677,7 +2677,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCTo",
     "Name": "Конец диапазона C",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. .N (2/4). 1..N | замена C, по канал Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. 1..N | замена C, по канал Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
   },
   {
     "Index": 161,
@@ -2687,7 +2687,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorFrequency",
     "Name": "Частота конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. .N (2/4). 1..N | 0 — постоянно; `>2` приводится к 0 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. 1..N | 0 — постоянно; >2 приводится к 0 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
   },
   {
     "Index": 162,
@@ -2697,7 +2697,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorTimeouted",
     "Name": "Флаг таймаута",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. .N (2/4). 1..N | 0/1; флаг таймаута Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. 1..N | 0/1; флаг таймаута Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
   },
   {
     "Index": 163,
@@ -2707,7 +2707,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRdmEnabled",
     "Name": "Разрешение RDM",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. .N (2/4). 1..N | 0/1 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. 1..N | 0/1 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
   },
   {
     "Index": 164,
@@ -2717,7 +2717,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorCount",
     "Name": "Количество конвейеров",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. .N (2/4). 0 | **RO**, фактическое число конвейеров Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..8. 0 | RO, фактическое число конвейеров Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..8."
   },
   {
     "Index": 200,
@@ -2747,7 +2747,7 @@
     "DataType": "STR",
     "JsonName": "DeviceName",
     "Name": "Имя устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.name[16]` (до 15 символов) Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.name[16] (до 15 символов) Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 2,
@@ -2757,7 +2757,7 @@
     "DataType": "U16",
     "JsonName": "DeviceBlock",
     "Name": "Номер блока",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.block` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.block Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 3,
@@ -2767,7 +2767,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetIP",
     "Name": "IP-адрес устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.ip` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.ip Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 4,
@@ -2777,7 +2777,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetMask",
     "Name": "Маска сети",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.mask` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.mask Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 5,
@@ -2787,7 +2787,7 @@
     "DataType": "U32",
     "JsonName": "DeviceNetGateway",
     "Name": "Шлюз",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.gateway` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.gateway Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 6,
@@ -2797,7 +2797,7 @@
     "DataType": "RAW[6]",
     "JsonName": "DeviceNetMAC",
     "Name": "MAC-адрес",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.mac` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.mac Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 7,
@@ -2807,7 +2807,7 @@
     "DataType": "U8",
     "JsonName": "DeviceConfiguration",
     "Name": "Применение конфигурации",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. ядро; запись `0` — применить Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. ядро; запись 0 — применить Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 8,
@@ -2817,7 +2817,7 @@
     "DataType": "RAW[16]",
     "JsonName": "DeviceUUID",
     "Name": "UUID устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.uuid` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.uuid Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 9,
@@ -2847,7 +2847,7 @@
     "DataType": "U32",
     "JsonName": "DeviceSystemId",
     "Name": "Идентификатор системы",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `adlp_params.uniq.sid` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. adlp_params.uniq.sid Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 80,
@@ -2857,7 +2857,7 @@
     "DataType": "U8",
     "JsonName": "DeviceArtnetNet2Enabled",
     "Name": "Включение Art-Net 2.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.flags` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.flags Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 81,
@@ -2867,7 +2867,7 @@
     "DataType": "U8",
     "JsonName": "DeviceArtnetNet10Enabled",
     "Name": "Включение Art-Net 10.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.flags` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.flags Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 82,
@@ -2877,7 +2877,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet2Address",
     "Name": "IP Art-Net 2.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.artnet_ip2` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_ip2 Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 83,
@@ -2887,7 +2887,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet2Netmask",
     "Name": "Маска Art-Net 2.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.artnet_nm2` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_nm2 Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 84,
@@ -2897,7 +2897,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet10Address",
     "Name": "IP Art-Net 10.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.artnet_ip10` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_ip10 Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 85,
@@ -2907,7 +2907,7 @@
     "DataType": "U32",
     "JsonName": "DeviceArtnetNet10Netmask",
     "Name": "Маска Art-Net 10.x",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `device_params.network.artnet_nm10` Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. device_params.network.artnet_nm10 Общее поле устройства gate-семейства; числовой код и тип взяты из NETGATE."
   },
   {
     "Index": 128,
@@ -2937,7 +2937,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRecordable",
     "Name": "Запись конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0/1 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0/1 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 151,
@@ -2947,7 +2947,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceA",
     "Name": "Источник A конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 152,
@@ -2957,7 +2957,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceB",
     "Name": "Источник B конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 153,
@@ -2967,7 +2967,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorSourceC",
     "Name": "Источник C конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 154,
@@ -2977,7 +2977,7 @@
     "DataType": "U32",
     "JsonName": "GateConveyorDestination",
     "Name": "Назначение конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | StreamId Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 155,
@@ -2987,7 +2987,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSourceSelect",
     "Name": "Выбор источника конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0=A, 1=сумма B/C, 2=приоритет B над C Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0=A, 1=сумма B/C, 2=приоритет B над C Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 156,
@@ -2997,7 +2997,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorSumType",
     "Name": "Алгоритм суммирования",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0=максимум, 1=последний активный, 2=замена Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0=максимум, 1=последний активный, 2=замена Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 157,
@@ -3007,7 +3007,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBFrom",
     "Name": "Начало диапазона B",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | замена B, с канала Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | замена B, с канала Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 158,
@@ -3017,7 +3017,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumBTo",
     "Name": "Конец диапазона B",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | замена B, по канал Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | замена B, по канал Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 159,
@@ -3027,7 +3027,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCFrom",
     "Name": "Начало диапазона C",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | замена C, с канала Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | замена C, с канала Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 160,
@@ -3037,7 +3037,7 @@
     "DataType": "U16",
     "JsonName": "GateConveyorSumCTo",
     "Name": "Конец диапазона C",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | замена C, по канал Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | замена C, по канал Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 161,
@@ -3047,7 +3047,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorFrequency",
     "Name": "Частота конвейера",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0 — постоянно; `>2` приводится к 0 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0 — постоянно; >2 приводится к 0 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 162,
@@ -3057,7 +3057,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorTimeouted",
     "Name": "Флаг таймаута",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0/1; флаг таймаута Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0/1; флаг таймаута Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 163,
@@ -3067,7 +3067,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorRdmEnabled",
     "Name": "Разрешение RDM",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 1..N | 0/1 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 1..N | 0/1 Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 164,
@@ -3077,7 +3077,7 @@
     "DataType": "U8",
     "JsonName": "GateConveyorCount",
     "Name": "Количество конвейеров",
-    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. .N (2/4). 0 | **RO**, фактическое число конвейеров Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
+    "Description": "GATE_CONVEYOR (object_type=101), индекс объекта: 1..4. 0 | RO, фактическое число конвейеров Карта кодов взята из общей спецификации NETGATE; диапазон индексов конвейера 1..4."
   },
   {
     "Index": 200,
@@ -3107,7 +3107,7 @@
     "DataType": "U16",
     "JsonName": "ChannelIndex",
     "Name": "Индекс канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ✅; SET: ✅. Целевой глобальный номер канала ADLDC; `0` — не задан."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ✅; SET: ✅. Целевой глобальный номер канала ADLDC; 0 — не задан."
   },
   {
     "Index": 16,
@@ -3117,7 +3117,7 @@
     "DataType": "U8",
     "JsonName": "ChannelType",
     "Name": "Тип канала",
-    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ✅; SET: ✅. `0` — нет, `1` — канал, `2` — группа, `3` — локальная картина. При загрузке значения `>3` сбрасываются в «нет»."
+    "Description": "CHANNEL (object_type=2), индекс объекта: 1..48 (цветной) / 1..24 (ч/б). GET: ✅; SET: ✅. 0 — нет, 1 — канал, 2 — группа, 3 — локальная картина. При загрузке значения >3 сбрасываются в «нет»."
   },
   {
     "Index": 100,
@@ -3127,7 +3127,7 @@
     "DataType": "U8",
     "JsonName": "ControlButtonPage",
     "Name": "Страница кнопки",
-    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..96. GET: ✅; SET: ✅. Страница, обычно `1..4` (`DevicePageCount`)."
+    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..96. GET: ✅; SET: ✅. Страница, обычно 1..4 (DevicePageCount)."
   },
   {
     "Index": 101,
@@ -3137,7 +3137,7 @@
     "DataType": "U16",
     "JsonName": "ControlButtonLocal",
     "Name": "Локальный канал кнопки",
-    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..96. GET: ✅; SET: ✅. Локальный канал PU24 (`1..48`)."
+    "Description": "CONTROL_BUTTON (object_type=100), индекс объекта: 1..96. GET: ✅; SET: ✅. Локальный канал PU24 (1..48)."
   },
   {
     "Index": 102,
@@ -3197,7 +3197,7 @@
     "DataType": "STR",
     "JsonName": "DeviceName",
     "Name": "Имя устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Имя устройства, до 31 байта; хранится в `device_params.name`."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Имя устройства, до 31 байта; хранится в device_params.name."
   },
   {
     "Index": 2,
@@ -3257,7 +3257,7 @@
     "DataType": "U8",
     "JsonName": "DeviceConfiguration",
     "Name": "Применение конфигурации",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Служебный: запись `0` — применить/сохранить. См. §8."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Служебный: запись 0 — применить/сохранить. См. §8."
   },
   {
     "Index": 8,
@@ -3287,7 +3287,7 @@
     "DataType": "U8",
     "JsonName": "DevicePriority",
     "Name": "Приоритет устройства",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Приоритет пульта, допустимо `1..254`; `0` и `255` отклоняются."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Приоритет пульта, допустимо 1..254; 0 и 255 отклоняются."
   },
   {
     "Index": 32,
@@ -3317,7 +3317,7 @@
     "DataType": "U16",
     "JsonName": "DevicePictureFrameTime",
     "Name": "DevicePictureFrameTime",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Период кадров, мс; принимается `20..1000`, иначе значение не меняется."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Период кадров, мс; принимается 20..1000, иначе значение не меняется."
   },
   {
     "Index": 35,
@@ -3337,7 +3337,7 @@
     "DataType": "U8",
     "JsonName": "DeviceTimeRequest",
     "Name": "DeviceTimeRequest",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Запрос синхронизации времени; **только цветной PU24**."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Запрос синхронизации времени; только цветной PU24."
   },
   {
     "Index": 37,
@@ -3417,7 +3417,7 @@
     "DataType": "U8",
     "JsonName": "DevicePageCount",
     "Name": "DevicePageCount",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Число страниц, `1..4`; **только цветной**."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Число страниц, 1..4; только цветной."
   },
   {
     "Index": 121,
@@ -3427,7 +3427,7 @@
     "DataType": "U8",
     "JsonName": "DeviceTouchscreenSwapX",
     "Name": "DeviceTouchscreenSwapX",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Инверсия X тача, `0/1`; только цветной."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Инверсия X тача, 0/1; только цветной."
   },
   {
     "Index": 122,
@@ -3437,7 +3437,7 @@
     "DataType": "U8",
     "JsonName": "DeviceTouchscreenSwapY",
     "Name": "DeviceTouchscreenSwapY",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Инверсия Y тача, `0/1`; только цветной."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Инверсия Y тача, 0/1; только цветной."
   },
   {
     "Index": 123,
@@ -3447,7 +3447,7 @@
     "DataType": "U8",
     "JsonName": "DeviceBrightness",
     "Name": "DeviceBrightness",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Яркость, `20..100` %; только цветной."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Яркость, 20..100 %; только цветной."
   },
   {
     "Index": 124,
@@ -3457,7 +3457,7 @@
     "DataType": "U8",
     "JsonName": "DeviceBrightnessSleep",
     "Name": "DeviceBrightnessSleep",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Яркость сна, `0..100` %; только цветной."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Яркость сна, 0..100 %; только цветной."
   },
   {
     "Index": 125,
@@ -3467,7 +3467,7 @@
     "DataType": "U16",
     "JsonName": "DeviceSleepTimeout",
     "Name": "DeviceSleepTimeout",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Время до сна, `0..120` с; только цветной."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Время до сна, 0..120 с; только цветной."
   },
   {
     "Index": 128,
@@ -3477,7 +3477,7 @@
     "DataType": "U8",
     "JsonName": "DeviceStatusTransport",
     "Name": "Транспорт статусов",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `0` — broadcast, `1` — multicast."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. 0 — broadcast, 1 — multicast."
   },
   {
     "Index": 129,
@@ -3487,7 +3487,7 @@
     "DataType": "U32",
     "JsonName": "DeviceStatusMulticastAddress",
     "Name": "Multicast-адрес статусов",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Своя группа рассылки статусов; `0` — нет."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. Своя группа рассылки статусов; 0 — нет."
   },
   {
     "Index": 50,
@@ -3497,7 +3497,7 @@
     "DataType": "U16",
     "JsonName": "GroupIndex",
     "Name": "Индекс группы",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. GET: ✅; SET: ✅. Глобальный номер группы; `0` — локальная группа."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. GET: ✅; SET: ✅. Глобальный номер группы; 0 — локальная группа."
   },
   {
     "Index": 51,
@@ -3507,7 +3507,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 1. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 1. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 52,
@@ -3517,7 +3517,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 2. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 2. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 53,
@@ -3527,7 +3527,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 3. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 3. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 54,
@@ -3537,7 +3537,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 4. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 4. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 55,
@@ -3547,7 +3547,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 5. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 5. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 56,
@@ -3557,7 +3557,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 6. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 6. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 57,
@@ -3567,7 +3567,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 7. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 7. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 58,
@@ -3577,7 +3577,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 8. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 8. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 59,
@@ -3587,7 +3587,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 9. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 9. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 60,
@@ -3597,7 +3597,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 10. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 10. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 61,
@@ -3607,7 +3607,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 11. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 11. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 62,
@@ -3617,7 +3617,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 12. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 12. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 63,
@@ -3627,7 +3627,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 13. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 13. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 64,
@@ -3637,7 +3637,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 14. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 14. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 65,
@@ -3647,7 +3647,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 15. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 15. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 66,
@@ -3657,7 +3657,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 16. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 16. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 67,
@@ -3667,7 +3667,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 17. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 17. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 68,
@@ -3677,7 +3677,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 18. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 18. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 69,
@@ -3687,7 +3687,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 19. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 19. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 70,
@@ -3697,7 +3697,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 20. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 20. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 71,
@@ -3707,7 +3707,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 21. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 21. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 72,
@@ -3717,7 +3717,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 22. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 22. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 73,
@@ -3727,7 +3727,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 23. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 23. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 74,
@@ -3737,7 +3737,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 24. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 24. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 75,
@@ -3747,7 +3747,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 25. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 25. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 76,
@@ -3757,7 +3757,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 26. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 26. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 77,
@@ -3767,7 +3767,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 27. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 27. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 78,
@@ -3777,7 +3777,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 28. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 28. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 79,
@@ -3787,7 +3787,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 29. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 29. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 80,
@@ -3797,7 +3797,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 30. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 30. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 81,
@@ -3807,7 +3807,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 31. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 31. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 82,
@@ -3817,7 +3817,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 32. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 32. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 83,
@@ -3827,7 +3827,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 33. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 33. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 84,
@@ -3837,7 +3837,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 34. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 34. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 85,
@@ -3847,7 +3847,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 35. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 35. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 86,
@@ -3857,7 +3857,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 36. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 36. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 87,
@@ -3867,7 +3867,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 37. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 37. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 88,
@@ -3877,7 +3877,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 38. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 38. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 89,
@@ -3887,7 +3887,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 39. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 39. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 90,
@@ -3897,7 +3897,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 40. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 40. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 91,
@@ -3907,7 +3907,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 41. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 41. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 92,
@@ -3917,7 +3917,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 42. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 42. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 93,
@@ -3927,7 +3927,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 43. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 43. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 94,
@@ -3937,7 +3937,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 44. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 44. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 95,
@@ -3947,7 +3947,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 45. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 45. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 96,
@@ -3957,7 +3957,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 46. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 46. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 97,
@@ -3967,7 +3967,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 47. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 47. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 98,
@@ -3977,7 +3977,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 48. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 48. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 99,
@@ -3987,7 +3987,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 49. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 49. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 100,
@@ -3997,7 +3997,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 50. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 50. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 101,
@@ -4007,7 +4007,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 51. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 51. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 102,
@@ -4017,7 +4017,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 52. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 52. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 103,
@@ -4027,7 +4027,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 53. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 53. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 104,
@@ -4037,7 +4037,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 54. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 54. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 105,
@@ -4047,7 +4047,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 55. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 55. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 106,
@@ -4057,7 +4057,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 56. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 56. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 107,
@@ -4067,7 +4067,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 57. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 57. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 108,
@@ -4077,7 +4077,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 58. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 58. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 109,
@@ -4087,7 +4087,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 59. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 59. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 110,
@@ -4097,7 +4097,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 60. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 60. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 111,
@@ -4107,7 +4107,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 61. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 61. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 112,
@@ -4117,7 +4117,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 62. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 62. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 113,
@@ -4127,7 +4127,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 63. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 63. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 114,
@@ -4137,7 +4137,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 64. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 64. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 115,
@@ -4147,7 +4147,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 65. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 65. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 116,
@@ -4157,7 +4157,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 66. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 66. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 117,
@@ -4167,7 +4167,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 67. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 67. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 118,
@@ -4177,7 +4177,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 68. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 68. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 119,
@@ -4187,7 +4187,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 69. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 69. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 120,
@@ -4197,7 +4197,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 70. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 70. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 121,
@@ -4207,7 +4207,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 71. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 71. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 122,
@@ -4217,7 +4217,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 72. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 72. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 123,
@@ -4227,7 +4227,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 73. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 73. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 124,
@@ -4237,7 +4237,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 74. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 74. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 125,
@@ -4247,7 +4247,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 75. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 75. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 126,
@@ -4257,7 +4257,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 76. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 76. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 127,
@@ -4267,7 +4267,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 77. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 77. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 128,
@@ -4277,7 +4277,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 78. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 78. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 129,
@@ -4287,7 +4287,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 79. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 79. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 130,
@@ -4297,7 +4297,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 80. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 80. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 131,
@@ -4307,7 +4307,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 81. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 81. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 132,
@@ -4317,7 +4317,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 82. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 82. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 133,
@@ -4327,7 +4327,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 83. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 83. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 134,
@@ -4337,7 +4337,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 84. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 84. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 135,
@@ -4347,7 +4347,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 85. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 85. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 136,
@@ -4357,7 +4357,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 86. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 86. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 137,
@@ -4367,7 +4367,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 87. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 87. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 138,
@@ -4377,7 +4377,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 88. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 88. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 139,
@@ -4387,7 +4387,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 89. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 89. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 140,
@@ -4397,7 +4397,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 90. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 90. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 141,
@@ -4407,7 +4407,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 91. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 91. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 142,
@@ -4417,7 +4417,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 92. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 92. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 143,
@@ -4427,7 +4427,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 93. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 93. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 144,
@@ -4437,7 +4437,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 94. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 94. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 145,
@@ -4447,7 +4447,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 95. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 95. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 146,
@@ -4457,7 +4457,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 96. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 96. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 147,
@@ -4467,7 +4467,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 97. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 97. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 148,
@@ -4477,7 +4477,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 98. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 98. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 149,
@@ -4487,7 +4487,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 99. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 99. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 150,
@@ -4497,7 +4497,7 @@
     "DataType": "U16",
     "JsonName": "GroupChannel",
     "Name": "Канал в группе",
-    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 100. ✅ | ✅ | Номера каналов ADLDC в группе; `0` — пустой слот."
+    "Description": "GROUP (object_type=4), индекс объекта: 1..24. Слот 100. GET: ✅; SET: ✅; Номера каналов ADLDC в группе; 0 — пустой слот."
   },
   {
     "Index": 200,
@@ -4507,7 +4507,7 @@
     "DataType": "U32",
     "JsonName": "IgmpAddress",
     "Name": "Адрес IGMP-подписки",
-    "Description": "IGMP (object_type=7), индекс объекта: 1..32. GET: ✅; SET: ✅. IGMP-подписка; объект `IGMP`, `index = 1..32`."
+    "Description": "IGMP (object_type=7), индекс объекта: 1..32. GET: ✅; SET: ✅. IGMP-подписка; объект IGMP, index = 1..32."
   },
   {
     "Index": 90,
@@ -4737,7 +4737,7 @@
     "DataType": "U8",
     "JsonName": "DeviceStatusTransport",
     "Name": "Транспорт статусов",
-    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. `0` — broadcast, `1` — multicast."
+    "Description": "DEVICE (object_type=1), индекс объекта: 0. GET: ✅; SET: ✅. 0 — broadcast, 1 — multicast."
   },
   {
     "Index": 129,
