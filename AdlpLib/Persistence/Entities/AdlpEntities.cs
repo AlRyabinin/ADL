@@ -339,60 +339,84 @@ public sealed class TaypeDeviceEntity
     public DateTime DateRecOn { get; set; }
 }
 
-/// <summary>Общий параметр протокола устройства.</summary>
+/// <summary>Общая запись параметра протокола для всех поддерживаемых типов устройств.</summary>
 public sealed class DeviceParameterEntity
 {
-    /// <summary>Внутренний идентификатор параметра.</summary>
+    /// <summary>Уникальный идентификатор параметра.</summary>
     public long Id { get; set; }
-    /// <summary>Числовой индекс параметра в протоколе.</summary>
+    /// <summary>Индекс параметра в спецификации протокола.</summary>
     public int Index { get; set; }
-    /// <summary>Тип объекта протокола: DEVICE, CHANNEL, GROUP, STREAM и т. д.</summary>
+    /// <summary>Тип объекта, к которому относится параметр: DEVICE, CHANNEL, GROUP и т. д.</summary>
     public string ObjectType { get; set; } = "DEVICE";
     /// <summary>Тип данных параметра.</summary>
     public string DataType { get; set; } = string.Empty;
     /// <summary>Имя свойства в JSON.</summary>
     public string JsonName { get; set; } = string.Empty;
-    /// <summary>Отображаемое название параметра.</summary>
+    /// <summary>Человекочитаемое название параметра.</summary>
     public string Name { get; set; } = string.Empty;
+    /// <summary>Допустимый диапазон или перечень значений параметра.</summary>
+    public string ValueRange { get; set; } = string.Empty;
+    /// <summary>Ключ общего описания параметра.</summary>
+    public string DescriptionKey { get; set; } = string.Empty;
+    /// <summary>Поддержка чтения параметра через GET.</summary>
+    public bool? CanGet { get; set; }
+    /// <summary>Поддержка записи параметра через SET.</summary>
+    public bool? CanSet { get; set; }
+    /// <summary>Наличие параметра в спецификации dc96.</summary>
+    public bool IsPresentDc96 { get; set; }
+    /// <summary>Наличие параметра в спецификации dim220.</summary>
+    public bool IsPresentDim220 { get; set; }
+    /// <summary>Наличие параметра в спецификации ikb.</summary>
+    public bool IsPresentIkb { get; set; }
+    /// <summary>Наличие параметра в спецификации pixelgate.</summary>
+    public bool IsPresentPixelgate { get; set; }
+    /// <summary>Наличие параметра в спецификации mobigate.</summary>
+    public bool IsPresentMobigate { get; set; }
+    /// <summary>Наличие параметра в спецификации netgate.</summary>
+    public bool IsPresentNetgate { get; set; }
+    /// <summary>Наличие параметра в спецификации netgate8.</summary>
+    public bool IsPresentNetgate8 { get; set; }
+    /// <summary>Наличие параметра в спецификации pictgate.</summary>
+    public bool IsPresentPictgate { get; set; }
+    /// <summary>Наличие параметра в спецификации pu24.</summary>
+    public bool IsPresentPu24 { get; set; }
+    /// <summary>Наличие параметра в спецификации pu6.</summary>
+    public bool IsPresentPu6 { get; set; }
 }
 
-/// <summary>Справочник текстов описаний параметров.</summary>
+/// <summary>Справочник текстовых описаний параметров.</summary>
 public sealed class DeviceParameterDescriptionEntity
 {
-    /// <summary>Стабильный ключ описания.</summary>
+    /// <summary>Ключ описания, вычисляемый по его тексту.</summary>
     public string Key { get; set; } = string.Empty;
-    /// <summary>Текст описания.</summary>
+    /// <summary>Текст описания параметра.</summary>
     public string Description { get; set; } = string.Empty;
 }
 
-/// <summary>Наличие параметра и его свойства для конкретного типа устройства.</summary>
-public sealed class DeviceTypeParameterEntity
-{
-    /// <summary>Имя типа устройства по имени файла спецификации.</summary>
-    public string DeviceType { get; set; } = string.Empty;
-    /// <summary>Идентификатор общего параметра.</summary>
-    public long ParameterId { get; set; }
-    /// <summary>Ключ описания для конкретного типа устройства.</summary>
-    public string DescriptionKey { get; set; } = string.Empty;
-    /// <summary>Поддерживает ли тип устройства чтение через GET.</summary>
-    public bool? CanGet { get; set; }
-    /// <summary>Поддерживает ли тип устройства запись через SET.</summary>
-    public bool? CanSet { get; set; }
-}
-
-/// <summary>Плоское представление связей каталога для интерфейса редактирования.</summary>
+/// <summary>Плоская модель каталога параметров для интерфейса редактирования.</summary>
 public sealed class DeviceParameterCatalogRow
 {
     public int Index { get; set; }
-    public string DeviceType { get; set; } = string.Empty;
     public string ObjectType { get; set; } = "DEVICE";
-    public bool? CanGet { get; set; }
-    public bool? CanSet { get; set; }
     public string DataType { get; set; } = string.Empty;
     public string JsonName { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+    public string ValueRange { get; set; } = string.Empty;
+    public bool? CanGet { get; set; }
+    public bool? CanSet { get; set; }
     public string Description { get; set; } = string.Empty;
+    public bool IsPresentDc96 { get; set; }
+    public bool IsPresentDim220 { get; set; }
+    public bool IsPresentIkb { get; set; }
+    public bool IsPresentPixelgate { get; set; }
+    public bool IsPresentMobigate { get; set; }
+    public bool IsPresentNetgate { get; set; }
+    public bool IsPresentNetgate8 { get; set; }
+    public bool IsPresentPictgate { get; set; }
+    public bool IsPresentPu24 { get; set; }
+    public bool IsPresentPu6 { get; set; }
 }
+
 public sealed class UserEntity
 {
     /// <summary>
