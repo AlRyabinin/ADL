@@ -47,47 +47,10 @@ public static class DeviceParameterCatalogSeeder
 
         foreach(var group in groups)
         {
-            if(group.Select(x => x.DataType).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1 ||
-               group.Select(x => x.JsonName).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1)
-            {
-                var sample = group.First();
-                throw new InvalidOperationException(
-                    $"У параметра {sample.ObjectType}/{sample.Index} расходятся DataType или JsonName.");
-            }
-        }
-
-        var entities = await db.DeviceParameters.ToListAsync(cancellationToken).ConfigureAwait(false);
-        var parameterMap = entities.ToDictionary(
-            x => MakeParameterKey(x.ObjectType, x.Index), StringComparer.OrdinalIgnoreCase);
-
-        var descriptions = await db.DeviceParameterDescriptions.ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-        var descriptionMap = descriptions.ToDictionary(x => x.Key, StringComparer.OrdinalIgnoreCase);
-        int added = 0;
-
-        foreach(var group in groups)
-        {
             var sample = group.First();
-            string description = BuildCommonDescription(group);
-            string descriptionKey = CreateDescriptionKey(description);
-
-            if(!descriptionMap.TryGetValue(descriptionKey, out var descriptionEntity))
-            {
-                descriptionEntity = new DeviceParameterDescriptionEntity
-                {
-                    Key = descriptionKey,
-                    Description = description
-                };
-                db.DeviceParameterDescriptions.Add(descriptionEntity);
-                descriptionMap.Add(descriptionKey, descriptionEntity);
-            }
-            else
-            {
-                descriptionEntity.Description = description;
-            }
-
             string key = MakeParameterKey(sample.ObjectType, sample.Index);
             bool exists = parameterMap.TryGetValue(key, out var parameter);
+
             if(!exists)
             {
                 parameter = new DeviceParameterEntity
@@ -103,12 +66,33 @@ public static class DeviceParameterCatalogSeeder
             parameter!.DataType = sample.DataType;
             parameter.JsonName = sample.JsonName;
             parameter.Name = SelectDisplayName(group);
-            parameter.ValueRange = group
+
+            string? seedRange = group
                 .Select(x => x.ValueRange?.Trim())
-                .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x))
-                ?? parameter.ValueRange
-                ?? string.Empty;
-            parameter.DescriptionKey = descriptionKey;
+                .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
+            if(!string.IsNullOrWhiteSpace(seedRange))
+                parameter.ValueRange = seedRange;
+
+            // Keep a description edited in the database; populate only a new or broken reference.
+            if(!descriptionMap.ContainsKey(parameter.DescriptionKey))
+            {
+                string description = BuildCommonDescription(group);
+                string descriptionKey = CreateDescriptionKey(description);
+
+                if(!descriptionMap.ContainsKey(descriptionKey))
+                {
+                    var descriptionEntity = new DeviceParameterDescriptionEntity
+                    {
+                        Key = descriptionKey,
+                        Description = description
+                    };
+                    db.DeviceParameterDescriptions.Add(descriptionEntity);
+                    descriptionMap.Add(descriptionKey, descriptionEntity);
+                }
+
+                parameter.DescriptionKey = descriptionKey;
+            }
+
             parameter.CanGet = MergeAccessFlag(group.Select(x => x.CanGet));
             parameter.CanSet = MergeAccessFlag(group.Select(x => x.CanSet));
 
