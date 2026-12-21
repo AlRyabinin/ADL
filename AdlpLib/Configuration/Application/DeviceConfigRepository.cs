@@ -1570,6 +1570,112 @@ namespace AdlpLib.Configuration.Application
         // Список, поиск, удаление
         // ---------------------------------------------------------------------
 
+        /// <summary>Возвращает справочник параметров устройств.</summary>
+        public async Task<List<DeviceParameterEntity>> GetDeviceParametersAsync(CancellationToken ct = default)
+        {
+            await using var db = CreateDbContext();
+            return await db.DeviceParameters.AsNoTracking()
+                .OrderBy(x => x.DeviceCode)
+                .ThenBy(x => x.Index)
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Сохраняет весь справочник параметров: добавляет новые строки,
+        /// обновляет существующие и удаляет отсутствующие в переданном списке.
+        /// </summary>
+        public async Task SaveDeviceParametersAsync(
+            IReadOnlyCollection<DeviceParameterEntity> parameters,
+            CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(parameters);
+
+            var rows = parameters.ToList();
+
+            foreach(var row in rows)
+            {
+                if(row.Index < 0)
+                    throw new ArgumentException("Индекс параметра не может быть отрицательным.");
+
+                if(string.IsNullOrWhiteSpace(row.DeviceType) ||
+                   string.IsNullOrWhiteSpace(row.DeviceCode) ||
+                   string.IsNullOrWhiteSpace(row.DataType) ||
+                   string.IsNullOrWhiteSpace(row.JsonName) ||
+                   string.IsNullOrWhiteSpace(row.Name))
+                {
+                    throw new ArgumentException(
+                        "Заполните тип устройства, код устройства, тип данных, название в JSON и название.");
+                }
+
+                row.DeviceType = row.DeviceType.Trim();
+                row.DeviceCode = row.DeviceCode.Trim();
+                row.DataType = row.DataType.Trim();
+                row.JsonName = row.JsonName.Trim();
+                row.Name = row.Name.Trim();
+                row.Description = row.Description?.Trim() ?? string.Empty;
+            }
+
+            var duplicate = rows
+                .GroupBy(x => (x.DeviceCode.ToUpperInvariant(), x.Index))
+                .FirstOrDefault(g => g.Count() > 1);
+
+            if(duplicate != null)
+                throw new ArgumentException(
+                    $"Для типа устройства '{duplicate.Key.Item1}' индекс {duplicate.Key.Index} указан несколько раз.");
+
+            await using var db = CreateDbContext();
+            await PrepareConnectionAsync(db, ct).ConfigureAwait(false);
+            await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+
+            try
+            {
+                var existing = await db.DeviceParameters.ToListAsync(ct).ConfigureAwait(false);
+                var existingById = existing.ToDictionary(x => x.Id);
+                var incomingIds = rows.Where(x => x.Id > 0).Select(x => x.Id).ToHashSet();
+
+                db.DeviceParameters.RemoveRange(existing.Where(x => !incomingIds.Contains(x.Id)));
+
+                foreach(var row in rows)
+                {
+                    if(row.Id == 0)
+                    {
+                        db.DeviceParameters.Add(new DeviceParameterEntity
+                        {
+                            Index = row.Index,
+                            DeviceType = row.DeviceType,
+                            DeviceCode = row.DeviceCode,
+                            DataType = row.DataType,
+                            JsonName = row.JsonName,
+                            Name = row.Name,
+                            Description = row.Description
+                        });
+                        continue;
+                    }
+
+                    if(!existingById.TryGetValue(row.Id, out var target))
+                        throw new InvalidOperationException(
+                            $"Запись параметра с Id={row.Id} больше не существует. Обновите список.");
+
+                    target.Index = row.Index;
+                    target.DeviceType = row.DeviceType;
+                    target.DeviceCode = row.DeviceCode;
+                    target.DataType = row.DataType;
+                    target.JsonName = row.JsonName;
+                    target.Name = row.Name;
+                    target.Description = row.Description;
+                }
+
+                await db.SaveChangesAsync(ct).ConfigureAwait(false);
+                await tx.CommitAsync(ct).ConfigureAwait(false);
+            }
+            catch
+            {
+                await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                throw;
+            }
+        }
+
         public async Task<List<DeviceHeader>> GetAllHeadersAsync(CancellationToken ct = default)
         {
             await using var db = CreateDbContext();
@@ -1842,7 +1948,7 @@ namespace AdlpLib.Configuration.Application
 
                 string[] tables =
                 {
-                    "DeviceGroupDevices", "DeviceGroups",
+                    "DeviceParameters", "DeviceGroupDevices", "DeviceGroups",
                     "NetGatePictures", "NetGateChannels", "NetGateConveyors", "NetGateDevices",
                     "ExecChannelStreams", "ExecDeviceChannels", "ExecChannels",
                     "ExecDeviceStreams", "ExecStreams", "ExecDevices",
