@@ -31,7 +31,7 @@ public partial class ConsolidateDeviceParameterCatalog : Migration
                    CASE WHEN COUNT(DISTINCT description.`Description`) <= 1
                         THEN MAX(description.`Description`)
                         ELSE GROUP_CONCAT(DISTINCT CONCAT(typeParameter.`DeviceType`, ': ', description.`Description`)
-                             ORDER BY typeParameter.`DeviceType` SEPARATOR '\\n\\n')
+                             ORDER BY typeParameter.`DeviceType` SEPARATOR '\n\n')
                    END AS `Description`
             FROM `DeviceTypeParameters` AS typeParameter
             INNER JOIN `DeviceParameterDescriptions` AS description
