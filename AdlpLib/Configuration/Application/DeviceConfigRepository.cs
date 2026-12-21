@@ -1663,7 +1663,8 @@ namespace AdlpLib.Configuration.Application
                     .Distinct()
                     .Select(description => new DeviceParameterDescriptionEntity
                     {
-                        Description = description
+                        Description = description.Description,
+                        Language = description.Language
                     })
                     .ToList();
 
