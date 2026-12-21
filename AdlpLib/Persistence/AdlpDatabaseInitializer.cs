@@ -105,7 +105,7 @@ public static class AdlpDatabaseInitializer
         }
     }
 
-    /// <summary>Переводит старый трёхтабличный каталог параметров SQLite на схему из двух таблиц.</summary>
+    /// <summary>Переводит старый каталог параметров SQLite на двухтабличную схему.</summary>
     private static async Task EnsureSqliteDeviceParameterCatalogAsync(
         AdlpDbContext db,
         CancellationToken ct)
@@ -115,12 +115,17 @@ public static class AdlpDatabaseInitializer
         {
             var connection = db.Database.GetDbConnection();
 
-            if(!await SqliteTableExistsAsync(connection, "DeviceTypeParameters", ct).ConfigureAwait(false))
+            if(!await SqliteTableExistsAsync(connection, "DeviceParameters", ct).ConfigureAwait(false))
                 return;
 
+            bool hasTypeLinks = await SqliteTableExistsAsync(connection, "DeviceTypeParameters", ct)
+                .ConfigureAwait(false);
+
             var rows = new List<SqliteCatalogMigrationRow>();
-            await using(var command = connection.CreateCommand())
+
+            if(hasTypeLinks)
             {
+                await using var command = connection.CreateCommand();
                 command.CommandText = @"
                     SELECT p.Id, p.ParameterIndex, p.ObjectType, p.DataType, p.JsonName, p.Name,
                            t.DeviceType, t.CanGet, t.CanSet, COALESCE(d.Description, '')
@@ -146,10 +151,49 @@ public static class AdlpDatabaseInitializer
                     });
                 }
             }
+            else
+            {
+                // Support the earlier flat SQLite catalog (one row per device type).
+                var columns = await GetSqliteColumnsAsync(connection, "DeviceParameters", ct)
+                    .ConfigureAwait(false);
+                if(!columns.Contains("DeviceType"))
+                    return;
 
-            await ExecuteSqliteAsync(connection, "DROP TABLE DeviceTypeParameters;", ct).ConfigureAwait(false);
+                string objectType = columns.Contains("ObjectType") ? "ObjectType" : "'DEVICE'";
+                string canGet = columns.Contains("CanGet") ? "CanGet" : "NULL";
+                string canSet = columns.Contains("CanSet") ? "CanSet" : "NULL";
+                string description = columns.Contains("Description") ? "COALESCE(Description, '')" : "''";
+
+                await using var command = connection.CreateCommand();
+                command.CommandText = $@"SELECT Id, ParameterIndex, {objectType}, DataType, JsonName,
+                    Name, DeviceType, {canGet}, {canSet}, {description}
+                    FROM DeviceParameters ORDER BY ObjectType, ParameterIndex, DeviceType;";
+                await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+                while(await reader.ReadAsync(ct).ConfigureAwait(false))
+                {
+                    rows.Add(new SqliteCatalogMigrationRow
+                    {
+                        Id = Convert.ToInt64(reader.GetValue(0)),
+                        Index = Convert.ToInt32(reader.GetValue(1)),
+                        ObjectType = Convert.ToString(reader.GetValue(2)) ?? "DEVICE",
+                        DataType = Convert.ToString(reader.GetValue(3)) ?? string.Empty,
+                        JsonName = Convert.ToString(reader.GetValue(4)) ?? string.Empty,
+                        Name = Convert.ToString(reader.GetValue(5)) ?? string.Empty,
+                        DeviceType = Convert.ToString(reader.GetValue(6)) ?? string.Empty,
+                        CanGet = reader.IsDBNull(7) ? null : Convert.ToBoolean(reader.GetValue(7)),
+                        CanSet = reader.IsDBNull(8) ? null : Convert.ToBoolean(reader.GetValue(8)),
+                        Description = Convert.ToString(reader.GetValue(9)) ?? string.Empty
+                    });
+                }
+            }
+
+            if(hasTypeLinks)
+                await ExecuteSqliteAsync(connection, "DROP TABLE DeviceTypeParameters;", ct).ConfigureAwait(false);
+
             await ExecuteSqliteAsync(connection,
                 "DROP INDEX IF EXISTS IX_DeviceParameters_ObjectType_Index;", ct).ConfigureAwait(false);
+            await ExecuteSqliteAsync(connection,
+                "DROP INDEX IF EXISTS IX_DeviceParameters_DeviceCode_ObjectType_Index;", ct).ConfigureAwait(false);
             await ExecuteSqliteAsync(connection,
                 "ALTER TABLE DeviceParameters RENAME TO DeviceParameters_Legacy;", ct).ConfigureAwait(false);
 
@@ -182,18 +226,20 @@ public static class AdlpDatabaseInitializer
                 FOREIGN KEY (DescriptionKey) REFERENCES DeviceParameterDescriptions(`Key`) ON DELETE RESTRICT
             );", ct).ConfigureAwait(false);
 
-            foreach(var group in rows.GroupBy(x => x.Id))
+            foreach(var group in rows.GroupBy(
+                x => $"{x.ObjectType.Trim().ToUpperInvariant()}\u001f{x.Index}",
+                StringComparer.OrdinalIgnoreCase))
             {
                 var sample = group.First();
-                string description = ComposeSqliteDescription(group);
-                string descriptionKey = CreateDescriptionKey(description);
+                string descriptionText = ComposeSqliteDescription(group);
+                string descriptionKey = CreateDescriptionKey(descriptionText);
 
                 await using(var descriptionCommand = connection.CreateCommand())
                 {
                     descriptionCommand.CommandText = @"INSERT OR IGNORE INTO DeviceParameterDescriptions (`Key`, Description)
                         VALUES (@key, @description);";
                     AddSqliteParameter(descriptionCommand, "@key", descriptionKey);
-                    AddSqliteParameter(descriptionCommand, "@description", description);
+                    AddSqliteParameter(descriptionCommand, "@description", descriptionText);
                     await descriptionCommand.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
                 }
 
@@ -209,6 +255,7 @@ public static class AdlpDatabaseInitializer
                          @descriptionKey, @canGet, @canSet,
                          @dc96, @dim220, @ikb, @pixelgate, @mobigate,
                          @netgate, @netgate8, @pictgate, @pu24, @pu6);";
+
                     AddSqliteParameter(insert, "@id", sample.Id);
                     AddSqliteParameter(insert, "@index", sample.Index);
                     AddSqliteParameter(insert, "@objectType", sample.ObjectType);
@@ -320,6 +367,20 @@ public static class AdlpDatabaseInitializer
         return await command.ExecuteScalarAsync(ct).ConfigureAwait(false) is not null;
     }
 
+    private static async Task<HashSet<string>> GetSqliteColumnsAsync(
+        DbConnection connection,
+        string table,
+        CancellationToken ct)
+    {
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"PRAGMA table_info('{table.Replace("'", "''")}');";
+        await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while(await reader.ReadAsync(ct).ConfigureAwait(false))
+            columns.Add(reader.GetString(1));
+        return columns;
+    }
+
     private static string CreateDescriptionKey(string description) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(description))).ToLowerInvariant();
 
@@ -336,19 +397,6 @@ public static class AdlpDatabaseInitializer
         await using var command = connection.CreateCommand();
         command.CommandText = sql;
         await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-    }
-
-    private sealed class LegacyDeviceParameterRow
-    {
-        public int Index { get; set; }
-        public string DeviceType { get; set; } = string.Empty;
-        public string ObjectType { get; set; } = "DEVICE";
-        public bool? CanGet { get; set; }
-        public bool? CanSet { get; set; }
-        public string DataType { get; set; } = string.Empty;
-        public string JsonName { get; set; } = string.Empty;
-        public string Name { get; set; } = string.Empty;
-        public string Description { get; set; } = string.Empty;
     }
 
     /// <summary>
