@@ -66,6 +66,7 @@ public static class AdlpDatabaseInitializer
 
                     // The catalog seed runs under the same server-wide lock as migrations.
                     await DeviceParameterCatalogSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
+                    await MacAddressRangeSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -92,7 +93,9 @@ public static class AdlpDatabaseInitializer
             {
                 await db.Database.EnsureCreatedAsync(cancellationToken).ConfigureAwait(false);
                 await EnsureSqliteDeviceParameterCatalogAsync(db, cancellationToken).ConfigureAwait(false);
+                await EnsureSqliteMacAddressRangesTableAsync(db, cancellationToken).ConfigureAwait(false);
                 await DeviceParameterCatalogSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
+                await MacAddressRangeSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
                 return;
             }
 
@@ -103,6 +106,27 @@ public static class AdlpDatabaseInitializer
         {
             MigrationLock.Release();
         }
+    }
+
+
+    /// <summary>Создаёт таблицу диапазонов MAC в существующей SQLite-БД без пересоздания остальных таблиц.</summary>
+    private static async Task EnsureSqliteMacAddressRangesTableAsync(
+        AdlpDbContext db,
+        CancellationToken ct)
+    {
+        await db.Database.ExecuteSqlRawAsync(@"
+            CREATE TABLE IF NOT EXISTS MacAddressRanges (
+                Id INTEGER NOT NULL CONSTRAINT PK_MacAddressRanges PRIMARY KEY AUTOINCREMENT,
+                Name varchar(100) NOT NULL,
+                AssignmentType varchar(16) NOT NULL,
+                Prefix varchar(17) NOT NULL,
+                StartAddress INTEGER NOT NULL,
+                EndAddress INTEGER NOT NULL,
+                IsEnabled INTEGER NOT NULL DEFAULT 1,
+                Description varchar(255) NOT NULL DEFAULT ''
+            );
+            CREATE INDEX IF NOT EXISTS IX_MacAddressRanges_IsEnabled
+                ON MacAddressRanges (IsEnabled);", ct).ConfigureAwait(false);
     }
 
     /// <summary>Переводит старый каталог параметров SQLite на двухтабличную схему.</summary>
