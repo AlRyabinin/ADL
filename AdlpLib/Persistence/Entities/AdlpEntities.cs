@@ -486,3 +486,31 @@ public sealed class UserPermissionEntity
     /// </summary>
     public UserEntity User { get; set; } = null!;
 }
+
+/// <summary>Разрешённый диапазон MAC-адресов, выделенный ADL Electronics Ltd.</summary>
+public sealed class MacAddressRangeEntity
+{
+    /// <summary>Идентификатор диапазона.</summary>
+    public int Id { get; set; }
+
+    /// <summary>Название диапазона.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Тип выделения IEEE, например MA-S.</summary>
+    public string AssignmentType { get; set; } = string.Empty;
+
+    /// <summary>Префикс выделения в человекочитаемом виде.</summary>
+    public string Prefix { get; set; } = string.Empty;
+
+    /// <summary>Начальный MAC-адрес в виде 48-битного числа.</summary>
+    public long StartAddress { get; set; }
+
+    /// <summary>Конечный MAC-адрес в виде 48-битного числа.</summary>
+    public long EndAddress { get; set; }
+
+    /// <summary>Признак участия диапазона в фильтрации.</summary>
+    public bool IsEnabled { get; set; } = true;
+
+    /// <summary>Дополнительное описание диапазона.</summary>
+    public string Description { get; set; } = string.Empty;
+}
