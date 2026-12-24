@@ -1187,6 +1187,56 @@ modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceEntity", b =>
                     b.ToTable("taypeDevices", (string)null);
                 });
 
+
+            modelBuilder.Entity("AdlpLib.Persistence.Entities.MacAddressRangeEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AssignmentType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasDefaultValue("");
+
+                    b.Property<bool>("IsEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Prefix")
+                        .IsRequired()
+                        .HasMaxLength(17)
+                        .HasColumnType("varchar(17)");
+
+                    b.Property<long>("StartAddress")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("EndAddress")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsEnabled")
+                        .HasDatabaseName("IX_MacAddressRanges_IsEnabled");
+
+                    b.ToTable("MacAddressRanges", (string)null);
+                });
+
             modelBuilder.Entity("AdlpLib.Persistence.Entities.UserEntity", b =>
                 {
                     b.Property<uint>("Id")
