@@ -99,9 +99,9 @@
 
             <MudText Typo="Typo.h6" Class="mb-2">Обнаружение устройств</MudText>
             <MudSelect T="DeviceDiscoveryMode" Label="Механизм обнаружения" @bind-Value="_settings.DiscoveryMode" Variant="Variant.Outlined">
-                <MudSelectItem Value="DeviceDiscoveryMode.Udp">UDP — стандартный</MudSelectItem>
-                <MudSelectItem Value="DeviceDiscoveryMode.L2">L2 — Ethernet (по MAC)</MudSelectItem>
-                <MudSelectItem Value="DeviceDiscoveryMode.Both">Оба механизма</MudSelectItem>
+                <MudSelectItem Value="@DeviceDiscoveryMode.Udp">UDP — стандартный</MudSelectItem>
+                <MudSelectItem Value="@DeviceDiscoveryMode.L2">L2 — Ethernet (по MAC)</MudSelectItem>
+                <MudSelectItem Value="@DeviceDiscoveryMode.Both">Оба механизма</MudSelectItem>
             </MudSelect>
             <MudSelect T="string" Label="Интерфейс для L2-захвата" @bind-Value="_settings.DiscoveryInterface" Clearable="true" Variant="Variant.Outlined">
                 @foreach (var item in _interfaces.Where(x => x.IsOperational).Select(x => x.Name).Distinct())
