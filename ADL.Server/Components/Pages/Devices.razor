@@ -69,6 +69,7 @@
         <HeaderContent>
             <MudTh Class="col-state">Состояние</MudTh>
             <MudTh Class="col-address">IP-адрес</MudTh>
+            <MudTh Class="col-mac">MAC-адрес</MudTh>
             <MudTh Class="col-port">Порт</MudTh>
             <MudTh Class="col-type">Тип</MudTh>
             <MudTh Class="col-sid">SID</MudTh>
@@ -101,6 +102,10 @@
 
             <MudTd DataLabel="IP-адрес" Class="col-address">
                 @row.Device.Address
+            </MudTd>
+
+            <MudTd DataLabel="MAC-адрес" Class="col-mac">
+                @(string.IsNullOrWhiteSpace(row.Device.MacAddress) ? "—" : row.Device.MacAddress)
             </MudTd>
 
             <MudTd DataLabel="Порт" Class="col-port">
