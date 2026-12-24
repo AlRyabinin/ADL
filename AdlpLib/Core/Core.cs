@@ -91,6 +91,9 @@ namespace AdlpLib.Core
 		/// </summary>
 		private Queue<InputPacket> PacketsQueue = new Queue<InputPacket>();
 
+		/// <summary>Синхронизация очереди UDP- и L2-пакетов.</summary>
+		private readonly object PacketsQueueSync = new object();
+
 		/// <summary>
 		// Время обновления таблицы устройств
 		/// </summary>
@@ -438,7 +441,8 @@ namespace AdlpLib.Core
 		{
 			try
 			{
-				PacketsQueue.Enqueue(new InputPacket(ep, Data));
+				lock(PacketsQueueSync)
+					PacketsQueue.Enqueue(new InputPacket(ep, Data));
 			}
 			catch (Exception ex)
 			{
@@ -452,13 +456,15 @@ namespace AdlpLib.Core
 		/// </summary>
 		private void ProcessPackets()
 		{
-			if(PacketsQueue.Count > 0)
+			InputPacket? packet = null;
+			lock(PacketsQueueSync)
 			{
-				var P = PacketsQueue.Dequeue();
-
-				if(P != null)   
-					Receive(P.EndPoint, P.Data);
+				if(PacketsQueue.Count > 0)
+					packet = PacketsQueue.Dequeue();
 			}
+
+			if(packet != null)
+				Receive(packet.EndPoint, packet.Data);
 		}
 
 		/// <summary>
