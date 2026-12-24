@@ -135,6 +135,9 @@ builder.Services.AddSingleton<NetworkInterfaceService>();
 
 builder.Services.AddSingleton<NetworkSettingsStore>();
 
+builder.Services.AddSingleton<L2DeviceDiscoveryService>();
+builder.Services.AddHostedService(provider => provider.GetRequiredService<L2DeviceDiscoveryService>());
+
 builder.Services.AddSingleton<AdlRuntimeService>();
 
 builder.Services.AddHostedService(provider => provider.GetRequiredService<AdlRuntimeService>());

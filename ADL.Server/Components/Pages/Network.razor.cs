@@ -73,6 +73,8 @@ public partial class Network
         {
             _settings = await SettingsStore.LoadAsync();
             _interfaces = NetworkService.GetInterfaces().ToList();
+            if(string.IsNullOrWhiteSpace(_settings.DiscoveryInterface) && _settings.IsConfigured)
+                _settings.DiscoveryInterface = NetworkService.Find(_settings.InterfaceId!, _settings.IPv4Address!)?.Name;
             _selectedKey = null;
 
             if (_settings.IsConfigured)
@@ -171,7 +173,11 @@ public partial class Network
             var settings = new NetworkSettings
             {
                 InterfaceId = current.Id,
-                IPv4Address = current.AddressText
+                IPv4Address = current.AddressText,
+                DiscoveryMode = _settings.DiscoveryMode,
+                DiscoveryInterface = string.IsNullOrWhiteSpace(_settings.DiscoveryInterface)
+                    ? current.Name
+                    : _settings.DiscoveryInterface
             };
 
             var started = await Runtime.ApplyNetworkSettingsAsync(settings);
@@ -182,6 +188,8 @@ public partial class Network
                 _messageSeverity = Severity.Error;
                 return;
             }
+
+            await DiscoveryService.ApplySettingsAsync(settings);
 
             _settings = settings;
             _selectedKey = GetKey(current);

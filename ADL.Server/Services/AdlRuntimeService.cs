@@ -5,6 +5,7 @@ using AdlpLib.Core.Packet.Config;
 using AdlpLib.Devices;
 using AdlpLib.LiveConfig;
 using System.Globalization;
+using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 
@@ -74,6 +75,9 @@ public sealed class DeviceSnapshot
     /// <summary>Время с момента последней активности в миллисекундах.</summary>
     public long InactiveFor { get; init; }
 
+    /// <summary>MAC-адрес, полученный из Ethernet-кадра.</summary>
+    public string MacAddress { get; init; } = string.Empty;
+
     /// <summary>Устройство присутствует в реестре ядра.</summary>
     public bool Online { get; init; }
 }
@@ -93,6 +97,7 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
     private BackupCfgModule? _backup;
     private LiveConfigModule? _live;
     private bool _started;
+    private readonly ConcurrentDictionary<string, string> _deviceMacAddresses = new(StringComparer.OrdinalIgnoreCase);
     private string _activeIp = "0.0.0.0";
 
     public string ActiveIp
@@ -329,6 +334,29 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
     }
 
     /// <summary>
+    /// Передаёт пакет, полученный L2-приёмником, в штатный обработчик ADLPDS.
+    /// </summary>
+    public void ReceiveDiscoveredPacket(IPEndPoint endpoint, byte[] packet)
+    {
+        lock(_sync)
+        {
+            if(_started && _configurator is not null)
+                _configurator.ReceiveUDP(endpoint, packet);
+        }
+    }
+
+    /// <summary>
+    /// Сохраняет MAC-адрес, связанный с UUID и номером блока устройства.
+    /// </summary>
+    public void RegisterDeviceMac(Guid uuid, int block, string macAddress)
+    {
+        if(uuid == Guid.Empty || string.IsNullOrWhiteSpace(macAddress))
+            return;
+
+        _deviceMacAddresses[$"{uuid:N}:{block}"] = macAddress;
+    }
+
+    /// <summary>
     /// Возвращает список обнаруженных устройств ADL.
     /// </summary>
     public IReadOnlyList<DeviceSnapshot> GetDevices()
@@ -352,6 +380,7 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                     Channels = d.Channels,
                     LastActivity = d.LastActivity,
                     InactiveFor = Math.Max(0, now - d.LastActivity),
+                    MacAddress = _deviceMacAddresses.TryGetValue($"{d.Uuid:N}:{d.Block}", out var mac) ? mac : string.Empty,
                     Online = true
                 })
                 .OrderBy(d => d.Address)
