@@ -51,6 +51,7 @@ public sealed class AdlpDbContext : DbContext
     public DbSet<NetGatePictureEntity> NetGatePictures => Set<NetGatePictureEntity>();
     public DbSet<DeviceGroupEntity> DeviceGroups => Set<DeviceGroupEntity>();
     public DbSet<DeviceGroupDeviceEntity> DeviceGroupDevices => Set<DeviceGroupDeviceEntity>();
+    public DbSet<MacAddressRangeEntity> MacAddressRanges => Set<MacAddressRangeEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -838,6 +839,21 @@ public sealed class AdlpDbContext : DbContext
             entity.Property(e => e.Position).HasDefaultValue(0);
             entity.HasOne<DeviceGroupEntity>().WithMany().HasForeignKey(e => e.GroupId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<DeviceEntity>().WithMany().HasForeignKey(e => e.DeviceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<MacAddressRangeEntity>(entity =>
+        {
+            entity.ToTable("MacAddressRanges");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).ValueGeneratedOnAdd();
+            entity.Property(x => x.Name).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.AssignmentType).HasMaxLength(16).IsRequired();
+            entity.Property(x => x.Prefix).HasMaxLength(17).IsRequired();
+            entity.Property(x => x.StartAddress).IsRequired();
+            entity.Property(x => x.EndAddress).IsRequired();
+            entity.Property(x => x.IsEnabled).HasDefaultValue(true);
+            entity.Property(x => x.Description).HasMaxLength(255).HasDefaultValue("").IsRequired();
+            entity.HasIndex(x => x.IsEnabled).HasDatabaseName("IX_MacAddressRanges_IsEnabled");
         });
     }
 }
