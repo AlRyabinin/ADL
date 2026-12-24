@@ -193,8 +193,16 @@ public partial class Network
 
             _settings = settings;
             _selectedKey = GetKey(current);
-            _message = $"Сетевое ядро ADL запущено на {Runtime.ActiveIp}.";
-            _messageSeverity = Severity.Success;
+            if(settings.DiscoveryMode != DeviceDiscoveryMode.Udp && !string.IsNullOrWhiteSpace(DiscoveryService.LastError))
+            {
+                _message = $"Сетевое ядро ADL запущено на {Runtime.ActiveIp}, но L2-обнаружение не запущено: {DiscoveryService.LastError}";
+                _messageSeverity = Severity.Warning;
+            }
+            else
+            {
+                _message = $"Сетевое ядро ADL запущено на {Runtime.ActiveIp}.";
+                _messageSeverity = Severity.Success;
+            }
         }
         catch (Exception ex)
         {

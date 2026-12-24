@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using AdlpLib.Core;
 using AdlpLib.Core.Packet;
 using AdlpLib.Core.Packet.Status;
 using SharpPcap;
@@ -20,6 +21,9 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
     private readonly ILogger<L2DeviceDiscoveryService> _logger;
     private readonly SemaphoreSlim _sync = new(1, 1);
     private ICaptureDevice? _captureDevice;
+
+    /// <summary>Последняя ошибка запуска L2-захвата.</summary>
+    public string? LastError { get; private set; }
 
     public L2DeviceDiscoveryService(
         NetworkSettingsStore settingsStore,
@@ -56,6 +60,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
         try
         {
             StopCapture();
+            LastError = null;
 
             if(settings.DiscoveryMode == DeviceDiscoveryMode.Udp)
             {
@@ -66,7 +71,8 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
             var interfaceName = settings.DiscoveryInterface;
             if(string.IsNullOrWhiteSpace(interfaceName))
             {
-                _logger.LogError("L2 discovery is selected, but no capture interface is configured.");
+                LastError = "Для L2-обнаружения не выбран сетевой интерфейс.";
+                _logger.LogError("{Error}", LastError);
                 return;
             }
 
@@ -76,7 +82,8 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
 
             if(captureDevice is null)
             {
-                _logger.LogError("L2 discovery interface {Interface} was not found by SharpPcap.", interfaceName);
+                LastError = $"Интерфейс {interfaceName} не найден библиотекой SharpPcap.";
+                _logger.LogError("{Error}", LastError);
                 return;
             }
 
@@ -92,9 +99,8 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
             catch(Exception ex)
             {
                 try { captureDevice.OnPacketArrival -= OnPacketArrival; captureDevice.Close(); } catch { }
-                _logger.LogError(ex,
-                    "Could not start L2 discovery on {Interface}. Check libpcap/Npcap installation and packet-capture permissions.",
-                    interfaceName);
+                LastError = $"Не удалось запустить L2-захват на {interfaceName}: {ex.GetBaseException().Message}. Проверьте libpcap и права на захват пакетов.";
+                _logger.LogError(ex, "{Error}", LastError);
             }
         }
         finally
