@@ -116,9 +116,9 @@ chmod 0755 "${APP_DIR}/ADL.Server" \
 log "Выдача ADL Server прав для L2-захвата пакетов"
 setcap 'cap_net_raw,cap_net_admin=eip' "${APP_DIR}/ADL.Server" ||
     fail "Не удалось назначить CAP_NET_RAW и CAP_NET_ADMIN файлу ${APP_DIR}/ADL.Server."
-CAPABILITIES="$(getcap "\${APP_DIR}/ADL.Server" || true)"
+CAPABILITIES="$(getcap "${APP_DIR}/ADL.Server" || true)"
 [[ "$CAPABILITIES" == *"cap_net_raw"* && "$CAPABILITIES" == *"cap_net_admin"* && "$CAPABILITIES" == *"=eip"* ]] ||
-    fail "Не удалось проверить права захвата пакетов для ADL Server. Получено: \${CAPABILITIES:-пустой результат}"
+    fail "Не удалось проверить права захвата пакетов для ADL Server. Получено: ${CAPABILITIES:-пустой результат}"
 printf 'Права L2-захвата: %s\n' "$CAPABILITIES"
 
 log "Настройка постоянных данных для ${INSTALL_USER}"
