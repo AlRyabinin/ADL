@@ -26,7 +26,8 @@ public sealed class App : Avalonia.Application
         ViewRegistry.Register<MacDialogViewModel, MacDialogWindow>();
         ViewRegistry.Register<NetDialogViewModel, NetDialogWindow>();
         ViewRegistry.Register<GroupNameDialogViewModel, GroupNameDialogWindow>();
-        ViewRegistry.Register<NetSelectViewModel, NetSelectWindow>();\n        ViewRegistry.Register<NetworkSettingsViewModel, NetworkSettingsWindow>();
+        ViewRegistry.Register<NetSelectViewModel, NetSelectWindow>();
+        ViewRegistry.Register<NetworkSettingsViewModel, NetworkSettingsWindow>();
         ViewRegistry.Register<BackupViewModel, BackupWindow>();
         ViewRegistry.Register<FirmwareViewModel, FirmwareWindow>();
     }
