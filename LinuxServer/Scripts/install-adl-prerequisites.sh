@@ -223,8 +223,8 @@ install_packages() {
     log "Установка обновлений Ubuntu"
     DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y
 
-    log "Установка MySQL Server, клиента и Python 3"
-    DEBIAN_FRONTEND=noninteractive apt-get install -y mysql-server mysql-client python3
+    log "Установка MySQL Server, клиента, Python 3 и утилит сетевых возможностей (libcap2-bin)"
+    DEBIAN_FRONTEND=noninteractive apt-get install -y mysql-server mysql-client python3 libcap2-bin
 
     local mysql_version
     mysql_version="$(mysql --version 2>&1)"
