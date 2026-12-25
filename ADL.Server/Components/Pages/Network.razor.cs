@@ -83,8 +83,6 @@ public partial class Network
         {
             _settings = await SettingsStore.LoadAsync();
             _interfaces = NetworkService.GetInterfaces().ToList();
-            if(string.IsNullOrWhiteSpace(_settings.DiscoveryInterface) && _settings.IsConfigured)
-                _settings.DiscoveryInterface = NetworkService.Find(_settings.InterfaceId!, _settings.IPv4Address!)?.Name;
             _selectedKey = null;
 
             if (_settings.IsConfigured)
@@ -94,7 +92,10 @@ public partial class Network
                     _settings.IPv4Address!);
 
                 if (savedInterface is not null)
+                {
                     _selectedKey = GetKey(savedInterface);
+                    _settings.DiscoveryInterface = savedInterface.Name;
+                }
             }
         }
         catch (Exception ex)
