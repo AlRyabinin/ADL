@@ -22,23 +22,21 @@
     <TextBlock Classes="status"
                Text="UDP использует стандартные UDP-пакеты. Ethernet Capture анализирует Ethernet-кадры на выбранном интерфейсе. Для захвата требуются Npcap/libpcap и соответствующие права." />
 
-    <Separator />
+    <Border Height="1" Background="Gray" />
 
     <TextBlock Classes="heading" Text="Сетевой интерфейс ADL" />
     <ComboBox ItemsSource="{Binding Interfaces}"
               SelectedItem="{Binding SelectedNetworkInterface, Mode=TwoWay}"
-              DisplayMemberBinding="{Binding DisplayName}"
-              PlaceholderText="Выберите интерфейс" />
+              DisplayMemberBinding="{Binding DisplayName}" />
 
     <TextBlock Classes="heading" Text="Интерфейс Ethernet Capture" />
     <ComboBox ItemsSource="{Binding Interfaces}"
               SelectedItem="{Binding SelectedCaptureInterface, Mode=TwoWay}"
               DisplayMemberBinding="{Binding DisplayName}"
-              IsEnabled="{Binding IsEthernetCaptureEnabled}"
-              PlaceholderText="Выберите интерфейс для захвата" />
+              IsEnabled="{Binding IsEthernetCaptureEnabled}" />
 
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button Classes="dlg" Content="Сохранить" Command="{Binding OkCommand}" IsDefault="True" />
+      <Button Classes="dlg" Content="Сохранить" Command="{Binding SaveCommand}" IsDefault="True" />
       <Button Classes="dlg" Content="Отмена" Command="{Binding CancelCommand}" IsCancel="True" />
     </StackPanel>
   </StackPanel>
