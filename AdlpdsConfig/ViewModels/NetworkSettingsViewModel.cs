@@ -143,8 +143,8 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
                     row.Name,
                     row.AssignmentType,
                     row.Prefix,
-                    FormatMac(row.StartAddress),
-                    FormatMac(row.EndAddress),
+                    row.StartAddress.ToString(),
+                    row.EndAddress.ToString(),
                     row.IsEnabled,
                     row.Description));
             }
@@ -155,13 +155,6 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
         {
             MacAddressRangesError = $"Не удалось прочитать MacAddressRanges: {ex.GetBaseException().Message}";
         }
-    }
-
-    private static string FormatMac(long value)
-    {
-        string hex = value.ToString("X12");
-        return string.Join(":", Enumerable.Range(0, 6)
-            .Select(index => hex.Substring(index * 2, 2)));
     }
 
     private void LoadInterfaces()
