@@ -1304,8 +1304,8 @@ public sealed class ConsoleCommandService : BackgroundService
         Console.WriteLine($"Режим обнаружения: {discoveryMode}");
         if(networkSettings.DiscoveryMode != DeviceDiscoveryMode.Udp)
         {
-            Console.WriteLine($"Интерфейс захвата: {networkSettings.DiscoveryInterface ?? \"не выбран\"}");
-            Console.WriteLine($"Ethernet Capture: {(_discoveryService.LastError is null ? \"активен\" : \"ошибка\")}");
+            Console.WriteLine($"Интерфейс захвата: {networkSettings.DiscoveryInterface ?? "не выбран"}");
+            Console.WriteLine($"Ethernet Capture: {(_discoveryService.LastError is null ? "активен" : "ошибка")}");
             if(!string.IsNullOrWhiteSpace(_discoveryService.LastError))
                 Console.WriteLine($"Ошибка захвата: {_discoveryService.LastError}");
         }
