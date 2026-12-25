@@ -50,6 +50,22 @@ progress() {
     printf '%s\n' "${2:-0}" >&3
 }
 
+verify_mysql_adl_setting() {
+    local value
+    value="$(mysql --protocol=socket --user=root --batch --skip-column-names \
+        -e "SELECT @@GLOBAL.log_bin_trust_function_creators;" 2>/dev/null)" || {
+        echo "Не удалось проверить настройку MySQL для ADL."
+        exit 1
+    }
+
+    [[ "$value" == "1" ]] || {
+        echo "MySQL не применил log_bin_trust_function_creators=1. Установка ADL остановлена."
+        exit 1
+    }
+
+    echo "Проверка MySQL пройдена: log_bin_trust_function_creators=1."
+}
+
 on_error() {
     local status=$?
     printf '\nГрафическая установка прервана (код %s, строка %s).\n' "$status" "${BASH_LINENO[0]:-unknown}" >> "$LOG_FILE"
@@ -70,6 +86,8 @@ if [[ "$MODE" == "install" ]]; then
         --config-file "$CONFIG_FILE" \
         --non-interactive
 
+    verify_mysql_adl_setting
+
     progress "Установка файлов ADL Server" 70
     bash "$APPLICATION_SCRIPT" \
         --install-user "$INSTALL_USER" \
@@ -80,6 +98,7 @@ elif [[ "$MODE" == "update" ]]; then
     # This avoids granting the ADL database user the global SUPER privilege.
     progress "Исправление настройки прав MySQL" 35
     bash "$PREREQUISITES_SCRIPT" --install-user "$INSTALL_USER" --repair-mysql
+    verify_mysql_adl_setting
 
     SETTINGS_FILE="/var/lib/adl/Configuration/database-settings.json"
     DATA_DIR="/var/lib/adl"
