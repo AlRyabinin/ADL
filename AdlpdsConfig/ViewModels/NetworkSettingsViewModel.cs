@@ -39,6 +39,10 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
         {
             if(SetProperty(ref _selectedModeIndex, value))
                 OnPropertyChanged(nameof(IsEthernetCaptureEnabled));
+            if(SetProperty(ref _selectedModeIndex, value))
+            {
+                OnPropertyChanged(nameof(IsEthernetCaptureVisible));
+            }
         }
     }
 
@@ -55,6 +59,8 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
     }
 
     public bool IsEthernetCaptureEnabled => SelectedModeIndex != 0;
+
+    public bool IsEthernetCaptureVisible => SelectedModeIndex != 0;
 
     protected override string? Validate()
     {
