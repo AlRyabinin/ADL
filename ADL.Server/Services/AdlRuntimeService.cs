@@ -151,7 +151,15 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
 
         string ipText;
 
-        if(!string.IsNullOrWhiteSpace(savedSettings.IPv4Address))
+        if(savedSettings.DiscoveryMode == DeviceDiscoveryMode.L2)
+        {
+            // В чистом L2-режиме UDP-сокет привязывается ко всем адресам:
+            // выбор конкретного IPv4 не требуется.
+            ipText = IPAddress.Any.ToString();
+            _logger.LogInformation(
+                "L2-only discovery is enabled; ADL UDP transport is bound to all interfaces.");
+        }
+        else if(!string.IsNullOrWhiteSpace(savedSettings.IPv4Address))
         {
             ipText = savedSettings.IPv4Address;
             _logger.LogInformation(
@@ -232,9 +240,10 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
             }
 
             _logger.LogInformation(
-                "ADL protocol runtime started on interface {Address}, block {Block}.",
+                "ADL protocol runtime started on interface {Address}, block {Block}. UDP STATUS discovery: {UdpStatusDiscovery}.",
                 ip,
-                block);
+                block,
+                acceptUdpStatusPackets ? "enabled" : "disabled (L2-only mode)");
 
             return true;
         }
