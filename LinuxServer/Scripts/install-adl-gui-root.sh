@@ -76,6 +76,11 @@ if [[ "$MODE" == "install" ]]; then
         --autostart "$AUTOSTART"
 elif [[ "$MODE" == "update" ]]; then
     progress "Проверка существующей установки" 20
+    # Repair the MySQL routine-creator setting on older installations too.
+    # This avoids granting the ADL database user the global SUPER privilege.
+    progress "Исправление настройки прав MySQL" 35
+    bash "$PREREQUISITES_SCRIPT" --install-user "$INSTALL_USER" --repair-mysql
+
     SETTINGS_FILE="/var/lib/adl/Configuration/database-settings.json"
     DATA_DIR="/var/lib/adl"
     [[ -s "$SETTINGS_FILE" ]] || { echo "Existing ADL database settings were not found."; exit 1; }
