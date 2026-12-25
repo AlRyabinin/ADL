@@ -23,12 +23,13 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
     private const long MaxMacAddress = 0xFFFFFFFFFFFFL;
 
     private readonly NetworkSettingsStore _settingsStore;
+    private readonly NetworkInterfaceService _networkInterfaceService;
     private readonly AdlRuntimeService _runtime;
     private readonly IDbContextFactory<AdlpDbContext> _dbContextFactory;
     private readonly ILogger<L2DeviceDiscoveryService> _logger;
     private readonly SemaphoreSlim _sync = new(1, 1);
 
-    private ICaptureDevice? _captureDevice;
+    private readonly List<ICaptureDevice> _captureDevices = new();
     private (long Start, long End)[] _enabledMacRanges = Array.Empty<(long Start, long End)>();
 
     /// <summary>Последняя ошибка запуска L2-захвата.</summary>
@@ -36,11 +37,13 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
 
     public L2DeviceDiscoveryService(
         NetworkSettingsStore settingsStore,
+        NetworkInterfaceService networkInterfaceService,
         AdlRuntimeService runtime,
         IDbContextFactory<AdlpDbContext> dbContextFactory,
         ILogger<L2DeviceDiscoveryService> logger)
     {
         _settingsStore = settingsStore;
+        _networkInterfaceService = networkInterfaceService;
         _runtime = runtime;
         _dbContextFactory = dbContextFactory;
         _logger = logger;
@@ -120,40 +123,83 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
                 "Loaded {RangeCount} enabled MAC address ranges for L2 discovery.",
                 _enabledMacRanges.Length);
 
-            var interfaceName = settings.DiscoveryInterface;
-            if(string.IsNullOrWhiteSpace(interfaceName))
+            // L2-захват запускается на всех активных поддерживаемых Ethernet/Wi-Fi интерфейсах.
+            // Один физический адаптер может иметь несколько IPv4-адресов, поэтому группируем по Id.
+            var adapters = _networkInterfaceService.GetInterfaces(includeInactive: false)
+                .GroupBy(adapter => adapter.Id, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.First())
+                .ToArray();
+
+            if(adapters.Length == 0)
             {
-                LastError = "Для L2-обнаружения не выбран сетевой интерфейс.";
+                LastError = "L2-обнаружение не запущено: нет активных Ethernet/Wi-Fi интерфейсов с IPv4-адресами.";
+                _logger.LogWarning("{Error}", LastError);
+                return;
+            }
+
+            var captureDevices = CaptureDeviceList.Instance;
+            var usedCaptureDevices = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var errors = new List<string>();
+
+            foreach(var adapter in adapters)
+            {
+                var captureDevice = FindCaptureDevice(adapter, captureDevices);
+                if(captureDevice is null)
+                {
+                    errors.Add($"{adapter.Name}: интерфейс не найден в SharpPcap");
+                    continue;
+                }
+
+                if(!usedCaptureDevices.Add(captureDevice.Name))
+                    continue;
+
+                try
+                {
+                    captureDevice.OnPacketArrival += OnPacketArrival;
+                    captureDevice.Open(DeviceModes.Promiscuous, 1000);
+                    captureDevice.Filter = $"udp dst port {AdlpdsPort}";
+                    captureDevice.StartCapture();
+                    _captureDevices.Add(captureDevice);
+
+                    _logger.LogInformation(
+                        "L2 device discovery started on {Interface} ({Address}, capture device {CaptureDevice}).",
+                        adapter.Name,
+                        adapter.AddressText,
+                        captureDevice.Name);
+                }
+                catch(Exception ex)
+                {
+                    try { captureDevice.StopCapture(); } catch { }
+                    try { captureDevice.OnPacketArrival -= OnPacketArrival; } catch { }
+                    try { captureDevice.Close(); } catch { }
+
+                    errors.Add($"{adapter.Name}: {ex.GetBaseException().Message}");
+                    _logger.LogWarning(
+                        ex,
+                        "Could not start L2 capture on interface {Interface}.",
+                        adapter.Name);
+                }
+            }
+
+            if(_captureDevices.Count == 0)
+            {
+                LastError = "Не удалось запустить L2-захват ни на одном интерфейсе. " +
+                            string.Join("; ", errors);
                 _logger.LogError("{Error}", LastError);
                 return;
             }
 
-            var captureDevice = FindCaptureDevice(interfaceName);
+            _logger.LogInformation(
+                "L2 device discovery started on {CaptureCount} of {AdapterCount} active interfaces; MAC whitelist contains {RangeCount} ranges.",
+                _captureDevices.Count,
+                adapters.Length,
+                _enabledMacRanges.Length);
 
-            if(captureDevice is null)
+            if(errors.Count > 0)
             {
-                LastError = $"Интерфейс {interfaceName} не найден библиотекой SharpPcap.";
-                _logger.LogError("{Error}", LastError);
-                return;
-            }
-
-            try
-            {
-                captureDevice.OnPacketArrival += OnPacketArrival;
-                captureDevice.Open(DeviceModes.Promiscuous, 1000);
-                captureDevice.Filter = $"udp dst port {AdlpdsPort}";
-                captureDevice.StartCapture();
-                _captureDevice = captureDevice;
-                _logger.LogInformation(
-                    "L2 device discovery started on {Interface}; MAC whitelist contains {RangeCount} ranges.",
-                    interfaceName,
-                    _enabledMacRanges.Length);
-            }
-            catch(Exception ex)
-            {
-                try { captureDevice.OnPacketArrival -= OnPacketArrival; captureDevice.Close(); } catch { }
-                LastError = $"Не удалось запустить L2-захват на {interfaceName}: {ex.GetBaseException().Message}. Проверьте libpcap и права на захват пакетов.";
-                _logger.LogError(ex, "{Error}", LastError);
+                LastError = $"L2-захват запущен на {_captureDevices.Count} из {adapters.Length} интерфейсов. " +
+                            string.Join("; ", errors);
+                _logger.LogWarning("{Error}", LastError);
             }
         }
         finally
@@ -163,24 +209,19 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
     }
 
     /// <summary>
-    /// Сопоставляет имя системного адаптера с устройством захвата SharpPcap.
-    /// На Windows SharpPcap обычно использует NPF-GUID в Name, а не имя адаптера.
+    /// Сопоставляет системный адаптер с устройством захвата SharpPcap.
+    /// На Windows SharpPcap может использовать NPF-GUID в Name, а не имя адаптера.
     /// </summary>
-    private static ICaptureDevice? FindCaptureDevice(string interfaceName)
+    private static ICaptureDevice? FindCaptureDevice(
+        NetworkInterfaceInfo adapter,
+        CaptureDeviceList captureDevices)
     {
-        var adapters = NetworkInterface.GetAllNetworkInterfaces();
-        var adapter = adapters.FirstOrDefault(item =>
-            string.Equals(item.Name, interfaceName, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(item.Description, interfaceName, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(item.Id, interfaceName, StringComparison.OrdinalIgnoreCase));
+        var adapterId = adapter.Id.Trim('{', '}');
 
-        string? adapterId = adapter?.Id.Trim('{', '}');
-        return CaptureDeviceList.Instance.FirstOrDefault(device =>
-            string.Equals(device.Name, interfaceName, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(device.Description, interfaceName, StringComparison.OrdinalIgnoreCase) ||
-            (adapter is not null &&
-             (string.Equals(device.Description, adapter.Name, StringComparison.OrdinalIgnoreCase) ||
-              string.Equals(device.Description, adapter.Description, StringComparison.OrdinalIgnoreCase))) ||
+        return captureDevices.FirstOrDefault(device =>
+            string.Equals(device.Name, adapter.Name, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(device.Description, adapter.Name, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(device.Description, adapter.Description, StringComparison.OrdinalIgnoreCase) ||
             (!string.IsNullOrWhiteSpace(adapterId) &&
              device.Name.Contains(adapterId, StringComparison.OrdinalIgnoreCase)));
     }
@@ -306,20 +347,29 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
 
     private void StopCapture()
     {
-        var device = _captureDevice;
-        _captureDevice = null;
-        if(device is null)
-            return;
+        var devices = _captureDevices.ToArray();
+        _captureDevices.Clear();
 
-        try
+        foreach(var device in devices)
         {
-            device.StopCapture();
-            device.OnPacketArrival -= OnPacketArrival;
-            device.Close();
-        }
-        catch(Exception ex)
-        {
-            _logger.LogDebug(ex, "Error while stopping L2 packet capture.");
+            try
+            {
+                device.StopCapture();
+            }
+            catch(Exception ex)
+            {
+                _logger.LogDebug(ex, "Error while stopping L2 packet capture on {Device}.", device.Name);
+            }
+
+            try
+            {
+                device.OnPacketArrival -= OnPacketArrival;
+                device.Close();
+            }
+            catch(Exception ex)
+            {
+                _logger.LogDebug(ex, "Error while closing L2 capture device {Device}.", device.Name);
+            }
         }
     }
 
