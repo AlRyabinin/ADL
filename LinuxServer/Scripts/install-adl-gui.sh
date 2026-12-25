@@ -167,7 +167,7 @@ chmod 0600 "$CONFIG_FILE"
 AUTH_ERROR="$(mktemp "${XDG_RUNTIME_DIR}/adl-installer-auth-XXXXXX.log")"
 
 set +e
-pkexec /bin/bash "$ROOT_HELPER" --config-file "$CONFIG_FILE" \
+pkexec /bin/bash "$ROOT_HELPER" "$CONFIG_FILE" \
     2>"$AUTH_ERROR" |
     zenity --progress --title="Установка ADL Server" --width=540 \
         --pulsate --no-cancel --auto-close \
