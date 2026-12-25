@@ -138,6 +138,19 @@ public partial class Network
     }
 
     /// <summary>
+    /// Форматирует 48-битный MAC-адрес в стандартный шестибайтовый формат.
+    /// </summary>
+    private static string FormatMacAddress(long address)
+    {
+        if(address < 0 || address > 0xFFFFFFFFFFFFL)
+            return address.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        var hex = address.ToString("X12", System.Globalization.CultureInfo.InvariantCulture);
+        return string.Join(":", Enumerable.Range(0, 6)
+            .Select(index => hex.Substring(index * 2, 2)));
+    }
+
+    /// <summary>
     /// Создаёт уникальный ключ из идентификатора интерфейса и его IPv4-адреса.
     /// </summary>
     private static string GetKey(NetworkInterfaceInfo item)
