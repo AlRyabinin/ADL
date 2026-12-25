@@ -42,6 +42,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --repair-mysql)
             REPAIR_MYSQL="true"
+            NON_INTERACTIVE="true"
             shift
             ;;
         -h|--help)
