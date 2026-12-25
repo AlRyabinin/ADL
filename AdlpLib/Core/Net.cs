@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Linq;
 using System.Net;
 using System.Text;
@@ -30,6 +31,24 @@ namespace AdlpLib.Core
         /// При L2-обнаружении STATUS поступает в ядро через Ethernet-захват.
         /// </summary>
         public bool AcceptUdpStatusPackets { get; set; } = true;
+
+        /// <summary>Локальные адреса интерфейсов, через которые обнаружены устройства.</summary>
+        private readonly ConcurrentDictionary<IPAddress, IPAddress> mDeviceRoutes =
+            new ConcurrentDictionary<IPAddress, IPAddress>();
+
+        /// <summary>
+        /// Регистрирует локальный интерфейс для адреса устройства, обнаруженного по L2.
+        /// </summary>
+        public void RegisterDeviceRoute(IPAddress DeviceAddress, IPAddress LocalAddress)
+        {
+            if(DeviceAddress == null || LocalAddress == null ||
+               DeviceAddress.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork ||
+               LocalAddress.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork ||
+               LocalAddress.Equals(IPAddress.Any))
+                return;
+
+            mDeviceRoutes[DeviceAddress] = LocalAddress;
+        }
 
         /// <summary>
         /// Получить свой адрес
@@ -164,7 +183,14 @@ namespace AdlpLib.Core
         /// <param name="Data">данные</param>
         public bool Send(IPAddress ip, int port, byte[] Data)
         {
-            mU?.Send(ip, port, Data);
+            if(mU == null)
+                return false;
+
+            if(mDeviceRoutes.TryGetValue(ip, out var localAddress))
+                mU.SendFrom(localAddress, new IPEndPoint(ip, port), Data);
+            else
+                mU.Send(ip, port, Data);
+
             return true;
         }
 
