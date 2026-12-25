@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -30,6 +31,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
     private readonly SemaphoreSlim _sync = new(1, 1);
 
     private readonly List<ICaptureDevice> _captureDevices = new();
+    private readonly ConcurrentDictionary<ICaptureDevice, IPAddress> _captureLocalAddresses = new();
     private (long Start, long End)[] _enabledMacRanges = Array.Empty<(long Start, long End)>();
 
     /// <summary>Последняя ошибка запуска L2-захвата.</summary>
@@ -155,6 +157,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
 
                 try
                 {
+                    _captureLocalAddresses[captureDevice] = adapter.Address;
                     captureDevice.OnPacketArrival += OnPacketArrival;
                     captureDevice.Open(DeviceModes.Promiscuous, 1000);
                     captureDevice.Filter = $"udp dst port {AdlpdsPort}";
@@ -234,6 +237,10 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
     {
         try
         {
+            if(sender is not ICaptureDevice captureDevice ||
+               !_captureLocalAddresses.TryGetValue(captureDevice, out var localAddress))
+                return;
+
             var raw = capture.GetPacket().Data;
             if(!TryReadUdpFrame(
                    raw,
@@ -262,7 +269,10 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
             if(status.Uuid == Guid.Empty)
                 return;
 
+            // Запоминаем интерфейс, на котором пришёл Ethernet-кадр.
+            // Все последующие запросы к этому IP будут отправляться с этого локального адреса.
             _runtime.RegisterDeviceMac(status.Uuid, status.Block, mac);
+            _runtime.RegisterDeviceRoute(source, localAddress);
             _runtime.ReceiveDiscoveredPacket(new IPEndPoint(source, sourcePort), payload);
         }
         catch(Exception ex)
@@ -356,6 +366,8 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
 
         foreach(var device in devices)
         {
+            _captureLocalAddresses.TryRemove(device, out _);
+
             try
             {
                 device.StopCapture();
