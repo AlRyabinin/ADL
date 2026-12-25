@@ -4,6 +4,10 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text.Json;
 using AdlpdsConfig.Infrastructure;
+using AdlpLib.Configuration.Application;
+using AdlpLib.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microting.EntityFrameworkCore.MySql.Infrastructure;
 
 namespace AdlpdsConfig.ViewModels;
 
@@ -18,13 +22,15 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
 
     private int _selectedModeIndex;
     private NetworkInterfaceOption? _selectedNetworkInterface;
-    private NetworkInterfaceOption? _selectedCaptureInterface;
+    private readonly ObservableCollection<MacAddressRangeRow> _macAddressRanges = new();
+    private string? _macAddressRangesError;
 
     public NetworkSettingsViewModel(IDialogService dialogs) : base(dialogs)
     {
         _settingsPath = GetSettingsPath();
         LoadInterfaces();
         LoadSettings();
+        _ = LoadMacAddressRangesAsync();
     }
 
     public override string Title => "Настройка сети";
@@ -40,7 +46,6 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
             if(SetProperty(ref _selectedModeIndex, value))
             {
                 OnPropertyChanged(nameof(IsEthernetCaptureEnabled));
-                OnPropertyChanged(nameof(IsEthernetCaptureVisible));
             }
         }
     }
@@ -51,23 +56,20 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
         set => SetProperty(ref _selectedNetworkInterface, value);
     }
 
-    public NetworkInterfaceOption? SelectedCaptureInterface
-    {
-        get => _selectedCaptureInterface;
-        set => SetProperty(ref _selectedCaptureInterface, value);
-    }
-
     public bool IsEthernetCaptureEnabled => SelectedModeIndex != 0;
 
-    public bool IsEthernetCaptureVisible => SelectedModeIndex != 0;
+    public ObservableCollection<MacAddressRangeRow> MacAddressRanges => _macAddressRanges;
+
+    public string? MacAddressRangesError
+    {
+        get => _macAddressRangesError;
+        private set => SetProperty(ref _macAddressRangesError, value);
+    }
 
     protected override string? Validate()
     {
         if(SelectedNetworkInterface == null)
             return "Выберите сетевой интерфейс ADL.";
-
-        if(IsEthernetCaptureEnabled && SelectedCaptureInterface == null)
-            return "Выберите интерфейс для Ethernet Capture.";
 
         return null;
     }
@@ -90,7 +92,7 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
                 IPv4Address = SelectedNetworkInterface.IPv4Address,
                 DiscoveryMode = SelectedModeIndex,
                 DiscoveryInterface = IsEthernetCaptureEnabled
-                    ? SelectedCaptureInterface!.Name
+                    ? SelectedNetworkInterface!.Name
                     : null
             };
 
@@ -107,6 +109,51 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
             await Dialogs.MessageAsync(
                 $"Не удалось сохранить сетевые настройки:\n{ex.GetBaseException().Message}",
                 "Ошибка");
+        }
+    }
+
+    private async Task LoadMacAddressRangesAsync()
+    {
+        try
+        {
+            var config = AppConfigService.Load();
+            var options = new DbContextOptionsBuilder<AdlpDbContext>();
+            string connectionString = AppConfigService.BuildConnectionString(config);
+
+            if(config.DatabaseType == DatabaseType.MySQL)
+            {
+                options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 4, 0)));
+            }
+            else
+            {
+                options.UseSqlite(connectionString);
+            }
+
+            await using var db = new AdlpDbContext(options.Options);
+            var rows = await db.MacAddressRanges
+                .AsNoTracking()
+                .OrderBy(x => x.Id)
+                .ToListAsync();
+
+            _macAddressRanges.Clear();
+            foreach(var row in rows)
+            {
+                _macAddressRanges.Add(new MacAddressRangeRow(
+                    row.Id,
+                    row.Name,
+                    row.AssignmentType,
+                    row.Prefix,
+                    row.StartAddress.ToString(),
+                    row.EndAddress.ToString(),
+                    row.IsEnabled,
+                    row.Description));
+            }
+
+            MacAddressRangesError = null;
+        }
+        catch(Exception ex)
+        {
+            MacAddressRangesError = $"Не удалось прочитать MacAddressRanges: {ex.GetBaseException().Message}";
         }
     }
 
@@ -155,9 +202,6 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
             Interfaces.FirstOrDefault(x => x.IPv4Address == settings?.IPv4Address) ??
             Interfaces.FirstOrDefault();
 
-        SelectedCaptureInterface =
-            Interfaces.FirstOrDefault(x => x.Name == settings?.DiscoveryInterface) ??
-            SelectedNetworkInterface;
     }
 
     private static bool IsExcludedAdapter(NetworkInterface adapter)
@@ -196,3 +240,14 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
 
 /// <summary>Сетевой интерфейс с доступным IPv4-адресом.</summary>
 public sealed record NetworkInterfaceOption(string Id, string Name, string DisplayName, string IPv4Address);
+
+/// <summary>Строка диапазона MAC из общей таблицы БД.</summary>
+public sealed record MacAddressRangeRow(
+    int Id,
+    string Name,
+    string AssignmentType,
+    string Prefix,
+    string StartAddress,
+    string EndAddress,
+    bool IsEnabled,
+    string Description);

@@ -103,13 +103,7 @@
                 <MudSelectItem Value="@DeviceDiscoveryMode.L2">L2 — Ethernet (по MAC)</MudSelectItem>
                 <MudSelectItem Value="@DeviceDiscoveryMode.Both">Оба механизма</MudSelectItem>
             </MudSelect>
-            <MudSelect T="string" Label="Интерфейс для L2-захвата" @bind-Value="_settings.DiscoveryInterface" Clearable="true" Variant="Variant.Outlined">
-                @foreach (var item in _interfaces.Where(x => x.IsOperational).Select(x => x.Name).Distinct())
-                {
-                    <MudSelectItem Value="@item">@item</MudSelectItem>
-                }
-            </MudSelect>
-            <MudText Typo="Typo.caption" Color="Color.Secondary">L2 обнаруживает STATUS-пакеты по Ethernet MAC даже при IP-адресе устройства вне подсети. Для захвата требуются libpcap и права на чтение Ethernet-трафика.</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Ethernet Capture использует выбранный выше сетевой интерфейс ADL.</MudText>
 
             <MudDivider Class="my-4" />
 
@@ -159,21 +153,31 @@
     </MudPaper>
 
     <MudPaper Class="pa-4 mt-4">
-        <MudText Typo="Typo.h6" Class="mb-2">Разрешённые диапазоны MAC</MudText>
-        <MudTable Items="@MacRanges" Dense="true" Hover="true" Elevation="0">
+        <MudText Typo="Typo.h6" Class="mb-2">Диапазоны MAC из базы данных</MudText>
+        @if (!string.IsNullOrWhiteSpace(_macAddressRangesError))
+        {
+            <MudAlert Severity="Severity.Warning">@_macAddressRangesError</MudAlert>
+        }
+        <MudTable Items="@_macAddressRanges" Dense="true" Hover="true" Elevation="0">
             <HeaderContent>
+                <MudTh>ID</MudTh>
+                <MudTh>Название</MudTh>
                 <MudTh>Тип</MudTh>
                 <MudTh>Префикс</MudTh>
                 <MudTh>Начальный адрес</MudTh>
                 <MudTh>Конечный адрес</MudTh>
-                <MudTh>Статус</MudTh>
+                <MudTh>Включён</MudTh>
+                <MudTh>Описание</MudTh>
             </HeaderContent>
             <RowTemplate>
-                <MudTd DataLabel="Тип">@context.Type</MudTd>
+                <MudTd DataLabel="ID">@context.Id</MudTd>
+                <MudTd DataLabel="Название">@context.Name</MudTd>
+                <MudTd DataLabel="Тип">@context.AssignmentType</MudTd>
                 <MudTd DataLabel="Префикс">@context.Prefix</MudTd>
-                <MudTd DataLabel="Начальный адрес">@context.Start</MudTd>
-                <MudTd DataLabel="Конечный адрес">@context.End</MudTd>
-                <MudTd DataLabel="Статус">Включён</MudTd>
+                <MudTd DataLabel="Начальный адрес">@context.StartAddress</MudTd>
+                <MudTd DataLabel="Конечный адрес">@context.EndAddress</MudTd>
+                <MudTd DataLabel="Включён">@(context.IsEnabled ? "Да" : "Нет")</MudTd>
+                <MudTd DataLabel="Описание">@context.Description</MudTd>
             </RowTemplate>
         </MudTable>
     </MudPaper>
