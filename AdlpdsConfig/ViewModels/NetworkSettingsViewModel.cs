@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text.Json;
@@ -67,7 +68,7 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
     }
 
     [CommunityToolkit.Mvvm.Input.RelayCommand]
-    private async Task Ok()
+    private async Task Save()
     {
         string? error = Validate();
         if(error != null)
