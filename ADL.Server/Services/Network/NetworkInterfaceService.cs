@@ -113,6 +113,9 @@ public sealed class NetworkInterfaceService
         if (!settings.IsConfigured)
             return false;
 
+        if (settings.IsAutomatic)
+            return GetInterfaces(includeInactive: false).Count > 0;
+
         return Find(settings.InterfaceId!, settings.IPv4Address!) is { IsOperational: true };
     }
 
