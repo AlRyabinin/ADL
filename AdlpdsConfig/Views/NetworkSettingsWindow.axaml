@@ -21,6 +21,8 @@
 
     <TextBlock Classes="status"
                Text="UDP использует стандартные UDP-пакеты. Ethernet Capture анализирует Ethernet-кадры на выбранном интерфейсе. Для захвата требуются Npcap/libpcap и соответствующие права." />
+    <TextBlock Classes="status"
+               Text="Настройки сохраняются в общем файле ADL Server. Чтобы сервер применил изменения, перезапустите ADL Server." />
 
     <Border Height="1" Background="Gray" />
 
