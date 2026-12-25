@@ -837,6 +837,13 @@ internal sealed partial class MainViewModel : ViewModelBase
     // Параметры устройства: MAC, сеть, имя, UUID
     // ------------------------------------------------------------------
 
+    /// <summary>Открывает настройки сетевого обнаружения ADL Server.</summary>
+    [RelayCommand]
+    private Task NetworkSettings() => Safe(async () =>
+    {
+        await Dialogs.ShowDialogAsync(new NetworkSettingsViewModel(Dialogs));
+    });
+
     [RelayCommand]
     private Task SetMac() => Safe(async () =>
     {
