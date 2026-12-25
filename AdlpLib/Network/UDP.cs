@@ -108,7 +108,7 @@ namespace Network
         /// Отправляет пакет с указанного локального IPv4-адреса.
         /// Используется для устройств, обнаруженных через конкретный L2-интерфейс.
         /// </summary>
-        public abstract void SendFrom(IPAddress LocalAddress, IPEndPoint EP, byte[] Packet);
+        public abstract void SendFrom(IPAddress LocalAddress, string InterfaceName, IPEndPoint EP, byte[] Packet);
 
         /// <summary>
         /// Широковещательный пакет
