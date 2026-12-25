@@ -97,6 +97,7 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
     private BackupCfgModule? _backup;
     private LiveConfigModule? _live;
     private bool _started;
+    private bool _acceptUdpStatusPackets = true;
     private readonly ConcurrentDictionary<string, string> _deviceMacAddresses = new(StringComparer.OrdinalIgnoreCase);
     private string _activeIp = "0.0.0.0";
 
@@ -170,10 +171,16 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
             return;
         }
 
-        StartRuntime(ip, block);
+        StartRuntime(
+            ip,
+            block,
+            savedSettings.DiscoveryMode != DeviceDiscoveryMode.L2);
     }
 
-    private bool StartRuntime(IPAddress ip, int block)
+    private bool StartRuntime(
+        IPAddress ip,
+        int block,
+        bool acceptUdpStatusPackets = true)
     {
         Configurator? configurator = null;
 
@@ -184,7 +191,10 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                 IPAddress.Any,
                 ip.Equals(IPAddress.Any) ? "Automatic" : ip.ToString());
 
-            var net = new Net(network);
+            var net = new Net(network)
+            {
+                AcceptUdpStatusPackets = acceptUdpStatusPackets
+            };
 
             var rawGuid = new byte[16];
             var nameBytes = Encoding.UTF8.GetBytes("ADLWEB");
@@ -217,6 +227,7 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                 _live = live;
                 _activeIp = ip.ToString();
                 _started = true;
+                _acceptUdpStatusPackets = acceptUdpStatusPackets;
                 LastError = null;
             }
 
@@ -279,11 +290,13 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
 
             bool wasRunning;
             string previousIp;
+            bool previousAcceptUdpStatusPackets;
 
             lock(_sync)
             {
                 wasRunning = _started;
                 previousIp = _activeIp;
+                previousAcceptUdpStatusPackets = _acceptUdpStatusPackets;
             }
 
             var block = Math.Clamp(
@@ -294,7 +307,9 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
             // Сначала освобождаем старые UDP-сокеты, затем запускаем выбранный интерфейс.
             StopRuntime();
 
-            if(!StartRuntime(ip, block))
+            var acceptUdpStatusPackets = settings.DiscoveryMode != DeviceDiscoveryMode.L2;
+
+            if(!StartRuntime(ip, block, acceptUdpStatusPackets))
             {
                 var requestedError = LastError ??
                     $"Не удалось запустить протокол ADL на интерфейсе {ip}.";
@@ -302,7 +317,7 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                 // При неудачном переключении возвращаем прежний рабочий интерфейс.
                 if(wasRunning && IPAddress.TryParse(previousIp, out var previousAddress))
                 {
-                    if(StartRuntime(previousAddress, block))
+                    if(StartRuntime(previousAddress, block, previousAcceptUdpStatusPackets))
                     {
                         LastError = $"{requestedError} Предыдущий интерфейс {previousIp} восстановлен.";
                         _logger.LogWarning(
