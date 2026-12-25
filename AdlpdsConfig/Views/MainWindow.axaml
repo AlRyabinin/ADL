@@ -19,7 +19,7 @@
         <MenuItem Header="Параметры устройств" Command="{Binding BdDeviceParametersCommand}" />
         <MenuItem Header="Удалить" Command="{Binding BdDeleteCommand}" />
       </MenuItem>
-      <MenuItem Header="_Устройство">
+      <MenuItem Header="_Настройка">\n        <MenuItem Header="Сеть…" Command="{Binding NetworkSettingsCommand}" />\n      </MenuItem>\n      <MenuItem Header="_Устройство">
         <MenuItem Header="Редактор настроек…" Command="{Binding OpenEditorCommand}" />
         <MenuItem Header="Сохранить конфигурацию" Command="{Binding SaveConfigurationCommand}"
                   IsEnabled="{Binding HasSelection}" />
