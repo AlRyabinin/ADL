@@ -33,13 +33,13 @@ namespace AdlpLib.Core
         public bool AcceptUdpStatusPackets { get; set; } = true;
 
         /// <summary>Локальные адреса интерфейсов, через которые обнаружены устройства.</summary>
-        private readonly ConcurrentDictionary<IPAddress, IPAddress> mDeviceRoutes =
+        private readonly ConcurrentDictionary<IPAddress, (IPAddress LocalAddress, string InterfaceName)> mDeviceRoutes =
             new ConcurrentDictionary<IPAddress, IPAddress>();
 
         /// <summary>
         /// Регистрирует локальный интерфейс для адреса устройства, обнаруженного по L2.
         /// </summary>
-        public void RegisterDeviceRoute(IPAddress DeviceAddress, IPAddress LocalAddress)
+        public void RegisterDeviceRoute(IPAddress DeviceAddress, IPAddress LocalAddress, string InterfaceName)
         {
             if(DeviceAddress == null || LocalAddress == null ||
                DeviceAddress.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork ||
@@ -47,7 +47,7 @@ namespace AdlpLib.Core
                LocalAddress.Equals(IPAddress.Any))
                 return;
 
-            mDeviceRoutes[DeviceAddress] = LocalAddress;
+            mDeviceRoutes[DeviceAddress] = (LocalAddress, InterfaceName ?? string.Empty);
         }
 
         /// <summary>
@@ -186,8 +186,8 @@ namespace AdlpLib.Core
             if(mU == null)
                 return false;
 
-            if(mDeviceRoutes.TryGetValue(ip, out var localAddress))
-                mU.SendFrom(localAddress, new IPEndPoint(ip, port), Data);
+            if(mDeviceRoutes.TryGetValue(ip, out var route))
+                mU.SendFrom(route.LocalAddress, route.InterfaceName, new IPEndPoint(ip, port), Data);
             else
                 mU.Send(ip, port, Data);
 
