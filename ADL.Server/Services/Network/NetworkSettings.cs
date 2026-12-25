@@ -29,7 +29,10 @@ public sealed class NetworkSettings
     /// <summary>Режим обнаружения устройств. По умолчанию сохраняется UDP.</summary>
     public DeviceDiscoveryMode DiscoveryMode { get; set; } = DeviceDiscoveryMode.Udp;
 
-    /// <summary>Имя Ethernet-интерфейса для L2-захвата.</summary>
+    /// <summary>
+    /// Ранее выбранный интерфейс L2-захвата. Сохраняется для совместимости
+    /// со старыми файлами настроек; теперь L2 использует все активные интерфейсы.
+    /// </summary>
     public string? DiscoveryInterface { get; set; }
 
     /// <summary>
