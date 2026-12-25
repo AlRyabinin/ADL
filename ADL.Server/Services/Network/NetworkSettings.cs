@@ -32,8 +32,19 @@ public sealed class NetworkSettings
     /// <summary>Имя Ethernet-интерфейса для L2-захвата.</summary>
     public string? DiscoveryInterface { get; set; }
 
-    /// <summary>Возвращает признак того, что интерфейс выбран.</summary>
+    /// <summary>
+    /// Возвращает признак автоматической привязки UDP-ядра ко всем сетевым интерфейсам.
+    /// </summary>
+    public bool IsAutomatic =>
+        string.Equals(IPv4Address, "0.0.0.0", StringComparison.Ordinal) &&
+        string.IsNullOrWhiteSpace(InterfaceId);
+
+    /// <summary>
+    /// Возвращает признак того, что сетевые настройки заданы.
+    /// Для автоматического режима InterfaceId не требуется.
+    /// </summary>
     public bool IsConfigured =>
-        !string.IsNullOrWhiteSpace(InterfaceId) &&
-        !string.IsNullOrWhiteSpace(IPv4Address);
+        IsAutomatic ||
+        (!string.IsNullOrWhiteSpace(InterfaceId) &&
+         !string.IsNullOrWhiteSpace(IPv4Address));
 }
