@@ -53,15 +53,43 @@ namespace AdlpLib.Core
 
             // В чистом L2-режиме UDP STATUS не должен добавлять устройство в реестр.
             // Остальные UDP-пакеты продолжают поступать в ядро для обмена с уже найденными устройствами.
-            if (!AcceptUdpStatusPackets &&
-                e.Packet != null &&
-                e.Packet.Length >= 12 &&
-                new AdlpLib.Core.Packet.BasePacket(e.Packet).Command == PacketCode.COMMAND_STATUS)
-            {
+            if (!AcceptUdpStatusPackets && IsUdpStatusDiscoveryPacket(e.Packet))
                 return;
-            }
 
             mCore?.ReceiveUDP(e.Sender, e.Packet);
+        }
+
+        /// <summary>
+        /// Проверяет, содержит ли UDP-пакет STATUS напрямую или внутри PROXY_DATA.
+        /// Такие пакеты в L2-only режиме должны поступать в ядро только через Ethernet-захват.
+        /// </summary>
+        private static bool IsUdpStatusDiscoveryPacket(byte[] packetData)
+        {
+            if (packetData == null || packetData.Length < 12)
+                return false;
+
+            var packet = new AdlpLib.Core.Packet.BasePacket(packetData);
+
+            if (packet.Command == PacketCode.COMMAND_STATUS)
+                return true;
+
+            if (packet.Command != PacketCode.COMMAND_PROXY_DATA || !packet.Correct)
+                return false;
+
+            var proxyPayload = packet.Payload;
+            if (proxyPayload.Length < AdlpLib.Core.Packet.Proxy.ProxiedData.HeaderSize +
+                                      AdlpLib.Core.Packet.BasePacket.HeaderSize)
+                return false;
+
+            var proxiedData = new AdlpLib.Core.Packet.Proxy.ProxiedData(proxyPayload);
+
+            if (proxiedData.Size < AdlpLib.Core.Packet.BasePacket.HeaderSize ||
+                proxyPayload.Length != AdlpLib.Core.Packet.Proxy.ProxiedData.HeaderSize + proxiedData.Size)
+                return false;
+
+            var proxiedPacket = proxiedData.Payload;
+            return proxiedPacket.Correct &&
+                   proxiedPacket.Command == PacketCode.COMMAND_STATUS;
         }
 
         /// <summary>
