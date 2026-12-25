@@ -15,6 +15,7 @@ namespace Network
         private UdpState mState = null;
         private UdpClient mUDP;
         private IPEndPoint[] mBroadcast = Array.Empty<IPEndPoint>();
+        private readonly Dictionary<IPAddress, UdpState> mInterfaceSockets = new Dictionary<IPAddress, UdpState>();
         private object Locker = new object();
 
         /// <summary>
@@ -55,6 +56,54 @@ namespace Network
             catch (Exception E)
             { 
                 Debug.WriteLine($"UDP Socket send error: {E}");
+            }
+        }
+
+        /// <summary>
+        /// Отправляет пакет через UDP-сокет, привязанный к указанному локальному адресу.
+        /// Отдельный ephemeral-порт позволяет получать ответы устройства без изменения
+        /// основного сокета ADLPDS, который продолжает слушать штатный порт.
+        /// </summary>
+        public override void SendFrom(IPAddress LocalAddress, IPEndPoint EP, byte[] Packet)
+        {
+            if(LocalAddress == null || EP == null || Packet == null)
+                return;
+
+            UdpState state;
+
+            lock(Locker)
+            {
+                if(!mInterfaceSockets.TryGetValue(LocalAddress, out state))
+                {
+                    UdpClient client = new UdpClient(AddressFamily.InterNetwork);
+
+                    try
+                    {
+                        client.EnableBroadcast = true;
+                        client.Client.Bind(new IPEndPoint(LocalAddress, 0));
+
+                        state = new UdpState(
+                            (IPEndPoint)client.Client.LocalEndPoint,
+                            client);
+
+                        mInterfaceSockets.Add(LocalAddress, state);
+                        client.BeginReceive(new AsyncCallback(DataReceived), state);
+                    }
+                    catch
+                    {
+                        client.Dispose();
+                        throw;
+                    }
+                }
+            }
+
+            try
+            {
+                state.u.Send(Packet, Packet.Length, EP);
+            }
+            catch(Exception E)
+            {
+                Debug.WriteLine($"UDP interface socket send error ({LocalAddress} -> {EP}): {E}");
             }
         }
 
@@ -224,6 +273,19 @@ namespace Network
             mUDP = null;
             mBroadcast = Array.Empty<IPEndPoint>();
             mState = null;
+
+            UdpState[] interfaceStates;
+            lock(Locker)
+            {
+                interfaceStates = mInterfaceSockets.Values.ToArray();
+                mInterfaceSockets.Clear();
+            }
+
+            foreach(var interfaceState in interfaceStates)
+            {
+                interfaceState.StopRequest = true;
+                interfaceState.u?.Close();
+            }
 
             // Close immediately: waiting for another UDP packet to release the port is unsafe.
             client?.Close();
