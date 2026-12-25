@@ -386,12 +386,12 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
     /// <summary>
     /// Сохраняет интерфейс обнаружения устройства для последующих UDP-запросов.
     /// </summary>
-    public void RegisterDeviceRoute(IPAddress deviceAddress, IPAddress localAddress)
+    public void RegisterDeviceRoute(IPAddress deviceAddress, IPAddress localAddress, string interfaceName)
     {
         lock(_sync)
         {
             if(_started)
-                _net?.RegisterDeviceRoute(deviceAddress, localAddress);
+                _net?.RegisterDeviceRoute(deviceAddress, localAddress, interfaceName);
         }
     }
 
