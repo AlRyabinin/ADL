@@ -5,6 +5,7 @@ using System.Text;
 using System.Net;
 using System.Net.Sockets;
 using System.Diagnostics;
+using System.Text;
 
 using Extension.IP;
 
@@ -64,46 +65,60 @@ namespace Network
         /// Отдельный ephemeral-порт позволяет получать ответы устройства без изменения
         /// основного сокета ADLPDS, который продолжает слушать штатный порт.
         /// </summary>
-        public override void SendFrom(IPAddress LocalAddress, IPEndPoint EP, byte[] Packet)
+        public override void SendFrom(IPAddress LocalAddress, string InterfaceName, IPEndPoint EP, byte[] Packet)
         {
             if(LocalAddress == null || EP == null || Packet == null)
                 return;
 
             UdpState state;
 
-            lock(Locker)
-            {
-                if(!mInterfaceSockets.TryGetValue(LocalAddress, out state))
-                {
-                    UdpClient client = new UdpClient(AddressFamily.InterNetwork);
-
-                    try
-                    {
-                        client.EnableBroadcast = true;
-                        client.Client.Bind(new IPEndPoint(LocalAddress, 0));
-
-                        state = new UdpState(
-                            (IPEndPoint)client.Client.LocalEndPoint,
-                            client);
-
-                        mInterfaceSockets.Add(LocalAddress, state);
-                        client.BeginReceive(new AsyncCallback(DataReceived), state);
-                    }
-                    catch
-                    {
-                        client.Dispose();
-                        throw;
-                    }
-                }
-            }
-
             try
             {
+                lock(Locker)
+                {
+                    if(!mInterfaceSockets.TryGetValue(LocalAddress, out state))
+                    {
+                        UdpClient client = new UdpClient(AddressFamily.InterNetwork);
+
+                        try
+                        {
+                            client.EnableBroadcast = true;
+
+                            // На Linux дополнительно фиксируем интерфейс сокета:
+                            // привязка только к source IPv4 не гарантирует выбор нужного
+                            // физического адаптера при наличии нескольких default routes.
+                            if(OperatingSystem.IsLinux() &&
+                               !string.IsNullOrWhiteSpace(InterfaceName))
+                            {
+                                byte[] deviceName = Encoding.UTF8.GetBytes(InterfaceName + "\0");
+                                client.Client.SetSocketOption(
+                                    SocketOptionLevel.Socket,
+                                    (SocketOptionName)25, // SO_BINDTODEVICE
+                                    deviceName);
+                            }
+
+                            client.Client.Bind(new IPEndPoint(LocalAddress, 0));
+
+                            state = new UdpState(
+                                (IPEndPoint)client.Client.LocalEndPoint,
+                                client);
+
+                            mInterfaceSockets.Add(LocalAddress, state);
+                            client.BeginReceive(new AsyncCallback(DataReceived), state);
+                        }
+                        catch
+                        {
+                            client.Dispose();
+                            throw;
+                        }
+                    }
+                }
+
                 state.u.Send(Packet, Packet.Length, EP);
             }
             catch(Exception E)
             {
-                Debug.WriteLine($"UDP interface socket send error ({LocalAddress} -> {EP}): {E}");
+                Debug.WriteLine($"UDP interface socket send error ({InterfaceName}, {LocalAddress} -> {EP}): {E}");
             }
         }
 
