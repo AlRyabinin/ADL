@@ -105,6 +105,12 @@ namespace Network
         public abstract void Send(IPAddress IP, int Port, byte[] Packet);
 
         /// <summary>
+        /// Отправляет пакет с указанного локального IPv4-адреса.
+        /// Используется для устройств, обнаруженных через конкретный L2-интерфейс.
+        /// </summary>
+        public abstract void SendFrom(IPAddress LocalAddress, IPEndPoint EP, byte[] Packet);
+
+        /// <summary>
         /// Широковещательный пакет
         /// </summary>
         /// <param name="Packet"></param>
