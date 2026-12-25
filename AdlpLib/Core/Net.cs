@@ -26,6 +26,12 @@ namespace AdlpLib.Core
         private Core mCore = null;
 
         /// <summary>
+        /// Определяет, разрешено ли регистрировать новые устройства по входящим UDP STATUS.
+        /// При L2-обнаружении STATUS поступает в ядро через Ethernet-захват.
+        /// </summary>
+        public bool AcceptUdpStatusPackets { get; set; } = true;
+
+        /// <summary>
         /// Получить свой адрес
         /// </summary>
         public IPAddress IP => mInterface.Address;
@@ -42,10 +48,20 @@ namespace AdlpLib.Core
         /// <param name="e"></param>
         void mU_onPacketReceive(object sender, UDPPacketEventArgs e)
         {
-            if (!IsMyOwn(e.Sender.Address, e.Sender.Port))
+            if (IsMyOwn(e.Sender.Address, e.Sender.Port))
+                return;
+
+            // В чистом L2-режиме UDP STATUS не должен добавлять устройство в реестр.
+            // Остальные UDP-пакеты продолжают поступать в ядро для обмена с уже найденными устройствами.
+            if (!AcceptUdpStatusPackets &&
+                e.Packet != null &&
+                e.Packet.Length >= 12 &&
+                new AdlpLib.Core.Packet.BasePacket(e.Packet).Command == PacketCode.COMMAND_STATUS)
             {
-                mCore?.ReceiveUDP(e.Sender, e.Packet);
+                return;
             }
+
+            mCore?.ReceiveUDP(e.Sender, e.Packet);
         }
 
         /// <summary>
