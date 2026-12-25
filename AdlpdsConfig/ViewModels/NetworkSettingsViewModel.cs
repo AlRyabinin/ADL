@@ -38,9 +38,8 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
         set
         {
             if(SetProperty(ref _selectedModeIndex, value))
-                OnPropertyChanged(nameof(IsEthernetCaptureEnabled));
-            if(SetProperty(ref _selectedModeIndex, value))
             {
+                OnPropertyChanged(nameof(IsEthernetCaptureEnabled));
                 OnPropertyChanged(nameof(IsEthernetCaptureVisible));
             }
         }
