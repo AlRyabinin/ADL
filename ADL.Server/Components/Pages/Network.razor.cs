@@ -85,17 +85,14 @@ public partial class Network
             _interfaces = NetworkService.GetInterfaces().ToList();
             _selectedKey = null;
 
-            if (_settings.IsConfigured)
+            if (_settings.IsConfigured && !_settings.IsAutomatic)
             {
                 var savedInterface = NetworkService.Find(
                     _settings.InterfaceId!,
                     _settings.IPv4Address!);
 
                 if (savedInterface is not null)
-                {
                     _selectedKey = GetKey(savedInterface);
-                    _settings.DiscoveryInterface = savedInterface.Name;
-                }
             }
         }
         catch (Exception ex)
@@ -180,9 +177,13 @@ public partial class Network
     /// </summary>
     private async Task SaveSettings()
     {
-        var selected = SelectedInterface;
+        if (_saving)
+            return;
 
-        if (selected is null || _saving)
+        var l2Only = _settings.DiscoveryMode == DeviceDiscoveryMode.L2;
+        var selected = l2Only ? null : SelectedInterface;
+
+        if (!l2Only && selected is null)
             return;
 
         _saving = true;
@@ -197,29 +198,47 @@ public partial class Network
                 return;
             }
 
-            if (!selected.IsOperational)
+            NetworkSettings settings;
+            NetworkInterfaceInfo? current = null;
+
+            if (l2Only)
             {
-                _message = "Выбранный интерфейс отключён. Выберите подключённый интерфейс.";
-                _messageSeverity = Severity.Warning;
-                return;
+                // В L2-режиме интерфейс не выбирается вручную:
+                // UDP-ядро привязывается к 0.0.0.0, а SharpPcap захватывает все активные адаптеры.
+                settings = new NetworkSettings
+                {
+                    InterfaceId = null,
+                    IPv4Address = "0.0.0.0",
+                    DiscoveryMode = DeviceDiscoveryMode.L2,
+                    DiscoveryInterface = null
+                };
             }
-
-            var current = NetworkService.Find(selected.Id, selected.AddressText);
-
-            if (current is null || !current.IsOperational)
+            else
             {
-                _message = "Сетевой интерфейс больше недоступен. Обновите список.";
-                _messageSeverity = Severity.Error;
-                return;
+                if (selected is null || !selected.IsOperational)
+                {
+                    _message = "Выбранный интерфейс отключён. Выберите подключённый интерфейс.";
+                    _messageSeverity = Severity.Warning;
+                    return;
+                }
+
+                current = NetworkService.Find(selected.Id, selected.AddressText);
+
+                if (current is null || !current.IsOperational)
+                {
+                    _message = "Сетевой интерфейс больше недоступен. Обновите список.";
+                    _messageSeverity = Severity.Error;
+                    return;
+                }
+
+                settings = new NetworkSettings
+                {
+                    InterfaceId = current.Id,
+                    IPv4Address = current.AddressText,
+                    DiscoveryMode = _settings.DiscoveryMode,
+                    DiscoveryInterface = null
+                };
             }
-
-            var settings = new NetworkSettings
-            {
-                InterfaceId = current.Id,
-                IPv4Address = current.AddressText,
-                DiscoveryMode = _settings.DiscoveryMode,
-                DiscoveryInterface = current.Name
-            };
 
             var started = await Runtime.ApplyNetworkSettingsAsync(settings);
 
@@ -233,15 +252,21 @@ public partial class Network
             await DiscoveryService.ApplySettingsAsync(settings);
 
             _settings = settings;
-            _selectedKey = GetKey(current);
-            if(settings.DiscoveryMode != DeviceDiscoveryMode.Udp && !string.IsNullOrWhiteSpace(DiscoveryService.LastError))
+            _selectedKey = current is null ? null : GetKey(current);
+
+            var runtimeTarget = settings.IsAutomatic
+                ? "на всех интерфейсах"
+                : $"на {Runtime.ActiveIp}";
+
+            if (settings.DiscoveryMode != DeviceDiscoveryMode.Udp &&
+                !string.IsNullOrWhiteSpace(DiscoveryService.LastError))
             {
-                _message = $"Сетевое ядро ADL запущено на {Runtime.ActiveIp}, но L2-обнаружение не запущено: {DiscoveryService.LastError}";
+                _message = $"Сетевое ядро ADL запущено {runtimeTarget}. L2-обнаружение: {DiscoveryService.LastError}";
                 _messageSeverity = Severity.Warning;
             }
             else
             {
-                _message = $"Сетевое ядро ADL запущено на {Runtime.ActiveIp}.";
+                _message = $"Сетевое ядро ADL запущено {runtimeTarget}.";
                 _messageSeverity = Severity.Success;
             }
         }
@@ -254,5 +279,4 @@ public partial class Network
         {
             _saving = false;
         }
-    }
-}
+    }}
