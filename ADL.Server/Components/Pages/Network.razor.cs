@@ -13,6 +13,14 @@ public partial class Network
     [Inject]
     private PermissionGate PermissionGate { get; set; } = default!;
 
+    private static readonly MacRangeRow[] MacRanges =
+    [
+        new("MA-S", "8C:1F:64:ED:B", "8C:1F:64:ED:B0:00", "8C:1F:64:ED:BF:FF"),
+        new("OUI", "00:50:C2", "00:50:C2:6D:60:00", "00:50:C2:6D:6F:FF")
+    ];
+
+    private sealed record MacRangeRow(string Type, string Prefix, string Start, string End);
+
     /// <summary>
     /// Список обнаруженных сетевых интерфейсов с IPv4-адресами.
     /// </summary>
