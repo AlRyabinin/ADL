@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace AdlpLib.Persistence.Migrations
 {
     [DbContext(typeof(AdlpDbContext))]
-    [Migration("20261020000000_InitialCreate")]
+    [Migration("20261215092048_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
