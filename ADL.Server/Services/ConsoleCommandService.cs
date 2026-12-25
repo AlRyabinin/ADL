@@ -27,6 +27,7 @@ public sealed class ConsoleCommandService : BackgroundService
     private readonly AdlDataPaths _dataPaths;
     private readonly NetworkInterfaceService _networkInterfaceService;
     private readonly NetworkSettingsStore _networkSettingsStore;
+    private readonly L2DeviceDiscoveryService _discoveryService;
 
     /// <summary>
     /// Адреса веб-интерфейса ADL Server.
@@ -42,7 +43,8 @@ public sealed class ConsoleCommandService : BackgroundService
         IConfiguration configuration,
         AdlDataPaths dataPaths,
         NetworkInterfaceService networkInterfaceService,
-        NetworkSettingsStore networkSettingsStore)
+        NetworkSettingsStore networkSettingsStore,
+        L2DeviceDiscoveryService discoveryService)
     {
         _scopeFactory = scopeFactory;
         _applicationLifetime = applicationLifetime;
@@ -52,6 +54,7 @@ public sealed class ConsoleCommandService : BackgroundService
         _dataPaths = dataPaths;
         _networkInterfaceService = networkInterfaceService;
         _networkSettingsStore = networkSettingsStore;
+        _discoveryService = discoveryService;
     }
 
     /// <summary>
@@ -1289,6 +1292,23 @@ public sealed class ConsoleCommandService : BackgroundService
 
         Console.WriteLine("ADL IP: " +
             _runtime.ActiveIp);
+
+        var networkSettings = await _networkSettingsStore.LoadAsync(cancellationToken);
+        var discoveryMode = networkSettings.DiscoveryMode switch
+        {
+            DeviceDiscoveryMode.Udp => "UDP",
+            DeviceDiscoveryMode.L2 => "Ethernet Capture",
+            DeviceDiscoveryMode.Both => "UDP + Ethernet Capture",
+            _ => networkSettings.DiscoveryMode.ToString()
+        };
+        Console.WriteLine($"Режим обнаружения: {discoveryMode}");
+        if(networkSettings.DiscoveryMode != DeviceDiscoveryMode.Udp)
+        {
+            Console.WriteLine($"Интерфейс захвата: {networkSettings.DiscoveryInterface ?? \"не выбран\"}");
+            Console.WriteLine($"Ethernet Capture: {(_discoveryService.LastError is null ? \"активен\" : \"ошибка\")}");
+            if(!string.IsNullOrWhiteSpace(_discoveryService.LastError))
+                Console.WriteLine($"Ошибка захвата: {_discoveryService.LastError}");
+        }
 
         Console.WriteLine("Обнаружено устройств: " +
             _runtime.GetDevices().Count);
