@@ -85,7 +85,7 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
                 IPv4Address = SelectedNetworkInterface.IPv4Address,
                 DiscoveryMode = SelectedModeIndex,
                 DiscoveryInterface = IsEthernetCaptureEnabled
-                    ? SelectedCaptureInterface!.Id
+                    ? SelectedCaptureInterface!.Name
                     : null
             };
 
@@ -109,8 +109,9 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
     {
         foreach(var adapter in NetworkInterface.GetAllNetworkInterfaces()
                     .Where(x => x.OperationalStatus == OperationalStatus.Up &&
-                                x.NetworkInterfaceType != NetworkInterfaceType.Loopback &&
-                                x.NetworkInterfaceType != NetworkInterfaceType.Tunnel))
+                                (x.NetworkInterfaceType == NetworkInterfaceType.Ethernet ||
+                                 x.NetworkInterfaceType == NetworkInterfaceType.Wireless80211) &&
+                                !IsExcludedAdapter(x)))
         {
             var ipv4 = adapter.GetIPProperties().UnicastAddresses
                 .FirstOrDefault(x => x.Address.AddressFamily == AddressFamily.InterNetwork &&
@@ -120,6 +121,7 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
 
             Interfaces.Add(new NetworkInterfaceOption(
                 adapter.Id,
+                adapter.Name,
                 $"{adapter.Name} — {ipv4.Address}",
                 ipv4.Address.ToString()));
         }
@@ -149,8 +151,21 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
             Interfaces.FirstOrDefault();
 
         SelectedCaptureInterface =
-            Interfaces.FirstOrDefault(x => x.Id == settings?.DiscoveryInterface) ??
+            Interfaces.FirstOrDefault(x => x.Name == settings?.DiscoveryInterface) ??
             SelectedNetworkInterface;
+    }
+
+    private static bool IsExcludedAdapter(NetworkInterface adapter)
+    {
+        string identity = $"{adapter.Name} {adapter.Description}";
+        string[] excluded =
+        {
+            "BLUETOOTH", "PERSONAL AREA NETWORK", "WI-FI DIRECT", "WIFI DIRECT",
+            "VPN", "TUNNEL", "WIREGUARD", "WINTUN", "OPENVPN", "PLANETVPN",
+            "TAILSCALE", "ZEROTIER"
+        };
+
+        return excluded.Any(marker => identity.Contains(marker, StringComparison.OrdinalIgnoreCase));
     }
 
     private static string GetSettingsPath()
@@ -175,4 +190,4 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
 }
 
 /// <summary>Сетевой интерфейс с доступным IPv4-адресом.</summary>
-public sealed record NetworkInterfaceOption(string Id, string DisplayName, string IPv4Address);
+public sealed record NetworkInterfaceOption(string Id, string Name, string DisplayName, string IPv4Address);
