@@ -1,4 +1,7 @@
 ﻿using Adl.Server.Services.Network;
+using AdlpLib.Persistence;
+using AdlpLib.Persistence.Entities;
+using Microsoft.EntityFrameworkCore;
 using ADL.Server.Authorization;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
@@ -13,13 +16,11 @@ public partial class Network
     [Inject]
     private PermissionGate PermissionGate { get; set; } = default!;
 
-    private static readonly MacRangeRow[] MacRanges =
-    [
-        new("MA-S", "8C:1F:64:ED:B", "8C:1F:64:ED:B0:00", "8C:1F:64:ED:BF:FF"),
-        new("OUI", "00:50:C2", "00:50:C2:6D:60:00", "00:50:C2:6D:6F:FF")
-    ];
+    [Inject]
+    private IDbContextFactory<AdlpDbContext> DbFactory { get; set; } = default!;
 
-    private sealed record MacRangeRow(string Type, string Prefix, string Start, string End);
+    private List<MacAddressRangeEntity> _macAddressRanges = new();
+    private string? _macAddressRangesError;
 
     /// <summary>
     /// Список обнаруженных сетевых интерфейсов с IPv4-адресами.
@@ -68,6 +69,7 @@ public partial class Network
     protected override async Task OnInitializedAsync()
     {
         await LoadData();
+        await LoadMacAddressRangesAsync();
     }
 
     /// <summary>
@@ -103,6 +105,25 @@ public partial class Network
         finally
         {
             _loading = false;
+        }
+    }
+
+    /// <summary>Загружает разрешённые диапазоны MAC непосредственно из общей БД.</summary>
+    private async Task LoadMacAddressRangesAsync()
+    {
+        try
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+            _macAddressRanges = await db.MacAddressRanges
+                .AsNoTracking()
+                .OrderBy(x => x.Id)
+                .ToListAsync();
+            _macAddressRangesError = null;
+        }
+        catch(Exception ex)
+        {
+            _macAddressRangesError = $"Не удалось прочитать MacAddressRanges: {ex.GetBaseException().Message}";
+            _macAddressRanges = new();
         }
     }
 
@@ -183,9 +204,7 @@ public partial class Network
                 InterfaceId = current.Id,
                 IPv4Address = current.AddressText,
                 DiscoveryMode = _settings.DiscoveryMode,
-                DiscoveryInterface = string.IsNullOrWhiteSpace(_settings.DiscoveryInterface)
-                    ? current.Name
-                    : _settings.DiscoveryInterface
+                DiscoveryInterface = current.Name
             };
 
             var started = await Runtime.ApplyNetworkSettingsAsync(settings);
