@@ -17,6 +17,7 @@ INSTALL_GROUP=""
 INSTALL_USER_ARG=""
 CONFIG_FILE=""
 NON_INTERACTIVE="false"
+REPAIR_MYSQL="false"
 DB_NAME=""
 DB_USER=""
 DB_PASSWORD=""
@@ -39,6 +40,10 @@ while [[ $# -gt 0 ]]; do
             NON_INTERACTIVE="true"
             shift
             ;;
+        --repair-mysql)
+            REPAIR_MYSQL="true"
+            shift
+            ;;
         -h|--help)
             cat <<'HELP'
 Использование:
@@ -47,8 +52,10 @@ while [[ $# -gt 0 ]]; do
 
   root-helper:
     install-adl-prerequisites.sh --install-user USER --config-file FILE --non-interactive
+    install-adl-prerequisites.sh --install-user USER --repair-mysql
 
 Параметры --config-file и --install-user предназначены для графического установщика.
+Параметр --repair-mysql исправляет настройку создания функций/триггеров без выдачи SUPER.
 HELP
             exit 0
             ;;
@@ -270,6 +277,37 @@ MYSQLCONF
     [[ "$trust_state" == "1" ]] || fail "MySQL не применил log_bin_trust_function_creators=1. Проверь ${MYSQL_ADL_CONFIG}."
 }
 
+repair_mysql_function_creator_setting() {
+    log "Исправление настройки MySQL для создания функций и триггеров"
+
+    command -v mysql >/dev/null 2>&1 || fail "Клиент MySQL не найден. Невозможно исправить настройку."
+    systemctl is-active --quiet mysql || fail "Служба MySQL не запущена."
+
+    install -d -m 0755 "$MYSQL_CONFIG_DIR"
+    if [[ ! -f "$MYSQL_ADL_CONFIG" ]]; then
+        cat > "$MYSQL_ADL_CONFIG" <<'MYSQLCONF'
+[mysqld]
+MYSQLCONF
+    fi
+
+    if grep -Eq '^[[:space:]]*log_bin_trust_function_creators[[:space:]]*=' "$MYSQL_ADL_CONFIG"; then
+        sed -i -E 's/^[[:space:]]*log_bin_trust_function_creators[[:space:]]*=.*/log_bin_trust_function_creators = 1/' "$MYSQL_ADL_CONFIG"
+    else
+        printf '\n# ADL: allow schema-scoped routine/trigger creation without SUPER.\nlog_bin_trust_function_creators = 1\n' >> "$MYSQL_ADL_CONFIG"
+    fi
+    chown root:root "$MYSQL_ADL_CONFIG"
+    chmod 0644 "$MYSQL_ADL_CONFIG"
+
+    systemctl restart mysql
+    systemctl is-active --quiet mysql || fail "MySQL не запустился после изменения настройки."
+
+    local trust_state
+    trust_state="$(mysql --protocol=socket --user=root --batch --skip-column-names -e "SELECT @@GLOBAL.log_bin_trust_function_creators;")"
+    [[ "$trust_state" == "1" ]] || fail "MySQL не применил log_bin_trust_function_creators=1. Проверь $MYSQL_ADL_CONFIG."
+
+    printf 'Настройка применена: log_bin_trust_function_creators=1.\n'
+}
+
 prepare_adl_directories() {
     log "Подготовка каталогов ADL для пользователя ${INSTALL_USER}"
 
@@ -414,6 +452,12 @@ print_summary() {
 main() {
     require_root_and_user
     check_platform
+
+    if [[ "$REPAIR_MYSQL" == "true" ]]; then
+        repair_mysql_function_creator_setting
+        return
+    fi
+
     check_existing_adl_configuration
     prompt_database_settings
     confirm_plan
