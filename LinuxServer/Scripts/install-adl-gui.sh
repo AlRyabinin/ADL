@@ -91,7 +91,7 @@ fi
 
 if [[ "$EXISTING_INSTALLATION" == "true" ]]; then
     if ! zenity --question --title="ADL уже установлен" --width=500 \
-        --text="Обнаружены существующие данные ADL.\n\nОбновить только файлы приложения? База MySQL, настройки и пользовательские данные будут сохранены. Если это старая установка как системная служба, права на данные будут перенесены текущему пользователю Ubuntu." \
+        --text="Обнаружены существующие данные ADL.\\n\\nОбновить только файлы приложения? База MySQL, настройки и пользовательские данные будут сохранены. Если это старая установка как системная служба, права на данные будут перенесены текущему пользователю Ubuntu." \
         --ok-label="Обновить приложение" --cancel-label="Отмена"; then
         exit 0
     fi
@@ -102,7 +102,7 @@ else
     FORM_RESULT="$(zenity --forms \
         --title="Установка ADL Server" \
         --width=560 \
-        --text="Введите параметры новой базы MySQL.\nПустые имена будут заменены значениями по умолчанию." \
+        --text="Введите параметры новой базы MySQL.\\nПустые имена будут заменены значениями по умолчанию." \
         --separator='|' \
         --add-entry="Имя базы данных (по умолчанию adl_server_db)" \
         --add-entry="Пользователь MySQL (по умолчанию adl_server_user)" \
@@ -122,7 +122,7 @@ else
     [[ "$PASSWORD1" =~ [A-Z] && "$PASSWORD1" =~ [a-z] && "$PASSWORD1" =~ [0-9] ]] || { show_error "Пароль должен содержать заглавную букву, строчную букву и цифру."; exit 1; }
 
     if zenity --question --title="Автозапуск ADL" --width=500 \
-        --text="Автоматически открывать терминал ADL Server после входа пользователя в Ubuntu?\n\nСам сервер будет работать в отдельном окне терминала, а не как системная служба." \
+        --text="Автоматически открывать терминал ADL Server после входа пользователя в Ubuntu?\\n\\nСам сервер будет работать в отдельном окне терминала, а не как системная служба." \
         --ok-label="Да" --cancel-label="Нет"; then
         AUTOSTART="yes"
     else
@@ -130,7 +130,7 @@ else
     fi
 
     if ! zenity --question --title="Подтверждение установки" --width=520 \
-        --text="Будет установлено:\n\n• MySQL Server и Python 3\n• новая база: ${DB_NAME}\n• пользователь MySQL: ${DB_USER}\n• ADL Server в /opt/adl\n• данные и настройки в /var/lib/adl\n• ярлык запуска ADL Server\n\nMySQL будет работать как системная служба. ADL Server будет запускаться в интерактивном терминале.\n\nДля установки потребуется пароль администратора Ubuntu." \
+        --text="Будет установлено:\\n\\n• MySQL Server и Python 3\\n• новая база: ${DB_NAME}\\n• пользователь MySQL: ${DB_USER}\\n• ADL Server в /opt/adl\\n• данные и настройки в /var/lib/adl\\n• ярлык запуска ADL Server\\n\\nMySQL будет работать как системная служба. ADL Server будет запускаться в интерактивном терминале.\\n\\nДля установки потребуется пароль администратора Ubuntu." \
         --ok-label="Установить" --cancel-label="Отмена"; then
         exit 0
     fi
@@ -140,7 +140,7 @@ CONFIG_FILE="$(mktemp "${XDG_RUNTIME_DIR}/adl-installer-XXXXXX.json")"
 chmod 0600 "$CONFIG_FILE"
 
 if [[ "$MODE" == "install" ]]; then
-    printf '%s\0' "$MODE" "$DB_NAME" "$DB_USER" "$PASSWORD1" "$AUTOSTART" |
+    printf '%s\\0' "$MODE" "$DB_NAME" "$DB_USER" "$PASSWORD1" "$AUTOSTART" |
         python3 -c '
 import json, os, sys
 values = sys.stdin.buffer.read().split(bytes([0]))
@@ -153,7 +153,7 @@ with open(sys.argv[1], "w", encoding="utf-8") as stream:
 ' "$CONFIG_FILE"
     unset PASSWORD1 PASSWORD2 DB_PASSWORD
 else
-    printf '%s\0' "$MODE" "$AUTOSTART" |
+    printf '%s\\0' "$MODE" "$AUTOSTART" |
         python3 -c '
 import json, sys
 values = sys.stdin.buffer.read().split(bytes([0]))
@@ -167,11 +167,11 @@ chmod 0600 "$CONFIG_FILE"
 AUTH_ERROR="$(mktemp "${XDG_RUNTIME_DIR}/adl-installer-auth-XXXXXX.log")"
 
 set +e
-pkexec /bin/bash "$ROOT_HELPER" "$CONFIG_FILE" \
+pkexec /bin/bash "$ROOT_HELPER" --config-file "$CONFIG_FILE" \
     2>"$AUTH_ERROR" |
     zenity --progress --title="Установка ADL Server" --width=540 \
         --pulsate --no-cancel --auto-close \
-        --text="Подготовка установки...\nНе выключайте компьютер до завершения." \
+        --text="Подготовка установки...\\nНе выключайте компьютер до завершения." \
         --percentage=0
 PIPE_STATUS=("${PIPESTATUS[@]}")
 set -e
@@ -182,7 +182,7 @@ CONFIG_FILE=""
 
 if [[ "$ROOT_STATUS" -ne 0 ]]; then
     if [[ -s "$AUTH_ERROR" ]]; then
-        show_error "Не удалось выполнить административную операцию.\n\n$(cat "$AUTH_ERROR")"
+        show_error "Не удалось выполнить административную операцию.\\n\\n$(cat "$AUTH_ERROR")"
     elif [[ -s "$GUI_LOG" ]]; then
         zenity --text-info --title="Журнал установки ADL" --width=900 --height=600 \
             --filename="$GUI_LOG" --ok-label="Закрыть" 2>/dev/null || true
@@ -195,7 +195,7 @@ fi
 IP_ADDRESSES="$(hostname -I 2>/dev/null | xargs || true)"
 [[ -n "$IP_ADDRESSES" ]] || IP_ADDRESSES="не удалось определить автоматически"
 REBOOT_NOTE=""
-[[ ! -f /var/run/reboot-required ]] || REBOOT_NOTE=$'\n\nUbuntu рекомендует перезагрузить компьютер.'
+[[ ! -f /var/run/reboot-required ]] || REBOOT_NOTE=$'\\n\\nUbuntu рекомендует перезагрузить компьютер.'
 zenity --info --title="ADL Server установлен" --width=540 \
-    --text="Установка завершена.\n\nADL Server можно запустить ярлыком «ADL Server» на рабочем столе или через меню приложений.\n\nВеб-интерфейс: http://IP-АДРЕС-СЕРВЕРА:5080\nIP-адреса компьютера: ${IP_ADDRESSES}\n\nMySQL работает как системная служба. Сам ADL Server запускается в интерактивном терминале.${REBOOT_NOTE}" \
+    --text="Установка завершена.\\n\\nADL Server можно запустить ярлыком «ADL Server» на рабочем столе или через меню приложений.\\n\\nВеб-интерфейс: http://IP-АДРЕС-СЕРВЕРА:5080\\nIP-адреса компьютера: ${IP_ADDRESSES}\\n\\nMySQL работает как системная служба. Сам ADL Server запускается в интерактивном терминале.${REBOOT_NOTE}" \
     --ok-label="Готово"
