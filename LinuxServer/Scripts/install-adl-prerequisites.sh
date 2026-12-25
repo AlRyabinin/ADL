@@ -108,7 +108,7 @@ require_root_and_user() {
         [[ -f "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] || fail "Файл параметров графического установщика не найден."
         [[ "$(stat -c '%u' "$CONFIG_FILE")" == "$(id -u "$INSTALL_USER")" ]] || fail "Файл параметров принадлежит другому пользователю."
         [[ "$(stat -c '%a' "$CONFIG_FILE")" == "600" ]] || fail "Небезопасные права на временный файл параметров."
-    elif [[ "$NON_INTERACTIVE" == "true" ]]; then
+    elif [[ "$NON_INTERACTIVE" == "true" && "$REPAIR_MYSQL" != "true" ]]; then
         fail "Для неинтерактивного режима требуется --config-file."
     fi
 }
