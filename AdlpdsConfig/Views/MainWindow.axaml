@@ -19,9 +19,6 @@
         <MenuItem Header="Параметры устройств" Command="{Binding BdDeviceParametersCommand}" />
         <MenuItem Header="Удалить" Command="{Binding BdDeleteCommand}" />
       </MenuItem>
-      <MenuItem Header="_Настройка">
-        <MenuItem Header="Сеть…" Command="{Binding NetworkSettingsCommand}" />
-      </MenuItem>
       <MenuItem Header="_Устройство">
         <MenuItem Header="Редактор настроек…" Command="{Binding OpenEditorCommand}" />
         <MenuItem Header="Сохранить конфигурацию" Command="{Binding SaveConfigurationCommand}"
@@ -46,6 +43,9 @@
         <MenuItem Header="Бэкап настроек…" Command="{Binding BackupCommand}"
                   IsEnabled="{Binding CanBackup}" />
         <MenuItem Header="Перепроверить возможности устройства" Command="{Binding ResetBackupCommand}" />
+      </MenuItem>
+      <MenuItem Header="_Настройка">
+        <MenuItem Header="Сеть" Command="{Binding NetworkSettingsCommand}" />
       </MenuItem>
     </Menu>
 
