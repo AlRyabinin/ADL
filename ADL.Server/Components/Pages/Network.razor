@@ -157,4 +157,25 @@
             <MudText Color="Color.Secondary">Сетевой интерфейс ещё не выбран.</MudText>
         }
     </MudPaper>
+
+    <MudPaper Class="pa-4 mt-4">
+        <MudText Typo="Typo.h6" Class="mb-2">Разрешённые диапазоны MAC</MudText>
+        <MudTable Items="@MacRanges" Dense="true" Hover="true" Elevation="0">
+            <HeaderContent>
+                <MudTh>Тип</MudTh>
+                <MudTh>Префикс</MudTh>
+                <MudTh>Начальный адрес</MudTh>
+                <MudTh>Конечный адрес</MudTh>
+                <MudTh>Статус</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Тип">@context.Type</MudTd>
+                <MudTd DataLabel="Префикс">@context.Prefix</MudTd>
+                <MudTd DataLabel="Начальный адрес">@context.Start</MudTd>
+                <MudTd DataLabel="Конечный адрес">@context.End</MudTd>
+                <MudTd DataLabel="Статус">Включён</MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+
 </MudContainer>
