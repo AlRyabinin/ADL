@@ -76,9 +76,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
                 return;
             }
 
-            var captureDevice = CaptureDeviceList.Instance.FirstOrDefault(device =>
-                string.Equals(device.Name, interfaceName, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(device.Description, interfaceName, StringComparison.OrdinalIgnoreCase));
+            var captureDevice = FindCaptureDevice(interfaceName);
 
             if(captureDevice is null)
             {
@@ -107,6 +105,29 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
         {
             _sync.Release();
         }
+    }
+
+    /// <summary>
+    /// Сопоставляет имя системного адаптера с устройством захвата SharpPcap.
+    /// На Windows SharpPcap обычно использует NPF-GUID в Name, а не имя адаптера.
+    /// </summary>
+    private static ICaptureDevice? FindCaptureDevice(string interfaceName)
+    {
+        var adapters = NetworkInterface.GetAllNetworkInterfaces();
+        var adapter = adapters.FirstOrDefault(item =>
+            string.Equals(item.Name, interfaceName, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(item.Description, interfaceName, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(item.Id, interfaceName, StringComparison.OrdinalIgnoreCase));
+
+        string? adapterId = adapter?.Id.Trim('{', '}');
+        return CaptureDeviceList.Instance.FirstOrDefault(device =>
+            string.Equals(device.Name, interfaceName, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(device.Description, interfaceName, StringComparison.OrdinalIgnoreCase) ||
+            (adapter is not null &&
+             (string.Equals(device.Description, adapter.Name, StringComparison.OrdinalIgnoreCase) ||
+              string.Equals(device.Description, adapter.Description, StringComparison.OrdinalIgnoreCase))) ||
+            (!string.IsNullOrWhiteSpace(adapterId) &&
+             device.Name.Contains(adapterId, StringComparison.OrdinalIgnoreCase)));
     }
 
     private void OnPacketArrival(object sender, PacketCapture capture)
