@@ -34,7 +34,7 @@ namespace AdlpLib.Core
 
         /// <summary>Локальные адреса интерфейсов, через которые обнаружены устройства.</summary>
         private readonly ConcurrentDictionary<IPAddress, (IPAddress LocalAddress, string InterfaceName)> mDeviceRoutes =
-            new ConcurrentDictionary<IPAddress, IPAddress>();
+            new ConcurrentDictionary<IPAddress, (IPAddress LocalAddress, string InterfaceName)>();
 
         /// <summary>
         /// Регистрирует локальный интерфейс для адреса устройства, обнаруженного по L2.
