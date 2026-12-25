@@ -174,8 +174,8 @@
                 <MudTd DataLabel="Название">@context.Name</MudTd>
                 <MudTd DataLabel="Тип">@context.AssignmentType</MudTd>
                 <MudTd DataLabel="Префикс">@context.Prefix</MudTd>
-                <MudTd DataLabel="Начальный адрес">@context.StartAddress</MudTd>
-                <MudTd DataLabel="Конечный адрес">@context.EndAddress</MudTd>
+                <MudTd DataLabel="Начальный адрес">@FormatMacAddress(context.StartAddress)</MudTd>
+                <MudTd DataLabel="Конечный адрес">@FormatMacAddress(context.EndAddress)</MudTd>
                 <MudTd DataLabel="Включён">@(context.IsEnabled ? "Да" : "Нет")</MudTd>
                 <MudTd DataLabel="Описание">@context.Description</MudTd>
             </RowTemplate>
