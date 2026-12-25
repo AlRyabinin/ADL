@@ -24,93 +24,101 @@
         }
         else
         {
-            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-4">
-                Выберите сетевой интерфейс и IPv4-адрес, который будет использоваться сетевыми службами ADL.
-            </MudAlert>
-
-            @if (_interfaces.Count == 0)
-            {
-                <MudAlert Severity="Severity.Warning">
-                    Подходящие сетевые интерфейсы с IPv4-адресами не обнаружены.
-                </MudAlert>
-            }
-            else
-            {
-                <div class="network-interface-header" aria-hidden="true">
-                    <span></span>
-                    <span>Интерфейс</span>
-                    <span>IPv4</span>
-                    <span>Маска</span>
-                    <span>MAC</span>
-                    <span>Состояние</span>
-                </div>
-
-                <div class="network-interface-list" role="radiogroup" aria-label="Сетевой интерфейс ADL">
-                    @foreach (var item in _interfaces)
-                    {
-                        var isSelected = IsSelected(item);
-                        <button type="button"
-                                class="network-interface-option @(isSelected ? "is-selected" : string.Empty)"
-                                role="radio"
-                                aria-checked="@(isSelected ? "true" : "false")"
-                                @onclick="() => SelectInterface(item)">
-                            <span class="network-choice-indicator" aria-hidden="true">
-                                <span></span>
-                            </span>
-
-                            <span class="network-interface-name">
-                                <span class="network-interface-title">@item.Name</span>
-                                <span class="network-interface-description">@item.Description</span>
-                            </span>
-
-                            <span class="network-interface-cell" data-label="IPv4">@item.AddressText</span>
-                            <span class="network-interface-cell" data-label="Маска">@item.SubnetMaskText</span>
-                            <span class="network-interface-cell" data-label="MAC">@item.MacAddress</span>
-
-                            <span class="network-interface-status" data-label="Состояние">
-                                @if (item.IsOperational)
-                                {
-                                    <span class="network-status-chip is-up">Подключён</span>
-                                }
-                                else
-                                {
-                                    <span class="network-status-chip is-down">Отключён</span>
-                                }
-                            </span>
-                        </button>
-                    }
-                </div>
-
-                @if (SelectedInterface is not null)
-                {
-                    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-3">
-                        Выбран: <b>@SelectedInterface.Name</b> — @SelectedInterface.AddressText
-                    </MudText>
-                }
-                else
-                {
-                    <MudText Typo="Typo.caption" Color="Color.Warning" Class="mt-3">
-                        Выберите интерфейс, на котором должен работать ADL.
-                    </MudText>
-                }
-            }
-
-            <MudDivider Class="my-4" />
-
             <MudText Typo="Typo.h6" Class="mb-2">Обнаружение устройств</MudText>
             <MudSelect T="DeviceDiscoveryMode" Label="Механизм обнаружения" @bind-Value="_settings.DiscoveryMode" Variant="Variant.Outlined">
                 <MudSelectItem Value="@DeviceDiscoveryMode.Udp">UDP — стандартный</MudSelectItem>
                 <MudSelectItem Value="@DeviceDiscoveryMode.L2">L2 — Ethernet (по MAC)</MudSelectItem>
                 <MudSelectItem Value="@DeviceDiscoveryMode.Both">Оба механизма</MudSelectItem>
             </MudSelect>
-            <MudText Typo="Typo.caption" Color="Color.Secondary">Ethernet Capture использует выбранный выше сетевой интерфейс ADL.</MudText>
+
+            @if (_settings.DiscoveryMode == DeviceDiscoveryMode.L2)
+            {
+                <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mt-3">
+                    L2-обнаружение выполняется автоматически на всех активных Ethernet/Wi-Fi интерфейсах.
+                    Выбор сетевого интерфейса не требуется.
+                </MudAlert>
+            }
+            else
+            {
+                <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mt-3 mb-4">
+                    Выберите интерфейс и IPv4-адрес для UDP-ядра ADL.
+                    В режиме «Оба механизма» L2-захват дополнительно работает на всех активных интерфейсах.
+                </MudAlert>
+
+                @if (_interfaces.Count == 0)
+                {
+                    <MudAlert Severity="Severity.Warning">
+                        Подходящие сетевые интерфейсы с IPv4-адресами не обнаружены.
+                    </MudAlert>
+                }
+                else
+                {
+                    <div class="network-interface-header" aria-hidden="true">
+                        <span></span>
+                        <span>Интерфейс</span>
+                        <span>IPv4</span>
+                        <span>Маска</span>
+                        <span>MAC</span>
+                        <span>Состояние</span>
+                    </div>
+
+                    <div class="network-interface-list" role="radiogroup" aria-label="Сетевой интерфейс ADL">
+                        @foreach (var item in _interfaces)
+                        {
+                            var isSelected = IsSelected(item);
+                            <button type="button"
+                                    class="network-interface-option @(isSelected ? "is-selected" : string.Empty)"
+                                    role="radio"
+                                    aria-checked="@(isSelected ? "true" : "false")"
+                                    @onclick="() => SelectInterface(item)">
+                                <span class="network-choice-indicator" aria-hidden="true">
+                                    <span></span>
+                                </span>
+
+                                <span class="network-interface-name">
+                                    <span class="network-interface-title">@item.Name</span>
+                                    <span class="network-interface-description">@item.Description</span>
+                                </span>
+
+                                <span class="network-interface-cell" data-label="IPv4">@item.AddressText</span>
+                                <span class="network-interface-cell" data-label="Маска">@item.SubnetMaskText</span>
+                                <span class="network-interface-cell" data-label="MAC">@item.MacAddress</span>
+
+                                <span class="network-interface-status" data-label="Состояние">
+                                    @if (item.IsOperational)
+                                    {
+                                        <span class="network-status-chip is-up">Подключён</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="network-status-chip is-down">Отключён</span>
+                                    }
+                                </span>
+                            </button>
+                        }
+                    </div>
+
+                    @if (SelectedInterface is not null)
+                    {
+                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-3">
+                            Выбран: <b>@SelectedInterface.Name</b> — @SelectedInterface.AddressText
+                        </MudText>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Warning" Class="mt-3">
+                            Выберите интерфейс, на котором должен работать UDP-режим ADL.
+                        </MudText>
+                    }
+                }
+            }
 
             <MudDivider Class="my-4" />
 
             <MudStack Row="true" Spacing="2">
                 <MudButton Variant="Variant.Filled"
                            Color="Color.Primary"
-                           Disabled="@(SelectedInterface is null || _saving)"
+                           Disabled="@((_settings.DiscoveryMode != DeviceDiscoveryMode.L2 && SelectedInterface is null) || _saving)"
                            OnClick="SaveSettings">
                     @if (_saving)
                     {
@@ -141,10 +149,20 @@
 
         @if (_settings.IsConfigured)
         {
-            <MudText>Интерфейс: @_settings.InterfaceId</MudText>
-            <MudText>IPv4: @_settings.IPv4Address</MudText>
+            @if (_settings.IsAutomatic)
+            {
+                <MudText>Интерфейс: автоматически — все активные сетевые интерфейсы</MudText>
+            }
+            else
+            {
+                <MudText>Интерфейс: @_settings.InterfaceId</MudText>
+                <MudText>IPv4: @_settings.IPv4Address</MudText>
+            }
             <MudText>Обнаружение: @_settings.DiscoveryMode</MudText>
-            <MudText>Интерфейс L2: @(_settings.DiscoveryInterface ?? "не выбран")</MudText>
+            @if (_settings.DiscoveryMode != DeviceDiscoveryMode.Udp)
+            {
+                <MudText>Интерфейсы L2: все активные Ethernet/Wi-Fi интерфейсы</MudText>
+            }
         }
         else
         {
