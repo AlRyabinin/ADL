@@ -16,7 +16,7 @@ for key, value in os.environb.items():
         key.decode("utf-8", errors="strict")
         value.decode("utf-8", errors="strict")
     except UnicodeDecodeError:
-        sys.stdout.buffer.write(key + b"\\0")
+        sys.stdout.buffer.write(key + bytes([0]))
 PY
 )
 fi
