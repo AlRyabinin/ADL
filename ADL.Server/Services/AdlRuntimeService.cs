@@ -94,6 +94,7 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
     private readonly object _sync = new();
     private readonly SemaphoreSlim _networkSettingsLock = new(1, 1);
     private Configurator? _configurator;
+    private Net? _net;
     private BackupCfgModule? _backup;
     private LiveConfigModule? _live;
     private bool _started;
@@ -231,6 +232,7 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
             lock(_sync)
             {
                 _configurator = configurator;
+                _net = net;
                 _backup = backup;
                 _live = live;
                 _activeIp = ip.ToString();
@@ -268,6 +270,7 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                 _configurator = null;
             }
 
+            _net = null;
             _backup = null;
             _live = null;
             _started = false;
@@ -378,6 +381,18 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
             return;
 
         _deviceMacAddresses[$"{uuid:N}:{block}"] = macAddress;
+    }
+
+    /// <summary>
+    /// Сохраняет интерфейс обнаружения устройства для последующих UDP-запросов.
+    /// </summary>
+    public void RegisterDeviceRoute(IPAddress deviceAddress, IPAddress localAddress)
+    {
+        lock(_sync)
+        {
+            if(_started)
+                _net?.RegisterDeviceRoute(deviceAddress, localAddress);
+        }
     }
 
     /// <summary>
