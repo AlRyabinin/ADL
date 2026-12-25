@@ -219,11 +219,15 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
         var adapterId = adapter.Id.Trim('{', '}');
 
         return captureDevices.FirstOrDefault(device =>
-            string.Equals(device.Name, adapter.Name, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(device.Description, adapter.Name, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(device.Description, adapter.Description, StringComparison.OrdinalIgnoreCase) ||
-            (!string.IsNullOrWhiteSpace(adapterId) &&
-             device.Name.Contains(adapterId, StringComparison.OrdinalIgnoreCase)));
+                   string.Equals(device.Name, adapter.Name, StringComparison.OrdinalIgnoreCase))
+               ?? captureDevices.FirstOrDefault(device =>
+                   string.Equals(device.Description, adapter.Name, StringComparison.OrdinalIgnoreCase))
+               ?? captureDevices.FirstOrDefault(device =>
+                   string.Equals(device.Description, adapter.Description, StringComparison.OrdinalIgnoreCase))
+               ?? (!string.IsNullOrWhiteSpace(adapterId)
+                   ? captureDevices.FirstOrDefault(device =>
+                       device.Name.Contains(adapterId, StringComparison.OrdinalIgnoreCase))
+                   : null);
     }
 
     private void OnPacketArrival(object sender, PacketCapture capture)
