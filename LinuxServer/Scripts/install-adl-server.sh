@@ -31,7 +31,7 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         -h|--help)
-            printf 'Использование: install-adl-server.sh [--install-user USER] [--autostart yes|no|preserve]\n'
+            printf 'Использование: install-adl-server.sh [--install-user USER] [--autostart yes|no|preserve|prompt]\n'
             exit 0
             ;;
         *) fail "Неизвестный параметр: $1" ;;
@@ -39,6 +39,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ "$EUID" -eq 0 ]] || fail "Установщик должен выполняться с правами администратора."
+command -v setcap >/dev/null 2>&1 || fail "Не найдена команда setcap. Установи пакет libcap2-bin и повтори установку."
 
 if [[ -n "$INSTALL_USER_ARG" ]]; then
     readonly INSTALL_USER="$INSTALL_USER_ARG"
@@ -108,6 +109,16 @@ chmod 0755 "${APP_DIR}/ADL.Server" \
     "${APP_DIR}/AdlpDBConfigurator" \
     "${APP_DIR}/run-adl-server.sh" \
     "${APP_DIR}/open-adl-server-terminal.sh"
+
+# L2-захват через libpcap требует CAP_NET_RAW и CAP_NET_ADMIN.
+# Права назначаются уже установленному бинарному файлу, чтобы обычный пользователь
+# мог запускать ADL без sudo. После обновления файла установщик назначает их заново.
+log "Выдача ADL Server прав для L2-захвата пакетов"
+setcap 'cap_net_raw,cap_net_admin=eip' "${APP_DIR}/ADL.Server" ||
+    fail "Не удалось назначить CAP_NET_RAW и CAP_NET_ADMIN файлу ${APP_DIR}/ADL.Server."
+getcap "${APP_DIR}/ADL.Server" | grep -q 'cap_net_raw,cap_net_admin' ||
+    fail "Не удалось проверить права захвата пакетов для ADL Server."
+printf 'Права L2-захвата: %s\n' "$(getcap "${APP_DIR}/ADL.Server")"
 
 log "Настройка постоянных данных для ${INSTALL_USER}"
 install -d -o "$INSTALL_USER" -g "$INSTALL_GROUP" -m 0750 "$DATA_DIR"
