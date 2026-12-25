@@ -3,6 +3,27 @@
 # Не требует ввода команд в терминале. Привилегированные действия выполняются через pkexec.
 set -Eeuo pipefail
 
+# GTK/GLib requires valid UTF-8 strings in its process environment. Remove only
+# environment entries containing invalid byte sequences before starting Zenity/Polkit.
+if command -v python3 >/dev/null 2>&1; then
+    while IFS= read -r -d '' invalid_name; do
+        unset "$invalid_name" 2>/dev/null || true
+    done < <(python3 - <<'PY'
+import os
+import sys
+for key, value in os.environb.items():
+    try:
+        key.decode("utf-8", errors="strict")
+        value.decode("utf-8", errors="strict")
+    except UnicodeDecodeError:
+        sys.stdout.buffer.write(key + b"\\0")
+PY
+)
+fi
+# Ubuntu provides the C.UTF-8 locale; keep GTK messages and installer text UTF-8.
+export LANG=C.UTF-8
+export LC_ALL=C.UTF-8
+
 readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly PACKAGE_DIR="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
 readonly ROOT_HELPER="${SCRIPT_DIR}/install-adl-gui-root.sh"
@@ -31,6 +52,23 @@ command -v python3 >/dev/null 2>&1 || { show_error "Не найден Python 3. 
 [[ -d "${PACKAGE_DIR}/Projects/ADL.Server/wwwroot" ]] || { show_error "В комплекте не найден каталог веб-файлов wwwroot."; exit 1; }
 [[ -f "${PACKAGE_DIR}/Projects/ADL.Server/wwwroot/_content/MudBlazor/MudBlazor.min.css" ]] || { show_error "В комплекте отсутствует CSS MudBlazor."; exit 1; }
 [[ -f "$ROOT_HELPER" ]] || { show_error "Не найден привилегированный компонент графического установщика."; exit 1; }
+
+# GLib's D-Bus string arguments must be UTF-8. Reject package paths that
+# contain undecodable filesystem bytes instead of failing later inside Polkit.
+if ! python3 - "$SCRIPT_DIR" "$PACKAGE_DIR" <<'PY'
+import os
+import sys
+for path in sys.argv[1:]:
+    try:
+        os.fsencode(path).decode("utf-8", errors="strict")
+    except UnicodeDecodeError:
+        print("Путь к установщику содержит символы, не являющиеся UTF-8. Переместите пакет ADL в каталог с корректным UTF-8 именем.", file=sys.stderr)
+        raise SystemExit(1)
+PY
+then
+    show_error "Путь к установщику содержит некорректную UTF-8 последовательность. Переместите пакет ADL в обычный каталог пользователя и повторите запуск."
+    exit 1
+fi
 
 if [[ -z "${XDG_RUNTIME_DIR:-}" || ! -d "$XDG_RUNTIME_DIR" ]]; then
     show_error "Не удалось определить временный защищённый каталог пользовательской сессии. Войдите в Ubuntu Desktop и повторите запуск."
