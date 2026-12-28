@@ -35,9 +35,6 @@ namespace AdlpLib.LiveConfig
     {
         private readonly List<LiveConfigRequest> Requests = new List<LiveConfigRequest>();
 
-        /// <summary>Получатель диагностических сообщений запросов конфигурации.</summary>
-        public Action<string>? DiagnosticLog { get; set; }
-
         /// <summary>
         /// Регистрирует ожидаемый ответ до отправки пакета, чтобы не потерять быстрый ответ,
         /// и удаляет запись, если транспорт не смог отправить запрос.
@@ -198,10 +195,8 @@ namespace AdlpLib.LiveConfig
                     Timeout,
                     CompleteBatch);
 
-                DiagnosticLog?.Invoke($"GET_PARAM sent: endpoint={EP}, tid={Tid}, itemCount={Ids.Length}, batches={SubRequests.Count}.");
                 if(Tid < 0)
                 {
-                    DiagnosticLog?.Invoke($"GET_PARAM send failed: endpoint={EP}, itemCount={Ids.Length}.");
                     CompleteBatch(Array.Empty<ParamDataField>(), false);
                 }
             }
@@ -268,10 +263,8 @@ namespace AdlpLib.LiveConfig
                         SendNext(Index + 1);
                     });
 
-                DiagnosticLog?.Invoke($"GET_PARAM sequential send: endpoint={EP}, tid={Tid}, batch={Index + 1}/{SubRequests.Count}, itemCount={Ids.Length}.");
                 if(Tid < 0)
                 {
-                    DiagnosticLog?.Invoke($"GET_PARAM sequential send failed: endpoint={EP}, batch={Index + 1}/{SubRequests.Count}.");
                     Callback?.Invoke(Array.Empty<ParamDataField>(), false);
                     return;
                 }
@@ -360,14 +353,10 @@ namespace AdlpLib.LiveConfig
                                     fields ?? Array.Empty<ParamDataField>(),
                                     ok)));
 
-                            DiagnosticLog?.Invoke(
-                                $"GET_PARAM windowed send: endpoint={EP}, tid={tid}, batch={index + 1}/{SubRequests.Count}, itemCount={ids.Length}, maxInFlight={MaxInFlight}.");
 
                             if(tid < 0)
                             {
                                 response.TrySetResult((Array.Empty<ParamDataField>(), false));
-                                DiagnosticLog?.Invoke(
-                                    $"GET_PARAM windowed send failed: endpoint={EP}, batch={index + 1}/{SubRequests.Count}.");
                             }
 
                             var result = await response.Task.ConfigureAwait(false);
@@ -383,8 +372,6 @@ namespace AdlpLib.LiveConfig
                         catch(Exception ex)
                         {
                             Interlocked.Exchange(ref failed, 1);
-                            DiagnosticLog?.Invoke(
-                                $"GET_PARAM windowed batch failed: endpoint={EP}, batch={index + 1}/{SubRequests.Count}, error={ex.GetBaseException().Message}.");
                         }
                         finally
                         {
@@ -404,8 +391,6 @@ namespace AdlpLib.LiveConfig
             }
             catch(Exception ex)
             {
-                DiagnosticLog?.Invoke(
-                    $"GET_PARAM windowed read failed: endpoint={EP}, error={ex.GetBaseException().Message}.");
                 Callback?.Invoke(Array.Empty<ParamDataField>(), false);
             }
         }
@@ -456,7 +441,6 @@ namespace AdlpLib.LiveConfig
 
                 if(Tid < 0)
                 {
-                    DiagnosticLog?.Invoke($"SET_PARAM send failed: endpoint={EP}, batch={Index + 1}/{SubRequests.Count}.");
                     Callback?.Invoke(Array.Empty<ParamDataField>(), false);
                     return;
                 }
@@ -521,11 +505,9 @@ namespace AdlpLib.LiveConfig
 
             if (Req == null)
             {
-                DiagnosticLog?.Invoke($"Unmatched config response: endpoint={Info.Endpoint}, tid={Info.Tid}, command={Packet.Command}, payloadBytes={Packet.Payload?.Length ?? 0}.");
                 return false;
             }
 
-            DiagnosticLog?.Invoke($"Matched config response: endpoint={Info.Endpoint}, expectedEndpoint={Req.EP}, tid={Info.Tid}, command={Packet.Command}, payloadBytes={Packet.Payload?.Length ?? 0}.");
 
             try
             {
@@ -558,7 +540,6 @@ namespace AdlpLib.LiveConfig
 
             foreach (var R in Expired)
             {
-                DiagnosticLog?.Invoke($"Config request timeout: endpoint={R.EP}, tid={R.Tid}, timeoutMs={R.Timeout}.");
                 try
                 {
                     R.Callback?.Invoke(null, false);
