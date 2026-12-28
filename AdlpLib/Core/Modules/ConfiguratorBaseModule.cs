@@ -338,22 +338,38 @@
             {
                 var Req = new ParamDataRequestList(Fields);          
 
-                int tid = AdlpCore.SendRequest(EP, PacketCode.COMMAND_GET_PARAM, Req.getPacket());
+                // Регистрируем ожидаемый ответ ДО отправки пакета.
+                // При L2-обмене устройство может ответить быстрее, чем SendRequest вернёт TID.
+                PendingGet? pendingRequest = null;
+                int tid = AdlpCore.SendRequest(
+                    EP,
+                    PacketCode.COMMAND_GET_PARAM,
+                    Req.getPacket(),
+                    allocatedTid =>
+                    {
+                        pendingRequest = new PendingGet
+                        {
+                            Endpoint = EP,
+                            Callback = onResult,
+                            SentAt = Milliseconds
+                        };
+
+                        lock(mPending)
+                            mPending[allocatedTid] = pendingRequest;
+                    });
+
                 if(tid < 0)
                 {
+                    if(pendingRequest != null)
+                    {
+                        lock(mPending)
+                            mPending.Remove(pendingRequest == null ? -1 : tid);
+                    }
+
                     onResult?.Invoke(Array.Empty<ParamDataField>(), false);
                     return -1;
                 }
 
-                lock(mPending)
-                {
-                    mPending[tid] = new PendingGet
-                    {
-                        Endpoint = EP,
-                        Callback = onResult,
-                        SentAt = Milliseconds
-                    };
-                }
                 return tid;
             }
 
