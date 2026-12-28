@@ -384,7 +384,8 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
     }
 
     /// <summary>
-    /// Сохраняет интерфейс обнаружения устройства для последующих UDP-запросов.
+    /// Сохраняет прямой Ethernet-маршрут к устройству по его MAC-адресу.
+    /// Дополнительный IPv4-адрес сервера в подсети устройства не требуется.
     /// </summary>
     public void RegisterDeviceRoute(
         IPAddress deviceAddress,
