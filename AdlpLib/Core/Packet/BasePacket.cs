@@ -93,7 +93,7 @@ namespace AdlpLib.Core.Packet
         /// <summary>
         /// Является ли пакет корректным
         /// </summary>
-        internal bool Correct => ((Size + HeaderSize) == getLength()) && (Crc == CalcCrc);
+        public bool Correct => ((Size + HeaderSize) == getLength()) && (Crc == CalcCrc);
 
         /// <summary>
         /// Код команды
