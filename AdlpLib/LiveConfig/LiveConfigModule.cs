@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Net;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace AdlpLib.LiveConfig
 {
@@ -278,6 +279,135 @@ namespace AdlpLib.LiveConfig
 
             SendNext(0);
             return true;
+        }
+
+        /// <summary>
+        /// Прочитать параметры несколькими небольшими окнами запросов.
+        /// Одновременно ожидается не более MaxInFlight ответов, чтобы ускорить
+        /// чтение больших конфигураций, не отправляя все пакеты сразу.
+        /// </summary>
+        public bool ReadParametersWindowed(
+            IPEndPoint EP,
+            GetParamItem[] Items,
+            Action<ParamDataField[], bool> Callback,
+            int MaxInFlight = 2,
+            int Timeout = 4000)
+        {
+            if(Items == null || Items.Length == 0)
+            {
+                Callback?.Invoke(Array.Empty<ParamDataField>(), true);
+                return true;
+            }
+
+            if(AdlpCore == null)
+                return false;
+
+            var subRequests = SplitGetRequests(Items);
+            if(subRequests.Count == 0)
+                return false;
+
+            // Ограничиваем окно сверху, чтобы ошибочная настройка не создала
+            // десятки одновременных запросов к прошивке ПУ.
+            MaxInFlight = Math.Clamp(MaxInFlight, 1, 4);
+
+            _ = ReadParametersWindowedAsync(
+                EP,
+                subRequests,
+                Callback,
+                MaxInFlight,
+                Timeout);
+
+            return true;
+        }
+
+        private async Task ReadParametersWindowedAsync(
+            IPEndPoint EP,
+            List<GetParamItem[]> SubRequests,
+            Action<ParamDataField[], bool> Callback,
+            int MaxInFlight,
+            int Timeout)
+        {
+            var results = new ParamDataField[SubRequests.Count][];
+            using var window = new SemaphoreSlim(MaxInFlight, MaxInFlight);
+            int failed = 0;
+
+            try
+            {
+                var tasks = Enumerable.Range(0, SubRequests.Count)
+                    .Select(async index =>
+                    {
+                        await window.WaitAsync().ConfigureAwait(false);
+
+                        try
+                        {
+                            // После первой ошибки не отправляем ещё не начатые пакеты.
+                            if(Volatile.Read(ref failed) != 0)
+                                return;
+
+                            var ids = SubRequests[index]
+                                .Select(item => item.Id)
+                                .ToArray();
+
+                            var response = new TaskCompletionSource<(ParamDataField[] Fields, bool Ok)>(
+                                TaskCreationOptions.RunContinuationsAsynchronously);
+
+                            int tid = SendTrackedRequest(
+                                EP,
+                                PacketCode.COMMAND_GET_PARAM,
+                                new ParamDataRequestList(ids).getPacket(),
+                                Timeout,
+                                (fields, ok) => response.TrySetResult((
+                                    fields ?? Array.Empty<ParamDataField>(),
+                                    ok)));
+
+                            DiagnosticLog?.Invoke(
+                                $"GET_PARAM windowed send: endpoint={EP}, tid={tid}, batch={index + 1}/{SubRequests.Count}, itemCount={ids.Length}, maxInFlight={MaxInFlight}.");
+
+                            if(tid < 0)
+                            {
+                                response.TrySetResult((Array.Empty<ParamDataField>(), false));
+                                DiagnosticLog?.Invoke(
+                                    $"GET_PARAM windowed send failed: endpoint={EP}, batch={index + 1}/{SubRequests.Count}.");
+                            }
+
+                            var result = await response.Task.ConfigureAwait(false);
+
+                            if(!result.Ok)
+                            {
+                                Interlocked.Exchange(ref failed, 1);
+                                return;
+                            }
+
+                            results[index] = result.Fields;
+                        }
+                        catch(Exception ex)
+                        {
+                            Interlocked.Exchange(ref failed, 1);
+                            DiagnosticLog?.Invoke(
+                                $"GET_PARAM windowed batch failed: endpoint={EP}, batch={index + 1}/{SubRequests.Count}, error={ex.GetBaseException().Message}.");
+                        }
+                        finally
+                        {
+                            window.Release();
+                        }
+                    })
+                    .ToArray();
+
+                await Task.WhenAll(tasks).ConfigureAwait(false);
+
+                bool success = Volatile.Read(ref failed) == 0;
+                var fields = success
+                    ? results.SelectMany(batch => batch ?? Array.Empty<ParamDataField>()).ToArray()
+                    : Array.Empty<ParamDataField>();
+
+                Callback?.Invoke(fields, success);
+            }
+            catch(Exception ex)
+            {
+                DiagnosticLog?.Invoke(
+                    $"GET_PARAM windowed read failed: endpoint={EP}, error={ex.GetBaseException().Message}.");
+                Callback?.Invoke(Array.Empty<ParamDataField>(), false);
+            }
         }
 
         /// <summary>
