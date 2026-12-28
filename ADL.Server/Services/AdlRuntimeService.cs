@@ -203,7 +203,7 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
             var net = new Net(network)
             {
                 AcceptUdpStatusPackets = acceptUdpStatusPackets,
-                DiagnosticLog = message => _logger.LogDebug("[ADL transport] {Diagnostic}", message)
+                DiagnosticLog = message => _logger.LogInformation("[ADL transport] {Diagnostic}", message)
             };
 
             var rawGuid = new byte[16];
