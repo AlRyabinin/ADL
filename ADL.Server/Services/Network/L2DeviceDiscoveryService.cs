@@ -348,7 +348,11 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
                 destination,
                 payload);
 
-            captureDevice.SendPacket(frame);
+            if(captureDevice is not IInjectionDevice injectionDevice)
+                throw new NotSupportedException(
+                    $"SharpPcap device '{captureDevice.Name}' does not support packet injection.");
+
+            injectionDevice.SendPacket(frame.AsSpan());
             return true;
         }
         catch(Exception ex)
