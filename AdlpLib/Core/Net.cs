@@ -230,7 +230,7 @@ namespace AdlpLib.Core
             if(mDeviceRoutes.TryGetValue(ip, out var route))
             {
                 var endpoint = new IPEndPoint(ip, port);
-                DiagnosticLog?.Invoke($"UDP TX via raw L2 route: destination={endpoint}, interface={route.InterfaceName}, source={route.LocalAddress}:{mU.getPort()}, bytes={Data?.Length ?? 0}.");
+                DiagnosticLog?.Invoke($"UDP TX via raw L2 route: destination={endpoint}, interface={route.InterfaceName}, preferredSourceCandidate={route.LocalAddress}:{mU.getPort()}, bytes={Data?.Length ?? 0}.");
 
                 bool sent;
                 try
@@ -246,7 +246,7 @@ namespace AdlpLib.Core
                 if(!sent)
                     DiagnosticLog?.Invoke($"UDP TX FAILED via raw L2 route: destination={endpoint}, interface={route.InterfaceName}.");
                 else
-                    DiagnosticLog?.Invoke($"UDP TX sent via raw L2 route: destination={endpoint}, interface={route.InterfaceName}.");
+                    DiagnosticLog?.Invoke($"UDP TX accepted by raw L2 sender: destination={endpoint}, interface={route.InterfaceName}.");
 
                 return sent;
             }
