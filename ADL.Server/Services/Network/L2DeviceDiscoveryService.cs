@@ -6,6 +6,7 @@ using System.Net.Sockets;
 using ADL.Server.Services;
 using AdlpLib.Core;
 using AdlpLib.Core.Packet;
+using AdlpLib.Core.Packet.Config;
 using AdlpLib.Core.Packet.Status;
 using AdlpLib.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -14,17 +15,34 @@ using SharpPcap;
 namespace Adl.Server.Services.Network;
 
 /// <summary>
-/// Пассивно обнаруживает ADL-устройства по Ethernet-кадрам.
-/// Полученный UDP payload передаётся в штатное ядро ADLPDS.
-/// В реестр допускаются только устройства с MAC из включённых диапазонов БД.
+/// Обнаруживает ADL-устройства по Ethernet-кадрам и активным запросам к разрешённым MAC.
+/// Полученные STATUS-пакеты передаются в штатное ядро ADLPDS.
+/// Ответы на GET_PARAM(DeviceNetIP) сопоставляются с MAC и TID сканирующего запроса.
 /// </summary>
 public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
 {
     private const int AdlpdsPort = 20000;
     private const long MaxMacAddress = 0xFFFFFFFFFFFFL;
+
+    // 100 запросов/с на интерфейс: полный проход по двум диапазонам из 8192 MAC
+    // занимает около 82 секунд и не создаёт резкого всплеска UDP-трафика.
+    private const int MacDiscoveryProbeIntervalMilliseconds = 10;
+    private const int MacDiscoveryPendingTimeoutSeconds = 5;
+    private static readonly TimeSpan MacDiscoveryRepeatInterval = TimeSpan.FromMinutes(5);
     private static int _ipIdentification;
 
     private readonly record struct DeviceKey(Guid Uuid, int Block);
+
+    private readonly record struct MacProbeKey(
+        ICaptureDevice CaptureDevice,
+        long MacAddress,
+        ushort Tid);
+
+    private sealed record PendingMacProbe(DateTimeOffset ExpiresAt);
+
+    private sealed record MacDiscoveryResult(
+        IPAddress Address,
+        DateTimeOffset LastSeen);
 
     private sealed record CaptureAdapter(
         NetworkInterfaceInfo Primary,
@@ -131,6 +149,12 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
     private readonly ConcurrentDictionary<(ICaptureDevice Device, IPAddress Address), byte> _reservedLocalAddresses = new();
     private readonly ConcurrentDictionary<DeviceKey, byte> _pendingDevices = new();
     private readonly ConcurrentDictionary<DeviceKey, DeviceRouteRegistration> _deviceRoutes = new();
+    private readonly ConcurrentDictionary<MacProbeKey, PendingMacProbe> _pendingMacProbes = new();
+    private readonly ConcurrentDictionary<(ICaptureDevice Device, long MacAddress), MacDiscoveryResult>
+        _macDiscoveryResults = new();
+    private CancellationTokenSource? _macDiscoveryCancellation;
+    private Task? _macDiscoveryTask;
+    private int _nextMacDiscoveryTid = 0x4000;
     private (long Start, long End)[] _enabledMacRanges = Array.Empty<(long Start, long End)>();
 
     /// <summary>Последняя ошибка запуска L2-захвата.</summary>
@@ -314,6 +338,8 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
                 adapters.Length,
                 _enabledMacRanges.Length);
 
+            StartActiveMacDiscovery();
+
             if(errors.Count > 0)
             {
                 LastError = $"L2-захват запущен на {_captureDevices.Count} из {adapters.Length} интерфейсов. " +
@@ -383,6 +409,23 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
             var packet = new BasePacket(payload);
             if(!packet.Correct)
                 return;
+
+            // Сначала проверяем ответы на наши активные MAC-запросы.
+            // Они не передаются в Configurator: ядро не отправляло эти TID.
+            if(packet.Command == PacketCode.COMMAND_GET_PARAM &&
+               packet.Flags.HasFlag(HeaderFlags.ADLPDS_HEADER_FLAG_RESPONSE) &&
+               TryHandleMacDiscoveryResponse(
+                   captureDevice,
+                   captureInterface,
+                   source,
+                   destination,
+                   sourcePort,
+                   mac,
+                   sourceMacValue,
+                   packet))
+            {
+                return;
+            }
 
             if(packet.Command == PacketCode.COMMAND_STATUS)
             {
@@ -699,6 +742,337 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
                 : string.Join(", ", result.Select(address => address.ToString())));
 
         return result;
+    }
+
+    /// <summary>
+    /// Запускает фоновое сканирование всех включённых диапазонов MAC.
+    /// Повторный проход выполняется раз в пять минут, чтобы обнаруживать устройства,
+    /// включённые после запуска сервера.
+    /// </summary>
+    private void StartActiveMacDiscovery()
+    {
+        if(_enabledMacRanges.Length == 0 || _captureDevices.Count == 0)
+            return;
+
+        var devices = _captureDevices.ToArray();
+        var cancellation = new CancellationTokenSource();
+
+        _macDiscoveryCancellation = cancellation;
+        _macDiscoveryTask = Task.Run(
+            () => RunActiveMacDiscoveryAsync(devices, cancellation.Token),
+            CancellationToken.None);
+    }
+
+    private async Task RunActiveMacDiscoveryAsync(
+        ICaptureDevice[] captureDevices,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            while(!cancellationToken.IsCancellationRequested)
+            {
+                foreach(var captureDevice in captureDevices)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    if(!_captureLocalAddresses.TryGetValue(captureDevice, out var captureInterface))
+                        continue;
+
+                    if(captureDevice is not IInjectionDevice injectionDevice)
+                    {
+                        _logger.LogWarning(
+                            "Active MAC discovery is unavailable on {Interface}: packet injection is not supported by {CaptureDevice}.",
+                            captureInterface.Name,
+                            captureDevice.Name);
+                        continue;
+                    }
+
+                    try
+                    {
+                        await ScanMacRangesAsync(
+                            captureDevice,
+                            injectionDevice,
+                            captureInterface,
+                            cancellationToken);
+                    }
+                    catch(OperationCanceledException) when(cancellationToken.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch(Exception ex)
+                    {
+                        _logger.LogWarning(
+                            ex,
+                            "Active MAC discovery failed on interface {Interface}.",
+                            captureInterface.Name);
+                    }
+                }
+
+                await Task.Delay(MacDiscoveryRepeatInterval, cancellationToken);
+            }
+        }
+        catch(OperationCanceledException) when(cancellationToken.IsCancellationRequested)
+        {
+            // Нормальное завершение при смене режима или остановке службы.
+        }
+    }
+
+    /// <summary>
+    /// Последовательно отправляет GET_PARAM(DeviceNetIP) на каждый unicast MAC
+    /// из включённых диапазонов БД. Скорость ограничивается до 100 кадров/с
+    /// на интерфейс; ответ сопоставляется отдельно по MAC и TID.
+    /// </summary>
+    private async Task ScanMacRangesAsync(
+        ICaptureDevice captureDevice,
+        IInjectionDevice injectionDevice,
+        CaptureInterfaceContext captureInterface,
+        CancellationToken cancellationToken)
+    {
+        long sentCount = 0;
+        var startedAt = DateTimeOffset.UtcNow;
+
+        foreach(var range in _enabledMacRanges)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            _logger.LogInformation(
+                "Starting active MAC range scan on {Interface}: {StartMac} - {EndMac}.",
+                captureInterface.Name,
+                range.Start.ToString("X12"),
+                range.End.ToString("X12"));
+
+            for(var macValue = range.Start; macValue <= range.End; macValue++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var destinationMac = MacAddressFromInt64(macValue);
+
+                // Групповые Ethernet-адреса не являются адресами отдельных устройств.
+                if((destinationMac[0] & 0x01) != 0 ||
+                   destinationMac.All(value => value == 0))
+                    continue;
+
+                var tid = NextMacDiscoveryTid();
+                var key = new MacProbeKey(captureDevice, macValue, tid);
+                var pending = new PendingMacProbe(
+                    DateTimeOffset.UtcNow.AddSeconds(MacDiscoveryPendingTimeoutSeconds));
+
+                if(!_pendingMacProbes.TryAdd(key, pending))
+                    continue;
+
+                try
+                {
+                    var requestPayload = BuildDeviceNetIpGetParamRequest(tid);
+                    var frame = BuildUdpEthernetFrame(
+                        captureInterface.MacBytes,
+                        destinationMac,
+                        IPAddress.Any,
+                        new IPEndPoint(IPAddress.Broadcast, AdlpdsPort),
+                        requestPayload);
+
+                    injectionDevice.SendPacket(frame.AsSpan());
+                    sentCount++;
+                }
+                catch(Exception ex)
+                {
+                    _pendingMacProbes.TryRemove(key, out _);
+                    _logger.LogWarning(
+                        ex,
+                        "Could not send active GET_PARAM(DeviceNetIP) to MAC {MacAddress} on {Interface}; range scan stopped.",
+                        FormatMacAddress(destinationMac),
+                        captureInterface.Name);
+                    return;
+                }
+
+                if((sentCount & 0x7F) == 0)
+                    RemoveExpiredMacProbes();
+
+                await Task.Delay(
+                    MacDiscoveryProbeIntervalMilliseconds,
+                    cancellationToken);
+            }
+        }
+
+        RemoveExpiredMacProbes();
+
+        var foundCount = _macDiscoveryResults.Count(item =>
+            ReferenceEquals(item.Key.Device, captureDevice));
+
+        _logger.LogInformation(
+            "Active MAC scan completed on {Interface}: probesSent={ProbeCount}, devicesAnswered={DeviceCount}, durationSeconds={Duration:F1}.",
+            captureInterface.Name,
+            sentCount,
+            foundCount,
+            (DateTimeOffset.UtcNow - startedAt).TotalSeconds);
+    }
+
+    private bool TryHandleMacDiscoveryResponse(
+        ICaptureDevice captureDevice,
+        CaptureInterfaceContext captureInterface,
+        IPAddress sourceAddress,
+        IPAddress destinationAddress,
+        int sourcePort,
+        string sourceMac,
+        long sourceMacValue,
+        BasePacket packet)
+    {
+        var key = new MacProbeKey(
+            captureDevice,
+            sourceMacValue,
+            unchecked((ushort)packet.Tid));
+
+        if(!_pendingMacProbes.TryGetValue(key, out var pending))
+            return false;
+
+        // Совпавший MAC/TID принадлежит нашему запросу: забираем его даже при
+        // некорректном содержимом, чтобы не передать посторонний ответ в Configurator.
+        _pendingMacProbes.TryRemove(key, out _);
+
+        if(pending.ExpiresAt < DateTimeOffset.UtcNow)
+            return true;
+
+        var data = packet.Payload;
+        var expectedId = new ParamDataId(
+            ObjectCode.PARAM_OBJECT_DEVICE,
+            0,
+            0,
+            ParamCode.DeviceNetIP).getPacket();
+
+        if(data.Length != 14 ||
+           BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0, 2)) != 1 ||
+           !data.AsSpan(2, expectedId.Length).SequenceEqual(expectedId))
+        {
+            _logger.LogDebug(
+                "Ignored malformed DeviceNetIP discovery response: mac={Mac}, tid={Tid}, bytes={Bytes}.",
+                sourceMac,
+                packet.Tid,
+                data.Length);
+            return true;
+        }
+
+        var value = new ParamDataValue(data.AsSpan(2 + expectedId.Length).ToArray());
+
+        if(value.getLength() != 6 ||
+           value.DataSize != 6 ||
+           value.DataType != ParamDataType.PARAM_DATA_TYPE_U32)
+        {
+            _logger.LogDebug(
+                "Ignored DeviceNetIP response with unexpected value format: mac={Mac}, tid={Tid}, dataType={DataType}, dataSize={DataSize}.",
+                sourceMac,
+                packet.Tid,
+                value.DataType,
+                value.DataSize);
+            return true;
+        }
+
+        var addressValue = value.GetU32Value();
+        var addressBytes = new byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(addressBytes, addressValue);
+        var deviceAddress = new IPAddress(addressBytes);
+
+        var firstOctet = addressBytes[0];
+        if(deviceAddress.Equals(IPAddress.Any) ||
+           deviceAddress.Equals(IPAddress.Broadcast) ||
+           firstOctet == 127 ||
+           firstOctet >= 224)
+        {
+            _logger.LogDebug(
+                "Ignored invalid DeviceNetIP value from {Mac}: {Address}.",
+                sourceMac,
+                deviceAddress);
+            return true;
+        }
+
+        var resultKey = (captureDevice, sourceMacValue);
+        var isNewAddress = !_macDiscoveryResults.TryGetValue(resultKey, out var previous) ||
+                           !previous.Address.Equals(deviceAddress);
+
+        _macDiscoveryResults[resultKey] = new MacDiscoveryResult(
+            deviceAddress,
+            DateTimeOffset.UtcNow);
+
+        if(isNewAddress)
+        {
+            _logger.LogInformation(
+                "Active MAC discovery found device: mac={Mac}, ip={Address}, interface={Interface}, tid={Tid}, responseFrom={Source}, responseTo={Destination}:{Port}.",
+                sourceMac,
+                deviceAddress,
+                captureInterface.Name,
+                packet.Tid,
+                sourceAddress,
+                destinationAddress,
+                sourcePort);
+        }
+        else
+        {
+            _logger.LogDebug(
+                "Active MAC discovery confirmed device {Mac} at {Address} (TID={Tid}).",
+                sourceMac,
+                deviceAddress,
+                packet.Tid);
+        }
+
+        return true;
+    }
+
+    private void RemoveExpiredMacProbes()
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        foreach(var item in _pendingMacProbes)
+        {
+            if(item.Value.ExpiresAt <= now)
+                _pendingMacProbes.TryRemove(item.Key, out _);
+        }
+    }
+
+    private ushort NextMacDiscoveryTid()
+    {
+        while(true)
+        {
+            var tid = unchecked((ushort)Interlocked.Increment(ref _nextMacDiscoveryTid));
+            if(tid != 0)
+                return tid;
+        }
+    }
+
+    private static byte[] BuildDeviceNetIpGetParamRequest(ushort tid)
+    {
+        // ParamDataRequestList: Count=1, ParamDataId(Device, Index=0, DeviceNetIP=3).
+        var id = new ParamDataId(
+            ObjectCode.PARAM_OBJECT_DEVICE,
+            0,
+            0,
+            ParamCode.DeviceNetIP);
+
+        var payload = new byte[2 + id.getLength()];
+        BinaryPrimitives.WriteUInt16LittleEndian(payload.AsSpan(0, 2), 1);
+        id.getPacket().CopyTo(payload, 2);
+
+        var packet = new BasePacket((byte)PacketCode.COMMAND_GET_PARAM, payload)
+        {
+            Tid = tid
+        };
+
+        return packet.getPacket();
+    }
+
+    private static byte[] MacAddressFromInt64(long value)
+    {
+        var address = new byte[6];
+
+        for(var index = address.Length - 1; index >= 0; index--)
+        {
+            address[index] = (byte)(value & 0xFF);
+            value >>= 8;
+        }
+
+        return address;
+    }
+
+    private static string FormatMacAddress(byte[] address)
+    {
+        return string.Join(":", address.Select(value => value.ToString("X2")));
     }
 
     /// <summary>
@@ -1208,9 +1582,30 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
 
     private void StopCapture()
     {
+        var scanCancellation = _macDiscoveryCancellation;
+        var scanTask = _macDiscoveryTask;
+        _macDiscoveryCancellation = null;
+        _macDiscoveryTask = null;
+
+        if(scanCancellation is not null)
+        {
+            scanCancellation.Cancel();
+
+            if(scanTask is null)
+                scanCancellation.Dispose();
+            else
+                _ = scanTask.ContinueWith(
+                    _ => scanCancellation.Dispose(),
+                    CancellationToken.None,
+                    TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
+        }
+
         var devices = _captureDevices.ToArray();
         _captureDevices.Clear();
 
+        _pendingMacProbes.Clear();
+        _macDiscoveryResults.Clear();
         _localArpAddresses.Clear();
         _addressProbes.Clear();
         _reservedLocalAddresses.Clear();
