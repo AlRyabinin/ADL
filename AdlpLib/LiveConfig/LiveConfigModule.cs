@@ -54,9 +54,10 @@ namespace AdlpLib.LiveConfig
             if(AdlpCore == null)
                 return -1;
 
+            LiveConfigRequest? pendingRequest = null;
             var tid = AdlpCore.SendRequest(endpoint, command, payload, allocatedTid =>
             {
-                var pending = new LiveConfigRequest
+                pendingRequest = new LiveConfigRequest
                 {
                     Tid = allocatedTid,
                     EP = endpoint,
@@ -66,15 +67,15 @@ namespace AdlpLib.LiveConfig
                 };
 
                 lock(Requests)
-                    Requests.Add(pending);
-
-                request = pending;
+                    Requests.Add(pendingRequest);
             });
 
-            if(tid < 0 && request != null)
+            request = pendingRequest;
+
+            if(tid < 0 && pendingRequest != null)
             {
                 lock(Requests)
-                    Requests.Remove(request);
+                    Requests.Remove(pendingRequest);
             }
 
             return tid;
