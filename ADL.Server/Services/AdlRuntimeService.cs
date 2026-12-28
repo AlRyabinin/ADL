@@ -216,7 +216,7 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
             var backup = new BackupCfgModule();
             var live = new LiveConfigModule
             {
-                DiagnosticLog = message => _logger.LogDebug("[ADL config] {Diagnostic}", message)
+                DiagnosticLog = message => _logger.LogInformation("[ADL config] {Diagnostic}", message)
             };
 
             configurator.AddModule(backup);
@@ -390,12 +390,28 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
     /// <summary>
     /// Сохраняет интерфейс обнаружения устройства для последующих UDP-запросов.
     /// </summary>
-    public void RegisterDeviceRoute(IPAddress deviceAddress, IPAddress localAddress, string interfaceName)
+    public void RegisterDeviceRoute(
+        IPAddress deviceAddress,
+        IPAddress localAddress,
+        string interfaceName,
+        Func<IPEndPoint, byte[], bool> send)
     {
         lock(_sync)
         {
             if(_started)
-                _net?.RegisterDeviceRoute(deviceAddress, localAddress, interfaceName);
+                _net?.RegisterDeviceRoute(deviceAddress, localAddress, interfaceName, send);
+        }
+    }
+
+    /// <summary>
+    /// Удаляет сохранённые L2-маршруты при остановке или перезапуске захвата.
+    /// </summary>
+    public void ClearDeviceRoutes()
+    {
+        lock(_sync)
+        {
+            if(_started)
+                _net?.ClearDeviceRoutes();
         }
     }
 
