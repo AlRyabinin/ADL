@@ -46,10 +46,8 @@ namespace AdlpLib.LiveConfig
             PacketCode command,
             byte[] payload,
             int timeout,
-            Action<ParamDataField[], bool> callback,
-            out LiveConfigRequest? request)
+            Action<ParamDataField[], bool> callback)
         {
-            request = null;
 
             if(AdlpCore == null)
                 return -1;
@@ -57,7 +55,7 @@ namespace AdlpLib.LiveConfig
             LiveConfigRequest? pendingRequest = null;
             var tid = AdlpCore.SendRequest(endpoint, command, payload, allocatedTid =>
             {
-                pendingRequest = new LiveConfigRequest
+                var pending = new LiveConfigRequest
                 {
                     Tid = allocatedTid,
                     EP = endpoint,
@@ -66,11 +64,10 @@ namespace AdlpLib.LiveConfig
                     Callback = callback
                 };
 
+                pendingRequest = pending;
                 lock(Requests)
-                    Requests.Add(pendingRequest);
+                    Requests.Add(pending);
             });
-
-            request = pendingRequest;
 
             if(tid < 0 && pendingRequest != null)
             {
@@ -198,8 +195,7 @@ namespace AdlpLib.LiveConfig
                     PacketCode.COMMAND_GET_PARAM,
                     new ParamDataRequestList(Ids).getPacket(),
                     Timeout,
-                    CompleteBatch,
-                    out _);
+                    CompleteBatch);
 
                 DiagnosticLog?.Invoke($"GET_PARAM sent: endpoint={EP}, tid={Tid}, itemCount={Ids.Length}, batches={SubRequests.Count}.");
                 if(Tid < 0)
@@ -269,8 +265,7 @@ namespace AdlpLib.LiveConfig
 
                         Thread.Sleep(10);
                         SendNext(Index + 1);
-                    },
-                    out _);
+                    });
 
                 DiagnosticLog?.Invoke($"GET_PARAM sequential send: endpoint={EP}, tid={Tid}, batch={Index + 1}/{SubRequests.Count}, itemCount={Ids.Length}.");
                 if(Tid < 0)
@@ -327,8 +322,7 @@ namespace AdlpLib.LiveConfig
                         }
 
                         SendNext(Index + 1);
-                    },
-                    out _);
+                    });
 
                 if(Tid < 0)
                 {
