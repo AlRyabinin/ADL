@@ -401,8 +401,8 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
         BinaryPrimitives.WriteUInt16BigEndian(ip.Slice(6, 2), 0x4000);
         ip[8] = 64;
         ip[9] = 17;
-        sourceAddress.GetAddressBytes().CopyTo(ip.Slice(12, 4));
-        destination.Address.GetAddressBytes().CopyTo(ip.Slice(16, 4));
+        sourceAddress.GetAddressBytes().AsSpan().CopyTo(ip.Slice(12, 4));
+        destination.Address.GetAddressBytes().AsSpan().CopyTo(ip.Slice(16, 4));
         BinaryPrimitives.WriteUInt16BigEndian(ip.Slice(10, 2), CalculateIpv4Checksum(ip));
 
         var udp = frame.AsSpan(ethernetHeaderLength + ipHeaderLength, udpHeaderLength);
