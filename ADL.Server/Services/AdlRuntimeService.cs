@@ -469,8 +469,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         if(device is null || live is null)
             return (null, "Устройство или сетевое ядро больше недоступно.");
 
-        _logger.LogInformation("Reading device configuration: endpoint={Endpoint}, type={DeviceType}, block={Block}, mac={MacAddress}.",
-            device.Endpoint, device.Name, device.Block, _deviceMacAddresses.TryGetValue($"{device.Uuid:N}:{device.Block}", out var macAddress) ? macAddress : "unknown");
 
         var config = new LiveExecConfig { Block = device.Block };
         var completion = new TaskCompletionSource<(LiveExecConfig?, string?)>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -480,8 +478,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
             {
                 if(!ok)
                 {
-                    _logger.LogWarning("Device configuration read failed: endpoint={Endpoint}, type={DeviceType}, block={Block}; request did not receive a valid response.",
-                        device.Endpoint, device.Name, device.Block);
                     completion.TrySetResult((null, "Устройство не ответило на запрос конфигурации."));
                     return;
                 }
@@ -514,8 +510,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         if(device is null || live is null)
             return (null, "Устройство или сетевое ядро больше недоступно.");
 
-        _logger.LogInformation("Reading device configuration: endpoint={Endpoint}, type={DeviceType}, block={Block}, mac={MacAddress}.",
-            device.Endpoint, device.Name, device.Block, _deviceMacAddresses.TryGetValue($"{device.Uuid:N}:{device.Block}", out var macAddress) ? macAddress : "unknown");
 
         var config = new LiveControlConfig { Block = device.Block > 0 ? device.Block : 1 };
         bool color = LiveDeviceTypes.IsColorPanel(device.Name ?? "");
@@ -531,8 +525,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
             {
                 if(!ok)
                 {
-                    _logger.LogWarning("Device configuration read failed: endpoint={Endpoint}, type={DeviceType}, block={Block}; request did not receive a valid response.",
-                        device.Endpoint, device.Name, device.Block);
                     completion.TrySetResult((null, "Устройство не ответило на запрос конфигурации."));
                     return;
                 }
