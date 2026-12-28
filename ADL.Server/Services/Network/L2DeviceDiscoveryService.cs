@@ -552,7 +552,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
                     injectionDevice.SendPacket(frame.AsSpan());
                     sentCount++;
                 }
-                catch(Exception ex)
+                catch
                 {
                     _pendingMacProbes.TryRemove(key, out _);
                     return;
