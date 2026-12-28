@@ -349,15 +349,16 @@
                     allocatedTid =>
                     {
                         registeredTid = allocatedTid;
-                        pendingRequest = new PendingGet
+                        var pending = new PendingGet
                         {
                             Endpoint = EP,
                             Callback = onResult,
                             SentAt = Milliseconds
                         };
+                        pendingRequest = pending;
 
                         lock(mPending)
-                            mPending[allocatedTid] = pendingRequest;
+                            mPending[allocatedTid] = pending;
                     });
 
                 if(tid < 0)
