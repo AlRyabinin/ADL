@@ -4,7 +4,6 @@ using AdlpLib.Core.Packet.Config;
 using AdlpLib.Core.Packet.Status;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Net;
 using System.Threading;
@@ -514,11 +513,9 @@ namespace AdlpLib.LiveConfig
                 var List = new ParamDataList(Packet.Payload);
                 Req.Callback?.Invoke(List.Fields, true);
             }
-            catch (Exception ex)
+            catch
             {
-                // Ответ не является списком параметров (например, устройства подтверждает
-                // запись пустым/иным форматом) — не блокируем завершение запроса.
-                Debug.WriteLine($"LiveConfigModule.OnPacket: не удалось разобрать ответ {Packet.Command}: {ex.Message}");
+                // Ответ не является списком параметров — не блокируем завершение запроса.
                 Req.Callback?.Invoke(Array.Empty<ParamDataField>(), true);
             }
 
