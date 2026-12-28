@@ -664,6 +664,16 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
                 accepted.Add(item.Address);
             }
         }
+        catch
+        {
+            foreach(var item in pending)
+            {
+                if(!_localArpAddresses.ContainsKey(item.Key))
+                    _reservedLocalAddresses.TryRemove(item.Key, out _);
+            }
+
+            throw;
+        }
         finally
         {
             foreach(var item in pending)
@@ -956,6 +966,14 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
                             payload);
 
                         await Task.Delay(200);
+                    }
+
+                    if(routeState.SelectedLocalAddress is null)
+                    {
+                        _logger.LogWarning(
+                            "No temporary source address received a GET_PARAM response from {Destination}. Tried: {Candidates}.",
+                            destination,
+                            string.Join(", ", routeState.CandidateAddresses.Select(address => address.ToString())));
                     }
                 }
                 catch(Exception ex)
