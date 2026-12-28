@@ -22,6 +22,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
 {
     private const int AdlpdsPort = 20000;
     private const long MaxMacAddress = 0xFFFFFFFFFFFFL;
+    private static int _ipIdentification;
 
     private readonly NetworkSettingsStore _settingsStore;
     private readonly NetworkInterfaceService _networkInterfaceService;
@@ -76,6 +77,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
         try
         {
             StopCapture();
+            _runtime.ClearDeviceRoutes();
             _enabledMacRanges = Array.Empty<(long Start, long End)>();
             LastError = null;
 
@@ -254,34 +256,198 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
             // Проверяем именно MAC источника Ethernet-кадра.
             // Пакеты от устройств вне включённых диапазонов не попадают в ADLPDS.
             if(!IsAllowedMac(sourceMacValue))
+                return;
+
+            var packet = new BasePacket(payload);
+            if(!packet.Correct)
+                return;
+
+            if(packet.Command == PacketCode.COMMAND_STATUS)
             {
-                _logger.LogTrace(
-                    "Ignoring ADL discovery packet from MAC {Mac}: address is outside enabled MacAddressRanges.",
-                    mac);
+                if(packet.Size < 36)
+                    return;
+
+                var status = new Status(packet.Payload);
+                if(status.Uuid == Guid.Empty)
+                    return;
+
+                var localMacText = captureInterface.MacAddress;
+                if(!TryParseMacAddress(localMacText, out var localMacBytes))
+                {
+                    _logger.LogWarning(
+                        "Cannot register L2 route for {Address}: interface {Interface} has no valid MAC address ({MacAddress}).",
+                        source, captureInterface.Name, localMacText);
+                    return;
+                }
+
+                // Исходный MAC берём непосредственно из Ethernet-кадра.
+                // Это позволяет отправить UDP-запрос устройству напрямую, не полагаясь
+                // на IP-маршрут и ARP шлюза для неизвестной подсети.
+                var deviceMacBytes = raw.AsSpan(6, 6).ToArray();
+
+                _logger.LogInformation(
+                    "L2 ADL device discovered: ip={Address}, port={Port}, mac={Mac}, uuid={Uuid}, block={Block}, interface={Interface}, localIp={LocalAddress}.",
+                    source, sourcePort, mac, status.Uuid, status.Block, captureInterface.Name, captureInterface.Address);
+
+                _runtime.RegisterDeviceMac(status.Uuid, status.Block, mac);
+                _runtime.RegisterDeviceRoute(
+                    source,
+                    captureInterface.Address,
+                    captureInterface.Name,
+                    (endpoint, data) => SendL2UdpPacket(
+                        captureDevice,
+                        localMacBytes,
+                        deviceMacBytes,
+                        captureInterface.Address,
+                        endpoint,
+                        data));
+
+                _runtime.ReceiveDiscoveredPacket(new IPEndPoint(source, sourcePort), payload);
                 return;
             }
 
-            var packet = new BasePacket(payload);
-            if(packet.Command != PacketCode.COMMAND_STATUS || packet.Size < 36)
-                return;
+            // Ответы на GET_PARAM/SET_PARAM также могут прийти по Ethernet.
+            // Передаём их в то же ядро ADLPDS, что и обычные UDP-пакеты.
+            if((packet.Command == PacketCode.COMMAND_GET_PARAM ||
+                packet.Command == PacketCode.COMMAND_SET_PARAM) &&
+               packet.Flags.HasFlag(HeaderFlags.ADLPDS_HEADER_FLAG_RESPONSE))
+            {
+                _logger.LogInformation(
+                    "L2 ADL configuration response: ip={Address}, port={Port}, command={Command}, tid={Tid}, bytes={Bytes}.",
+                    source, sourcePort, packet.Command, packet.Tid, payload.Length);
 
-            var status = new Status(packet.Payload);
-            if(status.Uuid == Guid.Empty)
-                return;
-
-            // Запоминаем интерфейс, на котором пришёл Ethernet-кадр.
-            // Все последующие запросы к этому IP будут отправляться с этого локального адреса.
-            _logger.LogInformation(
-                "L2 ADL device discovered: ip={Address}, port={Port}, mac={Mac}, uuid={Uuid}, block={Block}, interface={Interface}, localIp={LocalAddress}.",
-                source, sourcePort, mac, status.Uuid, status.Block, captureInterface.Name, captureInterface.Address);
-
-            _runtime.RegisterDeviceMac(status.Uuid, status.Block, mac);
-            _runtime.RegisterDeviceRoute(source, captureInterface.Address, captureInterface.Name);
-            _runtime.ReceiveDiscoveredPacket(new IPEndPoint(source, sourcePort), payload);
+                _runtime.ReceiveDiscoveredPacket(new IPEndPoint(source, sourcePort), payload);
+            }
         }
         catch(Exception ex)
         {
             _logger.LogDebug(ex, "Ignoring malformed Ethernet frame during ADL discovery.");
+        }
+    }
+
+    /// <summary>
+    /// Отправляет ADLPDS UDP-пакет как Ethernet-кадр на MAC-адрес обнаруженного устройства.
+    /// Исходный UDP-порт остаётся штатным 20000, поэтому ответ поступает на основной
+    /// UDP-приёмник ADL, а не на временный порт отдельного сокета.
+    /// </summary>
+    private bool SendL2UdpPacket(
+        ICaptureDevice captureDevice,
+        byte[] sourceMac,
+        byte[] destinationMac,
+        IPAddress sourceAddress,
+        IPEndPoint destination,
+        byte[] payload)
+    {
+        try
+        {
+            var frame = BuildUdpEthernetFrame(
+                sourceMac,
+                destinationMac,
+                sourceAddress,
+                destination,
+                payload);
+
+            captureDevice.SendPacket(frame);
+            return true;
+        }
+        catch(Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Could not send ADLPDS packet via L2 interface to {Destination}.",
+                destination);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Формирует Ethernet + IPv4 + UDP кадр с исходным UDP-портом ADL.
+    /// </summary>
+    private static byte[] BuildUdpEthernetFrame(
+        byte[] sourceMac,
+        byte[] destinationMac,
+        IPAddress sourceAddress,
+        IPEndPoint destination,
+        byte[] payload)
+    {
+        const int ethernetHeaderLength = 14;
+        const int ipHeaderLength = 20;
+        const int udpHeaderLength = 8;
+
+        if(sourceMac.Length != 6 || destinationMac.Length != 6)
+            throw new ArgumentException("Ethernet MAC address must contain 6 bytes.");
+
+        if(sourceAddress.AddressFamily != AddressFamily.InterNetwork ||
+           destination.Address.AddressFamily != AddressFamily.InterNetwork)
+            throw new ArgumentException("Only IPv4 L2 routes are supported.");
+
+        var ipLength = ipHeaderLength + udpHeaderLength + payload.Length;
+        if(ipLength > ushort.MaxValue)
+            throw new ArgumentOutOfRangeException(nameof(payload), "UDP payload is too large.");
+
+        var frame = new byte[ethernetHeaderLength + ipLength];
+
+        destinationMac.CopyTo(frame, 0);
+        sourceMac.CopyTo(frame, 6);
+        BinaryPrimitives.WriteUInt16BigEndian(frame.AsSpan(12, 2), 0x0800);
+
+        var ip = frame.AsSpan(ethernetHeaderLength, ipHeaderLength);
+        ip[0] = 0x45;
+        ip[1] = 0;
+        BinaryPrimitives.WriteUInt16BigEndian(ip.Slice(2, 2), (ushort)ipLength);
+        BinaryPrimitives.WriteUInt16BigEndian(
+            ip.Slice(4, 2),
+            unchecked((ushort)Interlocked.Increment(ref _ipIdentification)));
+        BinaryPrimitives.WriteUInt16BigEndian(ip.Slice(6, 2), 0x4000);
+        ip[8] = 64;
+        ip[9] = 17;
+        sourceAddress.GetAddressBytes().CopyTo(ip.Slice(12, 4));
+        destination.Address.GetAddressBytes().CopyTo(ip.Slice(16, 4));
+        BinaryPrimitives.WriteUInt16BigEndian(ip.Slice(10, 2), CalculateIpv4Checksum(ip));
+
+        var udp = frame.AsSpan(ethernetHeaderLength + ipHeaderLength, udpHeaderLength);
+        BinaryPrimitives.WriteUInt16BigEndian(udp.Slice(0, 2), AdlpdsPort);
+        BinaryPrimitives.WriteUInt16BigEndian(udp.Slice(2, 2), (ushort)destination.Port);
+        BinaryPrimitives.WriteUInt16BigEndian(udp.Slice(4, 2), (ushort)(udpHeaderLength + payload.Length));
+        // Для UDP/IPv4 нулевой checksum допустим.
+        BinaryPrimitives.WriteUInt16BigEndian(udp.Slice(6, 2), 0);
+        payload.CopyTo(frame, ethernetHeaderLength + ipHeaderLength + udpHeaderLength);
+
+        return frame;
+    }
+
+    private static ushort CalculateIpv4Checksum(ReadOnlySpan<byte> header)
+    {
+        uint sum = 0;
+
+        for(var offset = 0; offset < header.Length; offset += 2)
+            sum += BinaryPrimitives.ReadUInt16BigEndian(header.Slice(offset, 2));
+
+        while((sum >> 16) != 0)
+            sum = (sum & 0xFFFF) + (sum >> 16);
+
+        return (ushort)~sum;
+    }
+
+    private static bool TryParseMacAddress(string value, out byte[] address)
+    {
+        address = Array.Empty<byte>();
+        if(string.IsNullOrWhiteSpace(value))
+            return false;
+
+        try
+        {
+            var parts = value.Replace('-', ':').Split(':');
+            if(parts.Length != 6)
+                return false;
+
+            address = parts.Select(part => Convert.ToByte(part, 16)).ToArray();
+            return address.Length == 6;
+        }
+        catch
+        {
+            address = Array.Empty<byte>();
+            return false;
         }
     }
 
