@@ -36,9 +36,73 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
         byte[] MacBytes,
         IPAddress[] Addresses);
 
+    private sealed class DeviceRouteState
+    {
+        private readonly object _sync = new();
+        private bool _probing;
+        private IPAddress? _selectedLocalAddress;
+
+        public IPAddress[] CandidateAddresses { get; }
+
+        public DeviceRouteState(IPAddress[] candidateAddresses)
+        {
+            CandidateAddresses = candidateAddresses;
+        }
+
+        public IPAddress? SelectedLocalAddress
+        {
+            get
+            {
+                lock(_sync)
+                    return _selectedLocalAddress;
+            }
+        }
+
+        public bool TryBeginProbe()
+        {
+            lock(_sync)
+            {
+                if(_selectedLocalAddress is not null || _probing)
+                    return false;
+
+                _probing = true;
+                return true;
+            }
+        }
+
+        public void EndProbe()
+        {
+            lock(_sync)
+                _probing = false;
+        }
+
+        public bool TrySelect(IPAddress address)
+        {
+            if(!CandidateAddresses.Any(candidate => candidate.Equals(address)))
+                return false;
+
+            lock(_sync)
+            {
+                _selectedLocalAddress ??= address;
+                return _selectedLocalAddress.Equals(address);
+            }
+        }
+
+        public IPAddress[] GetCandidateAddresses()
+        {
+            lock(_sync)
+            {
+                if(_selectedLocalAddress is not null)
+                    return new[] { _selectedLocalAddress };
+
+                return CandidateAddresses;
+            }
+        }
+    }
+
     private sealed record DeviceRouteRegistration(
         IPAddress DeviceAddress,
-        IPAddress LocalAddress,
+        DeviceRouteState State,
         ICaptureDevice CaptureDevice);
 
     private sealed class AddressProbe
@@ -306,6 +370,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
             if(!TryReadUdpFrame(
                    raw,
                    out var source,
+                   out var destination,
                    out var sourcePort,
                    out var payload,
                    out var mac,
@@ -362,9 +427,22 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
                 packet.Command == PacketCode.COMMAND_SET_PARAM) &&
                packet.Flags.HasFlag(HeaderFlags.ADLPDS_HEADER_FLAG_RESPONSE))
             {
+                var route = _deviceRoutes.Values.FirstOrDefault(item =>
+                    item.DeviceAddress.Equals(source) &&
+                    ReferenceEquals(item.CaptureDevice, captureDevice));
+
+                if(route is not null && route.State.TrySelect(destination))
+                {
+                    _logger.LogInformation(
+                        "L2 route source address selected: device={DeviceAddress}, localIp={LocalAddress}, interface={Interface}.",
+                        source,
+                        destination,
+                        captureInterface.Name);
+                }
+
                 _logger.LogInformation(
-                    "L2 ADL configuration response: ip={Address}, port={Port}, command={Command}, tid={Tid}, bytes={Bytes}.",
-                    source, sourcePort, packet.Command, packet.Tid, payload.Length);
+                    "L2 ADL configuration response: ip={Address}, destination={LocalAddress}, port={Port}, command={Command}, tid={Tid}, bytes={Bytes}.",
+                    source, destination, sourcePort, packet.Command, packet.Tid, payload.Length);
 
                 _runtime.ReceiveDiscoveredPacket(new IPEndPoint(source, sourcePort), payload);
             }
@@ -394,7 +472,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
             if(!IsCaptureInterfaceActive(captureDevice, captureInterface))
                 return;
 
-            var localAddress = await SelectTemporaryAddressAsync(
+            var localAddresses = await SelectTemporaryAddressesAsync(
                 captureDevice,
                 captureInterface,
                 deviceAddress);
@@ -404,7 +482,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
 
             _runtime.RegisterDeviceMac(deviceKey.Uuid, deviceKey.Block, deviceMac);
 
-            if(localAddress is null)
+            if(localAddresses.Length == 0)
             {
                 _logger.LogError(
                     "Could not allocate a conflict-free temporary IPv4 address for L2 device {DeviceAddress} ({Mac}) on {Interface}.",
@@ -418,28 +496,29 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
                 return;
             }
 
-            _localArpAddresses[(captureDevice, localAddress)] = captureInterface;
+            var routeState = new DeviceRouteState(localAddresses);
             _deviceRoutes[deviceKey] = new DeviceRouteRegistration(
                 deviceAddress,
-                localAddress,
+                routeState,
                 captureDevice);
 
             _runtime.RegisterDeviceRoute(
                 deviceAddress,
-                localAddress,
+                localAddresses[0],
                 captureInterface.Name,
                 (endpoint, data) => SendL2UdpPacket(
                     captureDevice,
                     captureInterface.MacBytes,
                     deviceMacBytes,
-                    localAddress,
+                    routeState,
                     endpoint,
                     data));
 
             _logger.LogInformation(
-                "L2 route registered: device={DeviceAddress}, temporaryLocalIp={LocalAddress}, interface={Interface}, deviceMac={DeviceMac}.",
+                "L2 route registered: device={DeviceAddress}, temporaryAddressCandidates={CandidateCount}, preferredLocalIp={LocalAddress}, interface={Interface}, deviceMac={DeviceMac}.",
                 deviceAddress,
-                localAddress,
+                localAddresses.Length,
+                localAddresses[0],
                 captureInterface.Name,
                 deviceMac);
 
@@ -480,119 +559,175 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
     }
 
     /// <summary>
-    /// Для валидного IPv4-адреса хоста в подсетях /1–/30 выбирает соседний
-    /// адрес той же подсети: нечётный адрес — следующий, чётный — предыдущий.
+    /// Формирует набор временных адресов внутри вложенных подсетей /30–/24,
+    /// а также проверяет соседний адрес для возможной /31. Для каждого кандидата
+    /// выполняется ARP conflict detection. Маска устройства заранее не предполагается.
     /// </summary>
-    private async Task<IPAddress?> SelectTemporaryAddressAsync(
+    private async Task<IPAddress[]> SelectTemporaryAddressesAsync(
         ICaptureDevice captureDevice,
         CaptureInterfaceContext captureInterface,
         IPAddress deviceAddress)
     {
         if(deviceAddress.AddressFamily != AddressFamily.InterNetwork)
-            return null;
+            return Array.Empty<IPAddress>();
 
-        var deviceValue = BinaryPrimitives.ReadUInt32BigEndian(
-            deviceAddress.GetAddressBytes());
-
-        long candidateValue = (deviceValue & 1) == 1
-            ? (long)deviceValue + 1
-            : (long)deviceValue - 1;
-
-        if(candidateValue <= 0 || candidateValue >= uint.MaxValue)
-        {
-            _logger.LogWarning(
-                "Cannot derive a temporary IPv4 address next to {DeviceAddress}.",
-                deviceAddress);
-            return null;
-        }
-
-        var candidateBytes = new byte[4];
-        BinaryPrimitives.WriteUInt32BigEndian(
-            candidateBytes,
-            (uint)candidateValue);
-        var candidate = new IPAddress(candidateBytes);
-
-        var firstOctet = candidateBytes[0];
-        if(firstOctet is 0 or 127 or >= 224 ||
-           candidate.Equals(IPAddress.Broadcast) ||
-           candidate.Equals(deviceAddress) ||
-           captureInterface.Addresses.Any(address => address.Equals(candidate)))
-        {
-            _logger.LogWarning(
-                "Derived temporary IPv4 address {Candidate} is not usable on {Interface}.",
-                candidate,
-                captureInterface.Name);
-            return null;
-        }
-
-        var key = (captureDevice, candidate);
-        if(!_reservedLocalAddresses.TryAdd(key, 0))
-        {
-            _logger.LogWarning(
-                "Temporary IPv4 address {Candidate} is already reserved on {Interface}.",
-                candidate,
-                captureInterface.Name);
-            return null;
-        }
-
-        if(await IsAddressInUseAsync(captureDevice, captureInterface, candidate))
-        {
-            _reservedLocalAddresses.TryRemove(key, out _);
-            _logger.LogWarning(
-                "Temporary IPv4 address {Candidate} is already in use on {Interface}; no route registered for {DeviceAddress}.",
-                candidate,
-                captureInterface.Name,
-                deviceAddress);
-            return null;
-        }
-
-        _logger.LogInformation(
-            "Temporary IPv4 address {Candidate} passed ARP conflict detection for device {DeviceAddress} on {Interface}.",
-            candidate,
-            deviceAddress,
-            captureInterface.Name);
-
-        return candidate;
-    }
-
-    private async Task<bool> IsAddressInUseAsync(
-        ICaptureDevice captureDevice,
-        CaptureInterfaceContext captureInterface,
-        IPAddress candidate)
-    {
         if(captureDevice is not IInjectionDevice injectionDevice)
             throw new NotSupportedException(
                 $"SharpPcap device '{captureDevice.Name}' does not support ARP packet injection.");
 
-        var probe = new AddressProbe();
-        var key = (captureDevice, candidate);
-        if(!_addressProbes.TryAdd(key, probe))
-            return true;
+        var candidates = GetTemporaryAddressCandidates(deviceAddress)
+            .Where(candidate =>
+            {
+                var bytes = candidate.GetAddressBytes();
+                return bytes[0] is not (0 or 127) &&
+                       bytes[0] < 224 &&
+                       !candidate.Equals(IPAddress.Broadcast) &&
+                       !candidate.Equals(deviceAddress) &&
+                       !captureInterface.Addresses.Any(address => address.Equals(candidate));
+            })
+            .Distinct()
+            .ToArray();
+
+        var accepted = new List<IPAddress>();
+        var pending = new List<(
+            IPAddress Address,
+            (ICaptureDevice Device, IPAddress Address) Key,
+            AddressProbe Probe)>();
+
+        foreach(var candidate in candidates)
+        {
+            var key = (captureDevice, candidate);
+
+            // Один и тот же виртуальный IP можно безопасно обслуживать на одном
+            // интерфейсе для нескольких устройств: ARP-ответ всегда идёт с MAC сервера.
+            if(_localArpAddresses.ContainsKey(key))
+            {
+                accepted.Add(candidate);
+                continue;
+            }
+
+            if(!_reservedLocalAddresses.TryAdd(key, 0))
+                continue;
+
+            var probe = new AddressProbe();
+            if(!_addressProbes.TryAdd(key, probe))
+            {
+                _reservedLocalAddresses.TryRemove(key, out _);
+                continue;
+            }
+
+            pending.Add((candidate, key, probe));
+        }
 
         try
         {
-            var frame = BuildArpProbeFrame(
-                captureInterface.MacBytes,
-                candidate);
-
-            for(var attempt = 0; attempt < 3; attempt++)
+            // Все ARP-probe отправляются за один проход; конфликтующие адреса
+            // отмечаются обработчиком входящих ARP-кадров.
+            foreach(var item in pending)
             {
-                injectionDevice.SendPacket(frame.AsSpan());
-                await Task.Delay(150);
+                var probeFrame = BuildArpProbeFrame(
+                    captureInterface.MacBytes,
+                    item.Address);
 
-                if(probe.Conflict.Task.IsCompleted)
-                    return true;
-
-                if(!IsCaptureInterfaceActive(captureDevice, captureInterface))
-                    return true;
+                injectionDevice.SendPacket(probeFrame.AsSpan());
             }
 
-            await Task.Delay(200);
-            return probe.Conflict.Task.IsCompleted;
+            // Повторные пробы уменьшают вероятность пропустить запоздавший ответ.
+            await Task.Delay(100);
+
+            foreach(var item in pending)
+            {
+                if(!item.Probe.Conflict.Task.IsCompleted)
+                {
+                    var probeFrame = BuildArpProbeFrame(
+                        captureInterface.MacBytes,
+                        item.Address);
+
+                    injectionDevice.SendPacket(probeFrame.AsSpan());
+                }
+            }
+
+            await Task.Delay(350);
+
+            if(!IsCaptureInterfaceActive(captureDevice, captureInterface))
+                return Array.Empty<IPAddress>();
+
+            foreach(var item in pending)
+            {
+                if(item.Probe.Conflict.Task.IsCompleted)
+                {
+                    _reservedLocalAddresses.TryRemove(item.Key, out _);
+                    continue;
+                }
+
+                _localArpAddresses[item.Key] = captureInterface;
+                accepted.Add(item.Address);
+            }
         }
         finally
         {
-            _addressProbes.TryRemove(key, out _);
+            foreach(var item in pending)
+                _addressProbes.TryRemove(item.Key, out _);
+        }
+
+        var result = accepted.Distinct().ToArray();
+
+        _logger.LogInformation(
+            "Temporary IPv4 candidates passed ARP conflict detection for device {DeviceAddress}: {Candidates}.",
+            deviceAddress,
+            result.Length == 0
+                ? "none"
+                : string.Join(", ", result.Select(address => address.ToString())));
+
+        return result;
+    }
+
+    /// <summary>
+    /// Кандидаты вычисляются из IP самого устройства, а не из фиксированной сети.
+    /// Для каждой вложенной сети выбираются два последних доступных адреса хоста.
+    /// </summary>
+    private static IEnumerable<IPAddress> GetTemporaryAddressCandidates(
+        IPAddress deviceAddress)
+    {
+        var deviceValue = BinaryPrimitives.ReadUInt32BigEndian(
+            deviceAddress.GetAddressBytes());
+        var seen = new HashSet<uint>();
+
+        for(var prefixLength = 30; prefixLength >= 24; prefixLength--)
+        {
+            var mask = uint.MaxValue << (32 - prefixLength);
+            var network = deviceValue & mask;
+            var broadcast = network | ~mask;
+            var firstHost = network + 1;
+            var lastHost = broadcast - 1;
+
+            for(uint offset = 0; offset < 2; offset++)
+            {
+                if(lastHost < offset)
+                    continue;
+
+                var candidate = lastHost - offset;
+                if(candidate < firstHost ||
+                   candidate > lastHost ||
+                   candidate == deviceValue ||
+                   !seen.Add(candidate))
+                    continue;
+
+                var bytes = new byte[4];
+                BinaryPrimitives.WriteUInt32BigEndian(bytes, candidate);
+                yield return new IPAddress(bytes);
+            }
+        }
+
+        // Для /31 оба адреса пары являются хостами. Для более широких подсетей
+        // этот адрес может оказаться network/broadcast; ответ устройства покажет,
+        // применим ли он на практике.
+        var adjacent = deviceValue ^ 1u;
+        if(adjacent != deviceValue && seen.Add(adjacent))
+        {
+            var bytes = new byte[4];
+            BinaryPrimitives.WriteUInt32BigEndian(bytes, adjacent);
+            yield return new IPAddress(bytes);
         }
     }
 
@@ -754,24 +889,88 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
         ICaptureDevice captureDevice,
         byte[] sourceMac,
         byte[] destinationMac,
-        IPAddress sourceAddress,
+        DeviceRouteState routeState,
         IPEndPoint destination,
         byte[] payload)
     {
         try
         {
-            var frame = BuildUdpEthernetFrame(
-                sourceMac,
-                destinationMac,
-                sourceAddress,
-                destination,
-                payload);
-
             if(captureDevice is not IInjectionDevice injectionDevice)
                 throw new NotSupportedException(
                     $"SharpPcap device '{captureDevice.Name}' does not support packet injection.");
 
-            injectionDevice.SendPacket(frame.AsSpan());
+            var selectedAddress = routeState.SelectedLocalAddress;
+            if(selectedAddress is not null)
+            {
+                SendL2UdpPacketFromAddress(
+                    injectionDevice,
+                    sourceMac,
+                    destinationMac,
+                    selectedAddress,
+                    destination,
+                    payload);
+                return true;
+            }
+
+            var packet = new BasePacket(payload);
+            var isInitialConfigRead =
+                packet.Correct &&
+                packet.Command == PacketCode.COMMAND_GET_PARAM &&
+                !packet.Flags.HasFlag(HeaderFlags.ADLPDS_HEADER_FLAG_RESPONSE);
+
+            if(!isInitialConfigRead)
+            {
+                var preferredAddress = routeState.CandidateAddresses[0];
+                SendL2UdpPacketFromAddress(
+                    injectionDevice,
+                    sourceMac,
+                    destinationMac,
+                    preferredAddress,
+                    destination,
+                    payload);
+                return true;
+            }
+
+            // Первый GET_PARAM последовательно пробует свободные адреса.
+            // Как только ответ придёт на один из них, этот адрес закрепится
+            // за маршрутом, а следующие команды будут отправляться только с него.
+            if(!routeState.TryBeginProbe())
+                return true;
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    foreach(var candidate in routeState.GetCandidateAddresses())
+                    {
+                        if(routeState.SelectedLocalAddress is not null ||
+                           !_captureLocalAddresses.ContainsKey(captureDevice))
+                            break;
+
+                        SendL2UdpPacketFromAddress(
+                            injectionDevice,
+                            sourceMac,
+                            destinationMac,
+                            candidate,
+                            destination,
+                            payload);
+
+                        await Task.Delay(200);
+                    }
+                }
+                catch(Exception ex)
+                {
+                    _logger.LogWarning(
+                        ex,
+                        "Temporary source-address probing failed for {Destination}.",
+                        destination);
+                }
+                finally
+                {
+                    routeState.EndProbe();
+                }
+            });
+
             return true;
         }
         catch(Exception ex)
@@ -782,6 +981,24 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
                 destination);
             return false;
         }
+    }
+
+    private static void SendL2UdpPacketFromAddress(
+        IInjectionDevice injectionDevice,
+        byte[] sourceMac,
+        byte[] destinationMac,
+        IPAddress sourceAddress,
+        IPEndPoint destination,
+        byte[] payload)
+    {
+        var frame = BuildUdpEthernetFrame(
+            sourceMac,
+            destinationMac,
+            sourceAddress,
+            destination,
+            payload);
+
+        injectionDevice.SendPacket(frame.AsSpan());
     }
 
     /// <summary>
@@ -886,12 +1103,14 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
     private static bool TryReadUdpFrame(
         byte[] frame,
         out IPAddress sourceAddress,
+        out IPAddress destinationAddress,
         out int sourcePort,
         out byte[] payload,
         out string sourceMac,
         out long sourceMacValue)
     {
         sourceAddress = IPAddress.None;
+        destinationAddress = IPAddress.None;
         sourcePort = 0;
         payload = Array.Empty<byte>();
         sourceMac = string.Empty;
@@ -941,6 +1160,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
             return false;
 
         sourceAddress = new IPAddress(frame.AsSpan(offset + 12, 4));
+        destinationAddress = new IPAddress(frame.AsSpan(offset + 16, 4));
         var udpOffset = offset + ipHeaderLength;
         sourcePort = BinaryPrimitives.ReadUInt16BigEndian(frame.AsSpan(udpOffset, 2));
         var destinationPort = BinaryPrimitives.ReadUInt16BigEndian(frame.AsSpan(udpOffset + 2, 2));
