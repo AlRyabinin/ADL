@@ -187,10 +187,9 @@ namespace AdlpLib.Core
                 return false;
 
             if(mDeviceRoutes.TryGetValue(ip, out var route))
-                mU.SendFrom(route.LocalAddress, route.InterfaceName, new IPEndPoint(ip, port), Data);
-            else
-                mU.Send(ip, port, Data);
+                return mU.SendFrom(route.LocalAddress, route.InterfaceName, new IPEndPoint(ip, port), Data);
 
+            mU.Send(ip, port, Data);
             return true;
         }
 
