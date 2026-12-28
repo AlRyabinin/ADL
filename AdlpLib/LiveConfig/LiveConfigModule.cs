@@ -34,6 +34,9 @@ namespace AdlpLib.LiveConfig
     {
         private readonly List<LiveConfigRequest> Requests = new List<LiveConfigRequest>();
 
+        /// <summary>Получатель диагностических сообщений запросов конфигурации.</summary>
+        public Action<string>? DiagnosticLog { get; set; }
+
         public override bool IsDeviceInteresting(SenderInfo Info, Status Status)
         {
             return false;
@@ -124,6 +127,7 @@ namespace AdlpLib.LiveConfig
             {
                 var Ids = Sub.Select(I => I.Id).ToArray();
                 int Tid = AdlpCore.SendRequest(EP, PacketCode.COMMAND_GET_PARAM, new ParamDataRequestList(Ids).getPacket());
+                DiagnosticLog?.Invoke($"GET_PARAM sent: endpoint={EP}, tid={Tid}, itemCount={Ids.Length}, batches={SubRequests.Count}.");
                 if (Tid < 0)
                 {
                     Failed = true;
@@ -191,6 +195,7 @@ namespace AdlpLib.LiveConfig
                 var Ids = Sub.Select(I => I.Id).ToArray();
 
                 int Tid = AdlpCore.SendRequest(EP, PacketCode.COMMAND_GET_PARAM, new ParamDataRequestList(Ids).getPacket());
+                DiagnosticLog?.Invoke($"GET_PARAM sequential send: endpoint={EP}, tid={Tid}, batch={Index + 1}/{SubRequests.Count}, itemCount={Ids.Length}.");
                 if (Tid < 0)
                 {
                     Callback?.Invoke(Array.Empty<ParamDataField>(), false);
@@ -345,7 +350,12 @@ namespace AdlpLib.LiveConfig
             }
 
             if (Req == null)
+            {
+                DiagnosticLog?.Invoke($"Unmatched config response: endpoint={Info.Endpoint}, tid={Info.Tid}, command={Packet.Command}, payloadBytes={Packet.Payload?.Length ?? 0}.");
                 return false;
+            }
+
+            DiagnosticLog?.Invoke($"Matched config response: endpoint={Info.Endpoint}, tid={Info.Tid}, command={Packet.Command}, payloadBytes={Packet.Payload?.Length ?? 0}.");
 
             try
             {
@@ -378,6 +388,7 @@ namespace AdlpLib.LiveConfig
 
             foreach (var R in Expired)
             {
+                DiagnosticLog?.Invoke($"Config request timeout: endpoint={R.EP}, tid={R.Tid}, timeoutMs={R.Timeout}.");
                 try
                 {
                     R.Callback?.Invoke(null, false);
