@@ -582,8 +582,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
                 return bytes[0] is not (0 or 127) &&
                        bytes[0] < 224 &&
                        !candidate.Equals(IPAddress.Broadcast) &&
-                       !candidate.Equals(deviceAddress) &&
-                       !captureInterface.Addresses.Any(address => address.Equals(candidate));
+                       !candidate.Equals(deviceAddress);
             })
             .Distinct()
             .ToArray();
@@ -597,6 +596,16 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
         foreach(var candidate in candidates)
         {
             var key = (captureDevice, candidate);
+
+            // Уже назначенный этому физическому интерфейсу IP можно использовать
+            // без повторной ARP-проверки и обслуживать тем же L2-ответчиком.
+            if(captureInterface.Addresses.Any(address => address.Equals(candidate)))
+            {
+                _reservedLocalAddresses.TryAdd(key, 0);
+                _localArpAddresses[key] = captureInterface;
+                accepted.Add(candidate);
+                continue;
+            }
 
             // Один и тот же виртуальный IP можно безопасно обслуживать на одном
             // интерфейсе для нескольких устройств: ARP-ответ всегда идёт с MAC сервера.
