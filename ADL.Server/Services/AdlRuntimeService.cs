@@ -532,7 +532,7 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                 LiveConfigDefaults.ControlPictures,
                 color),
             MaxInFlight: 2,
-            (fields, ok) =>
+            Callback: (fields, ok) =>
             {
                 if(!ok)
                 {
