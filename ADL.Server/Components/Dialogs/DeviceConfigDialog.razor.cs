@@ -85,6 +85,15 @@ public partial class DeviceConfigDialog
             var normalizedType =
                 DeviceConfigFileService.NormalizeDeviceType(type);
 
+            var supportsLiveConfiguration =
+                normalizedType is "IKB" or "DIM220" or "DIMCABINET" or "EXEC" or
+                    "PU" or "PU6" or "PUBW" or "NETGATE";
+
+            // Сначала читаем общие параметры устройства (IP, MASK, GATEWAY,
+            // MAC, UUID и SID), затем — профиль конкретного типа.
+            if(supportsLiveConfiguration)
+                await ReadDeviceParameters();
+
             if(normalizedType is "IKB" or "DIM220" or "DIMCABINET" or "EXEC")
             {
                 var result = await Runtime.ReadExecConfigAsync(
@@ -119,8 +128,6 @@ public partial class DeviceConfigDialog
                     $"Тип устройства «{type}» пока не поддерживается.";
             }
 
-            if(_exec != null || _control != null)
-                await ReadDeviceParameters();
         }
         catch(Exception ex)
         {
