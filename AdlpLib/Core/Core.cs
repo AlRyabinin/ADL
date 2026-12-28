@@ -347,14 +347,27 @@ namespace AdlpLib.Core
 		/// <returns>Номер транзакции или -1 в случае ошибки</returns>
 		public int SendRequest(IPEndPoint EP, PacketCode Code, byte[] Data)
 		{
-			int Tid = GetNextTid();
-			var P = new BasePacket(Convert.ToByte(Code), Data);
-			P.Tid = Tid;
+			return SendRequest(EP, Code, Data, null);
+		}
 
-			if (Send(EP, P.getPacket()))
-				return Tid;
-			else
-				return -1;
+		/// <summary>
+		/// Отправляет запрос, предварительно уведомляя вызывающий модуль о выделенном TID.
+		/// Это позволяет зарегистрировать ожидаемый ответ до фактической отправки UDP-пакета
+		/// и не потерять очень быстрый ответ устройства.
+		/// </summary>
+		public int SendRequest(
+			IPEndPoint EP,
+			PacketCode Code,
+			byte[] Data,
+			Action<ushort>? beforeSend)
+		{
+			ushort tid = GetNextTid();
+			beforeSend?.Invoke(tid);
+
+			var packet = new BasePacket(Convert.ToByte(Code), Data);
+			packet.Tid = tid;
+
+			return Send(EP, packet.getPacket()) ? tid : -1;
 		}
 
 		/// <summary>
