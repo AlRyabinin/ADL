@@ -771,49 +771,61 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
         {
             while(!cancellationToken.IsCancellationRequested)
             {
-                foreach(var captureDevice in captureDevices)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
+                // Каждый физический интерфейс сканируется независимо.
+                // Это позволяет сразу проверить enp6s0, не дожидаясь полного
+                // прохода по диапазонам на предыдущем интерфейсе.
+                var scans = captureDevices
+                    .Select(captureDevice => ScanCaptureDeviceAsync(
+                        captureDevice,
+                        cancellationToken))
+                    .ToArray();
 
-                    if(!_captureLocalAddresses.TryGetValue(captureDevice, out var captureInterface))
-                        continue;
-
-                    if(captureDevice is not IInjectionDevice injectionDevice)
-                    {
-                        _logger.LogWarning(
-                            "Active MAC discovery is unavailable on {Interface}: packet injection is not supported by {CaptureDevice}.",
-                            captureInterface.Name,
-                            captureDevice.Name);
-                        continue;
-                    }
-
-                    try
-                    {
-                        await ScanMacRangesAsync(
-                            captureDevice,
-                            injectionDevice,
-                            captureInterface,
-                            cancellationToken);
-                    }
-                    catch(OperationCanceledException) when(cancellationToken.IsCancellationRequested)
-                    {
-                        throw;
-                    }
-                    catch(Exception ex)
-                    {
-                        _logger.LogWarning(
-                            ex,
-                            "Active MAC discovery failed on interface {Interface}.",
-                            captureInterface.Name);
-                    }
-                }
-
+                await Task.WhenAll(scans);
                 await Task.Delay(MacDiscoveryRepeatInterval, cancellationToken);
             }
         }
         catch(OperationCanceledException) when(cancellationToken.IsCancellationRequested)
         {
             // Нормальное завершение при смене режима или остановке службы.
+        }
+    }
+
+    private async Task ScanCaptureDeviceAsync(
+        ICaptureDevice captureDevice,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if(!_captureLocalAddresses.TryGetValue(captureDevice, out var captureInterface))
+            return;
+
+        if(captureDevice is not IInjectionDevice injectionDevice)
+        {
+            _logger.LogWarning(
+                "Active MAC discovery is unavailable on {Interface}: packet injection is not supported by {CaptureDevice}.",
+                captureInterface.Name,
+                captureDevice.Name);
+            return;
+        }
+
+        try
+        {
+            await ScanMacRangesAsync(
+                captureDevice,
+                injectionDevice,
+                captureInterface,
+                cancellationToken);
+        }
+        catch(OperationCanceledException) when(cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch(Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Active MAC discovery failed on interface {Interface}.",
+                captureInterface.Name);
         }
     }
 
