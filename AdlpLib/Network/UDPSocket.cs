@@ -64,10 +64,10 @@ namespace Network
         /// Отдельный ephemeral-порт позволяет получать ответы устройства без изменения
         /// основного сокета ADLPDS, который продолжает слушать штатный порт.
         /// </summary>
-        public override void SendFrom(IPAddress LocalAddress, string InterfaceName, IPEndPoint EP, byte[] Packet)
+        public override bool SendFrom(IPAddress LocalAddress, string InterfaceName, IPEndPoint EP, byte[] Packet)
         {
             if(LocalAddress == null || EP == null || Packet == null)
-                return;
+                return false;
 
             UdpState state;
 
@@ -124,10 +124,13 @@ namespace Network
                 }
 
                 state.u.Send(Packet, Packet.Length, EP);
+                Debug.WriteLine($"UDP interface socket sent {Packet.Length} bytes: {state.e} -> {EP}");
+                return true;
             }
             catch(Exception E)
             {
                 Debug.WriteLine($"UDP interface socket send error ({InterfaceName}, {LocalAddress} -> {EP}): {E}");
+                return false;
             }
         }
 
