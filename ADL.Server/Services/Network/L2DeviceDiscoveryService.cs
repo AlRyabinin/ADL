@@ -1,7 +1,6 @@
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Net;
-using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using ADL.Server.Services;
 using AdlpLib.Core;
@@ -48,7 +47,6 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
 
     private sealed record CaptureInterfaceContext(
         string Name,
-        string MacAddress,
         byte[] MacBytes);
 
     private sealed record DeviceRouteRegistration(
@@ -198,7 +196,6 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
 
                     var captureInterface = new CaptureInterfaceContext(
                         adapter.Name,
-                        adapter.MacAddress,
                         localMacBytes);
 
                     _captureLocalAddresses[captureDevice] = captureInterface;
@@ -276,7 +273,6 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
             if(!TryReadUdpFrame(
                    raw,
                    out var source,
-                   out var destination,
                    out var sourcePort,
                    out var payload,
                    out var mac,
@@ -848,14 +844,12 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
     private static bool TryReadUdpFrame(
         byte[] frame,
         out IPAddress sourceAddress,
-        out IPAddress destinationAddress,
         out int sourcePort,
         out byte[] payload,
         out string sourceMac,
         out long sourceMacValue)
     {
         sourceAddress = IPAddress.None;
-        destinationAddress = IPAddress.None;
         sourcePort = 0;
         payload = Array.Empty<byte>();
         sourceMac = string.Empty;
@@ -905,7 +899,6 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
             return false;
 
         sourceAddress = new IPAddress(frame.AsSpan(offset + 12, 4));
-        destinationAddress = new IPAddress(frame.AsSpan(offset + 16, 4));
         var udpOffset = offset + ipHeaderLength;
         sourcePort = BinaryPrimitives.ReadUInt16BigEndian(frame.AsSpan(udpOffset, 2));
         var destinationPort = BinaryPrimitives.ReadUInt16BigEndian(frame.AsSpan(udpOffset + 2, 2));
@@ -964,7 +957,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
                 device.OnPacketArrival -= OnPacketArrival;
                 device.Close();
             }
-            catch(Exception ex)
+            catch
             {
             }
         }
