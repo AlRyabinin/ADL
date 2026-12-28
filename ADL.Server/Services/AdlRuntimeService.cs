@@ -202,8 +202,7 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
 
             var net = new Net(network)
             {
-                AcceptUdpStatusPackets = acceptUdpStatusPackets,
-                DiagnosticLog = message => _logger.LogInformation("[ADL transport] {Diagnostic}", message)
+                AcceptUdpStatusPackets = acceptUdpStatusPackets
             };
 
             var rawGuid = new byte[16];
@@ -214,10 +213,7 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
             configurator = new Configurator(net, new Guid(rawGuid));
 
             var backup = new BackupCfgModule();
-            var live = new LiveConfigModule
-            {
-                DiagnosticLog = message => _logger.LogInformation("[ADL config] {Diagnostic}", message)
-            };
+            var live = new LiveConfigModule();
 
             configurator.AddModule(backup);
             configurator.AddModule(live);
@@ -392,14 +388,12 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
     /// </summary>
     public void RegisterDeviceRoute(
         IPAddress deviceAddress,
-        IPAddress localAddress,
-        string interfaceName,
         Func<IPEndPoint, byte[], bool> send)
     {
         lock(_sync)
         {
             if(_started)
-                _net?.RegisterDeviceRoute(deviceAddress, localAddress, interfaceName, send);
+                _net?.RegisterDeviceRoute(deviceAddress, send);
         }
     }
 
@@ -634,14 +628,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         if(device?.Endpoint is null || live is null)
             return (null, "Устройство или сетевое ядро больше недоступно.");
 
-        _logger.LogInformation(
-            "Reading device network parameters: endpoint={Endpoint}, type={DeviceType}, block={Block}, mac={MacAddress}.",
-            device.Endpoint,
-            device.Name,
-            device.Block,
-            _deviceMacAddresses.TryGetValue($"{device.Uuid:N}:{device.Block}", out var knownMac)
-                ? knownMac
-                : "unknown");
 
         var items = new[]
         {
@@ -682,11 +668,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                 items,
                 (fields, ok) =>
                 {
-                    _logger.LogInformation(
-                        "Device network parameter response: endpoint={Endpoint}, success={Success}, fieldCount={FieldCount}.",
-                        device.Endpoint,
-                        ok,
-                        fields?.Length ?? 0);
 
                     if(!ok || fields == null)
                     {
@@ -765,21 +746,9 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
 
                         if(missing.Count > 0)
                         {
-                            _logger.LogWarning(
-                                "Device network parameters are incomplete: endpoint={Endpoint}, missing={Missing}, fieldsReceived={FieldCount}.",
-                                device.Endpoint,
-                                string.Join(", ", missing),
-                                fields.Length);
                         }
                         else
                         {
-                            _logger.LogInformation(
-                                "Device network parameters read: endpoint={Endpoint}, mac={Mac}, ip={Ip}, mask={Mask}, gateway={Gateway}.",
-                                device.Endpoint,
-                                result.Mac,
-                                result.Ip,
-                                result.Mask,
-                                result.Gateway);
                         }
 
                         completion.TrySetResult((result, null));
@@ -807,9 +776,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         }
         catch(TimeoutException)
         {
-            _logger.LogWarning(
-                "Timed out reading device network parameters: endpoint={Endpoint}.",
-                device.Endpoint);
             return (null, "Истекло время ожидания сетевых параметров ПУ.");
         }
     }
