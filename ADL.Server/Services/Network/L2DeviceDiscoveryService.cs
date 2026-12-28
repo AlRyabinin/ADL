@@ -271,6 +271,10 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
 
             // Запоминаем интерфейс, на котором пришёл Ethernet-кадр.
             // Все последующие запросы к этому IP будут отправляться с этого локального адреса.
+            _logger.LogInformation(
+                "L2 ADL device discovered: ip={Address}, port={Port}, mac={Mac}, uuid={Uuid}, block={Block}, interface={Interface}, localIp={LocalAddress}.",
+                source, sourcePort, mac, status.Uuid, status.Block, captureInterface.Name, captureInterface.Address);
+
             _runtime.RegisterDeviceMac(status.Uuid, status.Block, mac);
             _runtime.RegisterDeviceRoute(source, captureInterface.Address, captureInterface.Name);
             _runtime.ReceiveDiscoveredPacket(new IPEndPoint(source, sourcePort), payload);
