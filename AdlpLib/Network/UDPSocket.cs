@@ -5,7 +5,6 @@ using System.Text;
 using System.Net;
 using System.Net.Sockets;
 using System.Diagnostics;
-using System.Text;
 
 using Extension.IP;
 
@@ -84,17 +83,27 @@ namespace Network
                         {
                             client.EnableBroadcast = true;
 
-                            // На Linux дополнительно фиксируем интерфейс сокета:
-                            // привязка только к source IPv4 не гарантирует выбор нужного
-                            // физического адаптера при наличии нескольких default routes.
+                            // Сначала пытаемся жёстко привязать сокет к физическому
+                            // интерфейсу. В Linux SO_BINDTODEVICE может быть запрещён
+                            // политиками контейнера/службы; в этом случае продолжаем
+                            // работу с привязкой к локальному IPv4, а не теряем запрос.
                             if(OperatingSystem.IsLinux() &&
                                !string.IsNullOrWhiteSpace(InterfaceName))
                             {
-                                byte[] deviceName = Encoding.UTF8.GetBytes(InterfaceName + "\0");
-                                client.Client.SetSocketOption(
-                                    SocketOptionLevel.Socket,
-                                    (SocketOptionName)25, // SO_BINDTODEVICE
-                                    deviceName);
+                                try
+                                {
+                                    byte[] deviceName = Encoding.UTF8.GetBytes(InterfaceName + "\0");
+                                    client.Client.SetSocketOption(
+                                        SocketOptionLevel.Socket,
+                                        (SocketOptionName)25, // SO_BINDTODEVICE
+                                        deviceName);
+                                }
+                                catch(Exception bindException)
+                                {
+                                    Debug.WriteLine(
+                                        $"SO_BINDTODEVICE failed for {InterfaceName}: {bindException.Message}. " +
+                                        "Continuing with local IPv4 binding.");
+                                }
                             }
 
                             client.Client.Bind(new IPEndPoint(LocalAddress, 0));
