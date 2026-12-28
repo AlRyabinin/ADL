@@ -37,6 +37,49 @@ namespace AdlpLib.LiveConfig
         /// <summary>Получатель диагностических сообщений запросов конфигурации.</summary>
         public Action<string>? DiagnosticLog { get; set; }
 
+        /// <summary>
+        /// Регистрирует ожидаемый ответ до отправки пакета, чтобы не потерять быстрый ответ,
+        /// и удаляет запись, если транспорт не смог отправить запрос.
+        /// </summary>
+        private int SendTrackedRequest(
+            IPEndPoint endpoint,
+            PacketCode command,
+            byte[] payload,
+            int timeout,
+            Action<ParamDataField[], bool> callback,
+            out LiveConfigRequest? request)
+        {
+            request = null;
+
+            if(AdlpCore == null)
+                return -1;
+
+            var tid = AdlpCore.SendRequest(endpoint, command, payload, allocatedTid =>
+            {
+                var pending = new LiveConfigRequest
+                {
+                    Tid = allocatedTid,
+                    EP = endpoint,
+                    Sended = DateTime.Now,
+                    Timeout = timeout,
+                    Callback = callback
+                };
+
+                lock(Requests)
+                    Requests.Add(pending);
+
+                request = pending;
+            });
+
+            if(tid < 0 && request != null)
+            {
+                lock(Requests)
+                    Requests.Remove(request);
+            }
+
+            return tid;
+        }
+
         public override bool IsDeviceInteresting(SenderInfo Info, Status Status)
         {
             return false;
@@ -123,39 +166,45 @@ namespace AdlpLib.LiveConfig
             int Pending = SubRequests.Count;
             bool Failed = false;
 
+            void CompleteBatch(ParamDataField[] fields, bool ok)
+            {
+                bool completed;
+                bool success;
+                ParamDataField[] result;
+
+                lock(Collected)
+                {
+                    Pending--;
+                    if(!ok)
+                        Failed = true;
+                    else if(fields != null)
+                        Collected.AddRange(fields);
+
+                    completed = Pending == 0;
+                    success = !Failed;
+                    result = Collected.ToArray();
+                }
+
+                if(completed)
+                    Callback?.Invoke(result, success);
+            }
+
             foreach (var Sub in SubRequests)
             {
                 var Ids = Sub.Select(I => I.Id).ToArray();
-                int Tid = AdlpCore.SendRequest(EP, PacketCode.COMMAND_GET_PARAM, new ParamDataRequestList(Ids).getPacket());
-                DiagnosticLog?.Invoke($"GET_PARAM sent: endpoint={EP}, tid={Tid}, itemCount={Ids.Length}, batches={SubRequests.Count}.");
-                if (Tid < 0)
-                {
-                    Failed = true;
-                    continue;
-                }
+                int Tid = SendTrackedRequest(
+                    EP,
+                    PacketCode.COMMAND_GET_PARAM,
+                    new ParamDataRequestList(Ids).getPacket(),
+                    Timeout,
+                    CompleteBatch,
+                    out _);
 
-                lock (Requests)
+                DiagnosticLog?.Invoke($"GET_PARAM sent: endpoint={EP}, tid={Tid}, itemCount={Ids.Length}, batches={SubRequests.Count}.");
+                if(Tid < 0)
                 {
-                    Requests.Add(new LiveConfigRequest
-                    {
-                        Tid = Tid,
-                        EP = EP,
-                        Sended = DateTime.Now,
-                        Timeout = Timeout,
-                        Callback = (fields, ok) =>
-                        {
-                            lock (Collected)
-                            {
-                                Pending--;
-                                if (!ok)
-                                    Failed = true;
-                                else if (fields != null)
-                                    Collected.AddRange(fields);
-                            }
-                            if (Pending == 0)
-                                Callback?.Invoke(Collected.ToArray(), !Failed);
-                        }
-                    });
+                    DiagnosticLog?.Invoke($"GET_PARAM send failed: endpoint={EP}, itemCount={Ids.Length}.");
+                    CompleteBatch(Array.Empty<ParamDataField>(), false);
                 }
             }
 
@@ -194,43 +243,40 @@ namespace AdlpLib.LiveConfig
                 var Sub = SubRequests[Index];
                 var Ids = Sub.Select(I => I.Id).ToArray();
 
-                int Tid = AdlpCore.SendRequest(EP, PacketCode.COMMAND_GET_PARAM, new ParamDataRequestList(Ids).getPacket());
+                int Tid = SendTrackedRequest(
+                    EP,
+                    PacketCode.COMMAND_GET_PARAM,
+                    new ParamDataRequestList(Ids).getPacket(),
+                    Timeout,
+                    (fields, ok) =>
+                    {
+                        if(!ok)
+                        {
+                            Callback?.Invoke(Array.Empty<ParamDataField>(), false);
+                            return;
+                        }
+                        if(fields != null)
+                        {
+                            lock(Collected)
+                                Collected.AddRange(fields);
+                        }
+                        if(Index + 1 >= SubRequests.Count)
+                        {
+                            Callback?.Invoke(Collected.ToArray(), true);
+                            return;
+                        }
+
+                        Thread.Sleep(10);
+                        SendNext(Index + 1);
+                    },
+                    out _);
+
                 DiagnosticLog?.Invoke($"GET_PARAM sequential send: endpoint={EP}, tid={Tid}, batch={Index + 1}/{SubRequests.Count}, itemCount={Ids.Length}.");
-                if (Tid < 0)
+                if(Tid < 0)
                 {
+                    DiagnosticLog?.Invoke($"GET_PARAM sequential send failed: endpoint={EP}, batch={Index + 1}/{SubRequests.Count}.");
                     Callback?.Invoke(Array.Empty<ParamDataField>(), false);
                     return;
-                }
-
-                lock (Requests)
-                {
-                    Requests.Add(new LiveConfigRequest
-                    {
-                        Tid = Tid,
-                        EP = EP,
-                        Sended = DateTime.Now,
-                        Timeout = Timeout,
-                        Callback = (fields, ok) =>
-                        {
-                            if (!ok)
-                            {
-                                Callback?.Invoke(Array.Empty<ParamDataField>(), false);
-                                return;
-                            }
-                            if (fields != null)
-                            {
-                                lock (Collected)
-                                    Collected.AddRange(fields);
-                            }
-                            if (Index + 1 >= SubRequests.Count)
-                            {
-                                Callback?.Invoke(Collected.ToArray(), true);
-                                return;
-                            }
-                            Thread.Sleep(10);
-                            SendNext(Index + 1);
-                        }
-                    });
                 }
             }
 
@@ -266,31 +312,28 @@ namespace AdlpLib.LiveConfig
             {
                 var Sub = SubRequests[Index];
 
-                int Tid = AdlpCore.SendRequest(EP, PacketCode.COMMAND_SET_PARAM, new ParamDataList(Sub).getPacket());
-                if (Tid < 0)
+                int Tid = SendTrackedRequest(
+                    EP,
+                    PacketCode.COMMAND_SET_PARAM,
+                    new ParamDataList(Sub).getPacket(),
+                    Timeout,
+                    (fields, ok) =>
+                    {
+                        if(!ok || Index + 1 >= SubRequests.Count)
+                        {
+                            Callback?.Invoke(Array.Empty<ParamDataField>(), ok);
+                            return;
+                        }
+
+                        SendNext(Index + 1);
+                    },
+                    out _);
+
+                if(Tid < 0)
                 {
+                    DiagnosticLog?.Invoke($"SET_PARAM send failed: endpoint={EP}, batch={Index + 1}/{SubRequests.Count}.");
                     Callback?.Invoke(Array.Empty<ParamDataField>(), false);
                     return;
-                }
-
-                lock (Requests)
-                {
-                    Requests.Add(new LiveConfigRequest
-                    {
-                        Tid = Tid,
-                        EP = EP,
-                        Sended = DateTime.Now,
-                        Timeout = Timeout,
-                        Callback = (fields, ok) =>
-                        {
-                            if (!ok || Index + 1 >= SubRequests.Count)
-                            {
-                                Callback?.Invoke(Array.Empty<ParamDataField>(), ok);
-                                return;
-                            }
-                            SendNext(Index + 1);
-                        }
-                    });
                 }
             }
 
@@ -344,7 +387,9 @@ namespace AdlpLib.LiveConfig
             LiveConfigRequest Req = null;
             lock (Requests)
             {
-                Req = Requests.FirstOrDefault(R => R.Tid == Info.Tid && R.EP.Equals(Info.Endpoint));
+                Req = Requests.FirstOrDefault(R =>
+                    R.Tid == Info.Tid &&
+                    R.EP.Address.Equals(Info.Endpoint.Address));
                 if (Req != null)
                     Requests.Remove(Req);
             }
@@ -355,7 +400,7 @@ namespace AdlpLib.LiveConfig
                 return false;
             }
 
-            DiagnosticLog?.Invoke($"Matched config response: endpoint={Info.Endpoint}, tid={Info.Tid}, command={Packet.Command}, payloadBytes={Packet.Payload?.Length ?? 0}.");
+            DiagnosticLog?.Invoke($"Matched config response: endpoint={Info.Endpoint}, expectedEndpoint={Req.EP}, tid={Info.Tid}, command={Packet.Command}, payloadBytes={Packet.Payload?.Length ?? 0}.");
 
             try
             {
