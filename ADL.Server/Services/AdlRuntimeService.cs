@@ -620,46 +620,78 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         StopAsync(CancellationToken.None).GetAwaiter().GetResult();
     }
 
-    public async Task<(DeviceParameters? Parameters, string? Error)> ReadDeviceParametersAsync(string address, int port, CancellationToken cancellationToken = default)
+    public async Task<(DeviceParameters? Parameters, string? Error)> ReadDeviceParametersAsync(
+        string address,
+        int port,
+        CancellationToken cancellationToken = default)
     {
         var device = FindDevice(address, port);
 
-        Configurator? configurator;
+        LiveConfigModule? live;
         lock(_sync)
-            configurator = _started ? _configurator : null;
+            live = _started ? _live : null;
 
-        if(device?.Endpoint is null || configurator is null)
+        if(device?.Endpoint is null || live is null)
             return (null, "Устройство или сетевое ядро больше недоступно.");
 
-        var ids = new[]
+        _logger.LogInformation(
+            "Reading device network parameters: endpoint={Endpoint}, type={DeviceType}, block={Block}, mac={MacAddress}.",
+            device.Endpoint,
+            device.Name,
+            device.Block,
+            _deviceMacAddresses.TryGetValue($"{device.Uuid:N}:{device.Block}", out var knownMac)
+                ? knownMac
+                : "unknown");
+
+        var items = new[]
         {
-        ParamCode.DeviceSystemId,
-        ParamCode.DeviceUUID,
-        ParamCode.DeviceNetMAC,
-        ParamCode.DeviceNetIP,
-        ParamCode.DeviceNetMask,
-        ParamCode.DeviceNetGateway
-    }
-        .Select(p => new ParamDataId(
-            ObjectCode.PARAM_OBJECT_DEVICE, 0, 0, p))
-        .ToArray();
+            new GetParamItem(
+                new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0, ParamCode.DeviceSystemId),
+                ParamDataType.PARAM_DATA_TYPE_U32),
+
+            new GetParamItem(
+                new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0, ParamCode.DeviceUUID),
+                ParamDataType.PARAM_DATA_TYPE_RAW),
+
+            new GetParamItem(
+                new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0, ParamCode.DeviceNetMAC),
+                ParamDataType.PARAM_DATA_TYPE_RAW),
+
+            new GetParamItem(
+                new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0, ParamCode.DeviceNetIP),
+                ParamDataType.PARAM_DATA_TYPE_U32),
+
+            new GetParamItem(
+                new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0, ParamCode.DeviceNetMask),
+                ParamDataType.PARAM_DATA_TYPE_U32),
+
+            new GetParamItem(
+                new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0, ParamCode.DeviceNetGateway),
+                ParamDataType.PARAM_DATA_TYPE_U32)
+        };
 
         var completion = new TaskCompletionSource<(DeviceParameters?, string?)>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        int transaction;
+        bool sent;
 
         try
         {
-            transaction = configurator.Config.GetParameters(
+            sent = live.ReadParameters(
                 device.Endpoint,
-                ids,
+                items,
                 (fields, ok) =>
                 {
+                    _logger.LogInformation(
+                        "Device network parameter response: endpoint={Endpoint}, success={Success}, fieldCount={FieldCount}.",
+                        device.Endpoint,
+                        ok,
+                        fields?.Length ?? 0);
+
                     if(!ok || fields == null)
                     {
                         completion.TrySetResult((null,
-                            "Устройство не ответило на запрос параметров."));
+                            "ПУ не ответило на запрос сетевых параметров."));
                         return;
                     }
 
@@ -681,16 +713,22 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                                     break;
 
                                 case ParamCode.DeviceUUID:
-                                    var uuidBytes = value.Value;
-                                    if(uuidBytes is { Length: >= 16 })
-                                        result.Uuid = new Guid(uuidBytes.AsSpan(0, 16)).ToString();
+                                    if(value.DataType == ParamDataType.PARAM_DATA_TYPE_RAW)
+                                    {
+                                        var uuidBytes = value.Value;
+                                        if(uuidBytes is { Length: >= 16 })
+                                            result.Uuid = new Guid(uuidBytes.AsSpan(0, 16)).ToString();
+                                    }
                                     break;
 
                                 case ParamCode.DeviceNetMAC:
-                                    var macBytes = value.Value;
-                                    if(macBytes is { Length: >= 6 })
-                                        result.Mac = string.Join(":",
-                                            macBytes.Take(6).Select(b => b.ToString("X2")));
+                                    if(value.DataType == ParamDataType.PARAM_DATA_TYPE_RAW)
+                                    {
+                                        var macBytes = value.Value;
+                                        if(macBytes is { Length: >= 6 })
+                                            result.Mac = string.Join(":",
+                                                macBytes.Take(6).Select(b => b.ToString("X2")));
+                                    }
                                     break;
 
                                 case ParamCode.DeviceNetIP:
@@ -719,30 +757,60 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                            device.Uuid != Guid.Empty)
                             result.Uuid = device.Uuid.ToString();
 
+                        var missing = new List<string>();
+                        if(string.IsNullOrWhiteSpace(result.Mac)) missing.Add("MAC");
+                        if(string.IsNullOrWhiteSpace(result.Ip)) missing.Add("IP");
+                        if(string.IsNullOrWhiteSpace(result.Mask)) missing.Add("Mask");
+                        if(string.IsNullOrWhiteSpace(result.Gateway)) missing.Add("Gateway");
+
+                        if(missing.Count > 0)
+                        {
+                            _logger.LogWarning(
+                                "Device network parameters are incomplete: endpoint={Endpoint}, missing={Missing}, fieldsReceived={FieldCount}.",
+                                device.Endpoint,
+                                string.Join(", ", missing),
+                                fields.Length);
+                        }
+                        else
+                        {
+                            _logger.LogInformation(
+                                "Device network parameters read: endpoint={Endpoint}, mac={Mac}, ip={Ip}, mask={Mask}, gateway={Gateway}.",
+                                device.Endpoint,
+                                result.Mac,
+                                result.Ip,
+                                result.Mask,
+                                result.Gateway);
+                        }
+
                         completion.TrySetResult((result, null));
                     }
                     catch(Exception ex)
                     {
                         completion.TrySetResult((null, ex.GetBaseException().Message));
                     }
-                });
+                },
+                5000);
         }
         catch(Exception ex)
         {
             return (null, ex.GetBaseException().Message);
         }
 
-        if(transaction < 0)
-            return (null, "Не удалось отправить запрос параметров.");
+        if(!sent)
+            return (null, "Не удалось отправить запрос сетевых параметров.");
 
         try
         {
             return await completion.Task.WaitAsync(
-                TimeSpan.FromSeconds(20), cancellationToken);
+                TimeSpan.FromSeconds(12),
+                cancellationToken);
         }
         catch(TimeoutException)
         {
-            return (null, "Истекло время ожидания ответа устройства.");
+            _logger.LogWarning(
+                "Timed out reading device network parameters: endpoint={Endpoint}.",
+                device.Endpoint);
+            return (null, "Истекло время ожидания сетевых параметров ПУ.");
         }
     }
 
