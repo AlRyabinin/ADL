@@ -746,8 +746,8 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
 
     /// <summary>
     /// Запускает фоновое сканирование всех включённых диапазонов MAC.
-    /// Повторный проход выполняется раз в пять минут, чтобы обнаруживать устройства,
-    /// включённые после запуска сервера.
+    /// После завершения прохода выдерживается пауза пять минут, чтобы обнаруживать
+    /// устройства, включённые после запуска сервера.
     /// </summary>
     private void StartActiveMacDiscovery()
     {
@@ -896,7 +896,8 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
         RemoveExpiredMacProbes();
 
         var foundCount = _macDiscoveryResults.Count(item =>
-            ReferenceEquals(item.Key.Device, captureDevice));
+            ReferenceEquals(item.Key.Device, captureDevice) &&
+            item.Value.LastSeen >= startedAt);
 
         _logger.LogInformation(
             "Active MAC scan completed on {Interface}: probesSent={ProbeCount}, devicesAnswered={DeviceCount}, durationSeconds={Duration:F1}.",
