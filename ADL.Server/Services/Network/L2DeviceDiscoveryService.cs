@@ -662,7 +662,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
         arp[4] = 6;
         arp[5] = 4;
         BinaryPrimitives.WriteUInt16BigEndian(arp.Slice(6, 2), 1);
-        sourceMac.CopyTo(arp.Slice(8, 6));
+        sourceMac.AsSpan().CopyTo(arp.Slice(8, 6));
         // Sender protocol address 0.0.0.0 — стандартная ARP-probe.
         targetAddress.GetAddressBytes().AsSpan().CopyTo(arp.Slice(24, 4));
 
@@ -686,9 +686,9 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
         arp[4] = 6;
         arp[5] = 4;
         BinaryPrimitives.WriteUInt16BigEndian(arp.Slice(6, 2), 2);
-        sourceMac.CopyTo(arp.Slice(8, 6));
+        sourceMac.AsSpan().CopyTo(arp.Slice(8, 6));
         sourceAddress.GetAddressBytes().AsSpan().CopyTo(arp.Slice(14, 4));
-        destinationMac.CopyTo(arp.Slice(18, 6));
+        destinationMac.AsSpan().CopyTo(arp.Slice(18, 6));
         destinationAddress.GetAddressBytes().AsSpan().CopyTo(arp.Slice(24, 4));
 
         return frame;
