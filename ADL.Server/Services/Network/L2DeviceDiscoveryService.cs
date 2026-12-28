@@ -32,7 +32,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
     private readonly SemaphoreSlim _sync = new(1, 1);
 
     private readonly List<ICaptureDevice> _captureDevices = new();
-    private readonly ConcurrentDictionary<ICaptureDevice, (IPAddress Address, string Name)> _captureLocalAddresses = new();
+    private readonly ConcurrentDictionary<ICaptureDevice, (IPAddress Address, string Name, string MacAddress)> _captureLocalAddresses = new();
     private (long Start, long End)[] _enabledMacRanges = Array.Empty<(long Start, long End)>();
 
     /// <summary>Последняя ошибка запуска L2-захвата.</summary>
@@ -160,7 +160,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
 
                 try
                 {
-                    _captureLocalAddresses[captureDevice] = (adapter.Address, adapter.Name);
+                    _captureLocalAddresses[captureDevice] = (adapter.Address, adapter.Name, adapter.MacAddress);
                     captureDevice.OnPacketArrival += OnPacketArrival;
                     captureDevice.Open(DeviceModes.Promiscuous, 1000);
                     captureDevice.Filter = $"udp dst port {AdlpdsPort}";
