@@ -32,6 +32,9 @@ namespace AdlpLib.Core
         /// </summary>
         public bool AcceptUdpStatusPackets { get; set; } = true;
 
+        /// <summary>Получатель диагностических сообщений сетевого транспорта.</summary>
+        public Action<string>? DiagnosticLog { get; set; }
+
         /// <summary>Локальные адреса интерфейсов, через которые обнаружены устройства.</summary>
         private readonly ConcurrentDictionary<IPAddress, (IPAddress LocalAddress, string InterfaceName)> mDeviceRoutes =
             new ConcurrentDictionary<IPAddress, (IPAddress LocalAddress, string InterfaceName)>();
@@ -48,6 +51,7 @@ namespace AdlpLib.Core
                 return;
 
             mDeviceRoutes[DeviceAddress] = (LocalAddress, InterfaceName ?? string.Empty);
+            DiagnosticLog?.Invoke($"L2 route registered: device={DeviceAddress}, local={LocalAddress}, interface={InterfaceName}.");
         }
 
         /// <summary>
@@ -69,6 +73,17 @@ namespace AdlpLib.Core
         {
             if (IsMyOwn(e.Sender.Address, e.Sender.Port))
                 return;
+
+            try
+            {
+                var packet = new AdlpLib.Core.Packet.BasePacket(e.Packet);
+                DiagnosticLog?.Invoke(
+                    $"UDP RX {e.Sender}, bytes={e.Packet?.Length ?? 0}, command={packet.Command}, tid={packet.Tid}, flags={packet.Flags}");
+            }
+            catch(Exception ex)
+            {
+                DiagnosticLog?.Invoke($"UDP RX {e.Sender}, bytes={e.Packet?.Length ?? 0}, packet parse error: {ex.Message}");
+            }
 
             // В чистом L2-режиме UDP STATUS не должен добавлять устройство в реестр.
             // Остальные UDP-пакеты продолжают поступать в ядро для обмена с уже найденными устройствами.
@@ -184,11 +199,21 @@ namespace AdlpLib.Core
         public bool Send(IPAddress ip, int port, byte[] Data)
         {
             if(mU == null)
+            {
+                DiagnosticLog?.Invoke($"UDP TX failed: socket is not bound; destination={ip}:{port}.");
                 return false;
+            }
 
             if(mDeviceRoutes.TryGetValue(ip, out var route))
-                return mU.SendFrom(route.LocalAddress, route.InterfaceName, new IPEndPoint(ip, port), Data);
+            {
+                DiagnosticLog?.Invoke($"UDP TX via L2 route: destination={ip}:{port}, interface={route.InterfaceName}, source={route.LocalAddress}, bytes={Data?.Length ?? 0}.");
+                var sent = mU.SendFrom(route.LocalAddress, route.InterfaceName, new IPEndPoint(ip, port), Data);
+                if(!sent)
+                    DiagnosticLog?.Invoke($"UDP TX FAILED via L2 route: destination={ip}:{port}, interface={route.InterfaceName}, source={route.LocalAddress}.");
+                return sent;
+            }
 
+            DiagnosticLog?.Invoke($"UDP TX via default socket: destination={ip}:{port}, bytes={Data?.Length ?? 0}.");
             mU.Send(ip, port, Data);
             return true;
         }
