@@ -368,6 +368,22 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
         }
     }
 
+    private bool IsCaptureInterfaceActive(
+        ICaptureDevice captureDevice,
+        CaptureInterfaceContext expected)
+    {
+        return _captureLocalAddresses.TryGetValue(captureDevice, out var current) &&
+               ReferenceEquals(current, expected);
+    }
+
+    private static long MacAddressToInt64(byte[] macAddress)
+    {
+        long value = 0;
+        foreach(var part in macAddress)
+            value = (value << 8) | part;
+        return value;
+    }
+
     private void RegisterDiscoveredDevice(
         DeviceKey deviceKey,
         ICaptureDevice captureDevice,
@@ -481,7 +497,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
         {
             throw;
         }
-        catch(Exception ex)
+        catch
         {
         }
     }
@@ -498,7 +514,6 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
         CancellationToken cancellationToken)
     {
         long sentCount = 0;
-        var startedAt = DateTimeOffset.UtcNow;
 
         foreach(var range in _enabledMacRanges)
         {
@@ -553,10 +568,6 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
         }
 
         RemoveExpiredMacProbes();
-
-        var foundCount = _macDiscoveryResults.Count(item =>
-            ReferenceEquals(item.Key.Device, captureDevice) &&
-            item.Value.LastSeen >= startedAt);
 
     }
 
@@ -944,7 +955,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
             {
                 device.StopCapture();
             }
-            catch(Exception ex)
+            catch
             {
             }
 
