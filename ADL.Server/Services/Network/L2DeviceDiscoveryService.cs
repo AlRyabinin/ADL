@@ -707,9 +707,8 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
     }
 
     /// <summary>
-    /// Отправляет ADLPDS UDP-пакет как Ethernet-кадр на MAC-адрес обнаруженного устройства.
-    /// Исходный UDP-порт остаётся штатным 20000, поэтому ответ поступает на основной
-    /// UDP-приёмник ADL, а не на временный порт отдельного сокета.
+    /// Отправляет ADLPDS UDP-пакет напрямую на MAC-адрес устройства.
+    /// Для исходного IPv4 используется 0.0.0.0.
     /// </summary>
     private bool SendL2UdpPacket(
         ICaptureDevice captureDevice,
