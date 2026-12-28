@@ -525,12 +525,13 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         var config = new LiveControlConfig { Block = device.Block > 0 ? device.Block : 1 };
         bool color = LiveDeviceTypes.IsColorPanel(device.Name ?? "");
         var completion = new TaskCompletionSource<(LiveControlConfig?, string?)>(TaskCreationOptions.RunContinuationsAsynchronously);
-        bool sent = live.ReadParametersSequential(device.Endpoint!,
+        bool sent = live.ReadParametersWindowed(device.Endpoint!,
             LiveConfigCodec.BuildControlReadItems(
                 LiveConfigDefaults.ControlChannels,
                 LiveConfigDefaults.ControlGroups,
                 LiveConfigDefaults.ControlPictures,
                 color),
+            MaxInFlight: 2,
             (fields, ok) =>
             {
                 if(!ok)
