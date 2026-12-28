@@ -774,6 +774,12 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
             targetProbe.Conflict.TrySetResult(true);
         }
 
+        // Gratuitous ARP объявляет собственный адрес устройства; это не запрос
+        // разрешения нашего временного IP.
+        if(arp.Operation == 1 &&
+           arp.SenderAddress.Equals(arp.TargetAddress))
+            return;
+
         if(arp.Operation != 1 || !IsAllowedMac(senderMacValue))
             return;
 
