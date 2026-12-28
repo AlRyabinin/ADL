@@ -368,7 +368,7 @@ namespace AdlpLib.LiveConfig
 
                             results[index] = result.Fields;
                         }
-                        catch(Exception ex)
+                        catch
                         {
                             Interlocked.Exchange(ref failed, 1);
                         }
@@ -388,7 +388,7 @@ namespace AdlpLib.LiveConfig
 
                 Callback?.Invoke(fields, success);
             }
-            catch(Exception ex)
+            catch
             {
                 Callback?.Invoke(Array.Empty<ParamDataField>(), false);
             }
