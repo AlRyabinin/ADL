@@ -51,6 +51,9 @@ namespace AdlpLib.Core
 		/// </summary>
 		private ushort Tid = 0;
 
+		/// <summary>Синхронизация генератора идентификаторов транзакций.</summary>
+		private readonly object TidSync = new object();
+
 		/// <summary>
 		// Номер системы
 		/// </summary>
@@ -198,9 +201,11 @@ namespace AdlpLib.Core
 		/// <returns>номер транзакции</returns>
 		public ushort GetNextTid()
 		{
-			Tid++;
-
-			return Tid;
+			lock(TidSync)
+			{
+				Tid = unchecked((ushort)(Tid + 1));
+				return Tid;
+			}
 		}
 
 		/// <summary>
