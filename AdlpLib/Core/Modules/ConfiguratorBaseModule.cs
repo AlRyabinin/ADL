@@ -341,12 +341,14 @@
                 // Регистрируем ожидаемый ответ ДО отправки пакета.
                 // При L2-обмене устройство может ответить быстрее, чем SendRequest вернёт TID.
                 PendingGet? pendingRequest = null;
+                int registeredTid = -1;
                 int tid = AdlpCore.SendRequest(
                     EP,
                     PacketCode.COMMAND_GET_PARAM,
                     Req.getPacket(),
                     allocatedTid =>
                     {
+                        registeredTid = allocatedTid;
                         pendingRequest = new PendingGet
                         {
                             Endpoint = EP,
@@ -363,7 +365,7 @@
                     if(pendingRequest != null)
                     {
                         lock(mPending)
-                            mPending.Remove(pendingRequest == null ? -1 : tid);
+                            mPending.Remove(registeredTid);
                     }
 
                     onResult?.Invoke(Array.Empty<ParamDataField>(), false);
