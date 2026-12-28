@@ -506,9 +506,6 @@
                     switch (Packet.Command)
                     {
                     case PacketCode.COMMAND_GET_PARAM:
-                        System.Diagnostics.Debug.WriteLine(
-                            $"[GET_PARAM RESP] len={Packet.Payload.Length}, " +
-                            $"hex={BitConverter.ToString(Packet.Payload)}");
                         return ProcessGetParamResponse(Info, Packet.Tid, new ParamDataList(Packet.Payload));
                     case PacketCode.COMMAND_SET_PARAM: return ProcessSetParamResponse(Info, new ParamDataList(Packet.Payload));
                         case PacketCode.COMMAND_FIRMWARE: return ProcessFirmwareResponse(Info, new FirmwareResponse(Packet.Payload));
