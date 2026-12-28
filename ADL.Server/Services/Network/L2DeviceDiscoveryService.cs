@@ -63,6 +63,7 @@ public sealed class L2DeviceDiscoveryService : IHostedService, IDisposable
     public Task StopAsync(CancellationToken cancellationToken)
     {
         StopCapture();
+        _runtime.ClearDeviceRoutes();
         return Task.CompletedTask;
     }
 
