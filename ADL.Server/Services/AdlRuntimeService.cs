@@ -202,7 +202,8 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
 
             var net = new Net(network)
             {
-                AcceptUdpStatusPackets = acceptUdpStatusPackets
+                AcceptUdpStatusPackets = acceptUdpStatusPackets,
+                DiagnosticLog = message => _logger.LogDebug("[ADL transport] {Diagnostic}", message)
             };
 
             var rawGuid = new byte[16];
@@ -213,7 +214,10 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
             configurator = new Configurator(net, new Guid(rawGuid));
 
             var backup = new BackupCfgModule();
-            var live = new LiveConfigModule();
+            var live = new LiveConfigModule
+            {
+                DiagnosticLog = message => _logger.LogDebug("[ADL config] {Diagnostic}", message)
+            };
 
             configurator.AddModule(backup);
             configurator.AddModule(live);
@@ -454,6 +458,9 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         if(device is null || live is null)
             return (null, "Устройство или сетевое ядро больше недоступно.");
 
+        _logger.LogInformation("Reading device configuration: endpoint={Endpoint}, type={DeviceType}, block={Block}, mac={MacAddress}.",
+            device.Endpoint, device.Name, device.Block, device.MacAddress ?? "unknown");
+
         var config = new LiveExecConfig { Block = device.Block };
         var completion = new TaskCompletionSource<(LiveExecConfig?, string?)>(TaskCreationOptions.RunContinuationsAsynchronously);
         bool sent = live.ReadParameters(device.Endpoint!,
@@ -462,6 +469,8 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
             {
                 if(!ok)
                 {
+                    _logger.LogWarning("Device configuration read failed: endpoint={Endpoint}, type={DeviceType}, block={Block}; request did not receive a valid response.",
+                        device.Endpoint, device.Name, device.Block);
                     completion.TrySetResult((null, "Устройство не ответило на запрос конфигурации."));
                     return;
                 }
@@ -494,6 +503,9 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         if(device is null || live is null)
             return (null, "Устройство или сетевое ядро больше недоступно.");
 
+        _logger.LogInformation("Reading device configuration: endpoint={Endpoint}, type={DeviceType}, block={Block}, mac={MacAddress}.",
+            device.Endpoint, device.Name, device.Block, device.MacAddress ?? "unknown");
+
         var config = new LiveControlConfig { Block = device.Block > 0 ? device.Block : 1 };
         bool color = LiveDeviceTypes.IsColorPanel(device.Name ?? "");
         var completion = new TaskCompletionSource<(LiveControlConfig?, string?)>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -507,6 +519,8 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
             {
                 if(!ok)
                 {
+                    _logger.LogWarning("Device configuration read failed: endpoint={Endpoint}, type={DeviceType}, block={Block}; request did not receive a valid response.",
+                        device.Endpoint, device.Name, device.Block);
                     completion.TrySetResult((null, "Устройство не ответило на запрос конфигурации."));
                     return;
                 }
