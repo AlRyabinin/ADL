@@ -104,6 +104,7 @@ namespace Network
                                         $"SO_BINDTODEVICE failed for {InterfaceName}: {bindException.Message}. " +
                                         "Continuing with local IPv4 binding.");
                                 }
+                                Debug.WriteLine($"UDP socket interface binding requested: interface={InterfaceName}, localIp={LocalAddress}.");
                             }
 
                             client.Client.Bind(new IPEndPoint(LocalAddress, 0));
