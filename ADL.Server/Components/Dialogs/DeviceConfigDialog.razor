@@ -294,6 +294,14 @@
                             <MudGrid Spacing="2">
                                 <MudItem xs="12" sm="6">
                                     <MudTextField T="string"
+                                                  Label="Версия ADLPDS"
+                                                  Value="@_exec.CoreVersion"
+                                                  ReadOnly="true"
+                                                  Variant="Variant.Outlined" />
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudTextField T="string"
                                                   Label="Имя устройства"
                                                   @bind-Value="_exec.DeviceName"
                                                   MaxLength="31"
@@ -316,6 +324,22 @@
                                                      @bind-Value:after="UpdateExecStartChannel"
                                                      Min="1"
                                                      Max="512"
+                                                     Variant="Variant.Outlined" />
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudNumericField T="int"
+                                                     Label="DeviceConfiguration (прочитано)"
+                                                     Value="_exec.ConfigurationState"
+                                                     ReadOnly="true"
+                                                     Variant="Variant.Outlined" />
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudNumericField T="int"
+                                                     Label="DeviceFirmware (прочитано)"
+                                                     Value="_exec.FirmwareRequestFlag"
+                                                     ReadOnly="true"
                                                      Variant="Variant.Outlined" />
                                 </MudItem>
 
