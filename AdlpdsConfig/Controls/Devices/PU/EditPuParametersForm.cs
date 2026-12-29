@@ -61,6 +61,12 @@ public sealed class EditPuParametersForm : Window
         _txtGateway.Text = device.Gateway ?? "";
 
         BuildLayout();
+
+        InputMasks.AttachMac(_txtMac);
+        InputMasks.AttachIpv4(_txtIp);
+        InputMasks.AttachIpv4(_txtMask);
+        InputMasks.AttachIpv4(_txtGateway);
+
         LoadSidRecords(sidRecords, device.PkListSid);
         LoadTabs();
         LoadData();
