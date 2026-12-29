@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using AdlpdsConfig.Utils;
 
 namespace AdlpdsConfig.Controls;
 
@@ -68,6 +69,9 @@ public sealed class fDeviceIdentityDialog : DialogWindow
         var uuidLabel = AddRow(uuidInDb ? "UUID (есть в БД):" : "UUID:", uuidEditor);
 
         tbSn = new TextBox { MaxLength = 32, Text = defaultSn, IsEnabled = !uuidInDb };
+        InputMasks.AttachSid(tbSid);
+        InputMasks.AttachUuid(tbUuid);
+        InputMasks.AttachSerialNumber(tbSn);
         var snLabel = AddRow("SN:", tbSn);
 
         if(!uuidUsable)
