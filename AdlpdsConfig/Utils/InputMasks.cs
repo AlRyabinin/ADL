@@ -25,16 +25,26 @@ public static class InputMasks
     public static void AttachUuid(TextBox textBox) =>
         AttachFormatter(textBox, NormalizeUuid);
 
-    /// <summary>Форматирует серийный номер как SN :NNN-NNNN-NNNNNN.</summary>
+    /// <summary>Разрешает ввод только 13 цифр серийного номера.</summary>
     public static void AttachSerialNumber(TextBox textBox) =>
-        AttachFormatter(textBox, NormalizeSerialNumber);
+        AttachFormatter(textBox, NormalizeSerialNumberDigits);
+
+    /// <summary>Преобразует 13 цифр в формат SN :NNN-NNNN-NNNNNN для БД и генератора UUID.</summary>
+    public static string FormatSerialNumber(string? value)
+    {
+        string digits = NormalizeSerialNumberDigits(value ?? string.Empty);
+        return digits.Length == 13
+            ? $"SN :{digits[..3]}-{digits.Substring(3, 4)}-{digits.Substring(7, 6)}"
+            : string.Empty;
+    }
 
     private static void AttachFormatter(TextBox textBox, Func<string, string> formatter)
     {
         ArgumentNullException.ThrowIfNull(textBox);
 
         bool updating = false;
-        textBox.TextChanged += (_, _) =>
+
+        void ApplyMask()
         {
             if(updating)
                 return;
@@ -56,7 +66,10 @@ public static class InputMasks
             {
                 updating = false;
             }
-        };
+        }
+
+        textBox.TextChanged += (_, _) => ApplyMask();
+        ApplyMask();
     }
 
     private static string NormalizeIpv4(string value)
@@ -119,20 +132,8 @@ public static class InputMasks
             .Select(char.ToUpperInvariant)
             .ToArray());
 
-    private static string NormalizeSerialNumber(string value)
-    {
-        string digits = new(value.Where(ch => ch is >= '0' and <= '9').Take(13).ToArray());
-        if(digits.Length == 0)
-            return string.Empty;
-
-        if(digits.Length <= 3)
-            return "SN :" + digits;
-
-        if(digits.Length <= 7)
-            return $"SN :{digits[..3]}-{digits[3..]}";
-
-        return $"SN :{digits[..3]}-{digits.Substring(3, 4)}-{digits[7..]}";
-    }
+    private static string NormalizeSerialNumberDigits(string value) =>
+        new(value.Where(ch => ch is >= '0' and <= '9').Take(13).ToArray());
 
     private static string NormalizeUuid(string value)
     {
