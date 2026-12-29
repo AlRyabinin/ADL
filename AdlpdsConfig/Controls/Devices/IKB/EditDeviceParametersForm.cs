@@ -48,6 +48,11 @@ public sealed class EditDeviceParametersForm : Window
         MaskTextBox.Text = newDevice.Mask ?? "";
 
         BuildLayout();
+
+        InputMasks.AttachMac(MacTextBox);
+        InputMasks.AttachIpv4(IpTextBox);
+        InputMasks.AttachIpv4(MaskTextBox);
+
         LoadAllTabs();
     }
 
