@@ -38,22 +38,8 @@ internal sealed class fExecEditor : Window
     private readonly ContentControl _streamsHost = new();
     private readonly bool IsDimmer220;
 
-    private readonly TextBox tbDimmerName = new() { Width = 240 };
-    private readonly NumericUpDown udDimmerDeviceBlock = new() { Minimum = 0, Maximum = 65535, Value = 1, FormatString = "0", Width = 140 };
-    private readonly NumericUpDown udDimmerStartChannel = new() { Minimum = 1, Maximum = 512, Value = 1, FormatString = "0", Width = 140 };
-    private readonly NumericUpDown udDimmerTargetTemperature = new() { Minimum = 0, Maximum = 60, Value = 45, FormatString = "0", Width = 140 };
-    private readonly CheckBox chkArtnetNet2Enabled = new() { Content = "Включить Art-Net 2.x" };
-    private readonly CheckBox chkArtnetNet10Enabled = new() { Content = "Включить Art-Net 10.x" };
-    private readonly TextBox tbArtnetNet2Address = new() { Width = 200 };
-    private readonly TextBox tbArtnetNet2Netmask = new() { Width = 200 };
-    private readonly TextBox tbArtnetNet10Address = new() { Width = 200 };
-    private readonly TextBox tbArtnetNet10Netmask = new() { Width = 200 };
-    private readonly NumericUpDown udDimmerStatusTransport = new() { Minimum = 0, Maximum = 1, Value = 0, FormatString = "0", Width = 140 };
-    private readonly TextBox tbDimmerStatusMulticast = new() { Width = 200 };
-    private string DimmerCoreVersion = string.Empty;
-    private readonly TextBlock lDimmerCoreVersion = new() { VerticalAlignment = VerticalAlignment.Center };
-    private List<LiveIgmpAddressCfg> IgmpAddresses = new();
-    private EditableGrid<LiveIgmpAddressCfg>? _gridIgmp;
+    // Сохраняем прочитанные параметры DIM220 без отображения и редактирования в UI.
+    private LiveExecConfig? _loadedDimmerConfig;
 
     private readonly NumericUpDown udBlock = new() { Minimum = 1, Maximum = 999, Value = 1, FormatString = "0", Width = 120 };
     private readonly TextBlock lBaseChannel = new() { Text = "Блок 1: базовый канал 1", VerticalAlignment = VerticalAlignment.Center };
@@ -143,11 +129,6 @@ internal sealed class fExecEditor : Window
         var tabs = new TabControl { Margin = new Thickness(12, 6) };
         tabs.Items.Add(new TabItem { Header = "Каналы", Content = _channelsHost });
         tabs.Items.Add(new TabItem { Header = "Потоки", Content = _streamsHost });
-        if(IsDimmer220)
-        {
-            tabs.Items.Add(new TabItem { Header = "DIM220", Content = BuildDimmerParametersTab() });
-            tabs.Items.Add(new TabItem { Header = "IGMP", Content = BuildIgmpTab() });
-        }
 
         var bottom = new DockPanel { Margin = new Thickness(12) };
         DockPanel.SetDock(bClose, Dock.Right);
@@ -168,7 +149,6 @@ internal sealed class fExecEditor : Window
         Content = root;
 
         udBlock.ValueChanged += (_, _) => UpdateBaseChannel();
-        udDimmerStartChannel.ValueChanged += (_, _) => UpdateBaseChannel();
 
         miDefault.Click += (_, _) =>
             LoadConfig(LiveConfigDefaults.CreateExecDefault((int)(udBlock.Value ?? 1)));
@@ -240,7 +220,7 @@ internal sealed class fExecEditor : Window
     {
         int block = (int)(udBlock.Value ?? 1);
         int baseCh = IsDimmer220
-            ? Math.Max(1, (int)(udDimmerStartChannel.Value ?? 1))
+            ? Math.Max(1, _loadedDimmerConfig?.StartChannel ?? 1)
             : 1 + (block - 1) * LiveConfigDefaults.ChannelsPerBlock;
         lBaseChannel.Text = IsDimmer220
             ? $"Базовый канал: {baseCh}"
@@ -290,29 +270,8 @@ internal sealed class fExecEditor : Window
 
         udBlock.Value = Math.Max(udBlock.Minimum, Math.Min(udBlock.Maximum, cfg.Block));
         if(IsDimmer220)
-        {
-            DimmerCoreVersion = cfg.CoreVersion ?? string.Empty;
-            tbDimmerName.Text = cfg.DeviceName ?? string.Empty;
-            Clamp(udDimmerDeviceBlock, cfg.DeviceBlock);
-            Clamp(udDimmerStartChannel, cfg.StartChannel > 0 ? cfg.StartChannel : cfg.GetBaseChannel());
-            Clamp(udDimmerTargetTemperature, cfg.TargetTemperature);
-            chkArtnetNet2Enabled.IsChecked = cfg.ArtnetNet2Enabled;
-            chkArtnetNet10Enabled.IsChecked = cfg.ArtnetNet10Enabled;
-            tbArtnetNet2Address.Text = cfg.ArtnetNet2Address ?? "0.0.0.0";
-            tbArtnetNet2Netmask.Text = cfg.ArtnetNet2Netmask ?? "0.0.0.0";
-            tbArtnetNet10Address.Text = cfg.ArtnetNet10Address ?? "0.0.0.0";
-            tbArtnetNet10Netmask.Text = cfg.ArtnetNet10Netmask ?? "0.0.0.0";
-            Clamp(udDimmerStatusTransport, cfg.StatusTransport);
-            tbDimmerStatusMulticast.Text = cfg.StatusMulticastAddress ?? "0.0.0.0";
-            IgmpAddresses = cfg.IgmpAddresses?.OrderBy(x => x.Index).ToList() ?? new();
-            if(_gridIgmp != null)
-            {
-                _gridIgmp.Items.Clear();
-                foreach(var address in IgmpAddresses)
-                    _gridIgmp.Items.Add(address);
-            }
-            lDimmerCoreVersion.Text = DimmerCoreVersion;
-        }
+            _loadedDimmerConfig = cfg;
+
         UpdateBaseChannel();
         lStatus.Text = $"Загружено: {Channels.Items.Count} каналов, {Streams.Items.Count} потоков";
     }
@@ -326,76 +285,30 @@ internal sealed class fExecEditor : Window
         cfg.Channels.AddRange(Channels.Items.Select(CloneChannel));
         cfg.Streams.AddRange(Streams.Items.Select(CloneStream));
 
-        if(IsDimmer220)
+        if(IsDimmer220 && _loadedDimmerConfig is { } dimmer)
         {
-            cfg.StartChannel = (int)(udDimmerStartChannel.Value ?? 1);
-            cfg.DeviceName = tbDimmerName.Text ?? string.Empty;
-            cfg.DeviceBlock = (int)(udDimmerDeviceBlock.Value ?? 1);
-            cfg.TargetTemperature = (int)(udDimmerTargetTemperature.Value ?? 45);
-            cfg.ArtnetNet2Enabled = chkArtnetNet2Enabled.IsChecked ?? false;
-            cfg.ArtnetNet10Enabled = chkArtnetNet10Enabled.IsChecked ?? false;
-            cfg.ArtnetNet2Address = tbArtnetNet2Address.Text ?? "0.0.0.0";
-            cfg.ArtnetNet2Netmask = tbArtnetNet2Netmask.Text ?? "0.0.0.0";
-            cfg.ArtnetNet10Address = tbArtnetNet10Address.Text ?? "0.0.0.0";
-            cfg.ArtnetNet10Netmask = tbArtnetNet10Netmask.Text ?? "0.0.0.0";
-            cfg.StatusTransport = (int)(udDimmerStatusTransport.Value ?? 0);
-            cfg.StatusMulticastAddress = tbDimmerStatusMulticast.Text ?? "0.0.0.0";
-            cfg.IgmpAddresses = _gridIgmp?.Items.ToList() ?? IgmpAddresses.ToList();
+            cfg.CoreVersion = dimmer.CoreVersion;
+            cfg.DeviceName = dimmer.DeviceName;
+            cfg.DeviceBlock = dimmer.DeviceBlock;
+            cfg.StartChannel = dimmer.StartChannel;
+            cfg.ConfigurationState = dimmer.ConfigurationState;
+            cfg.FirmwareRequestFlag = dimmer.FirmwareRequestFlag;
+            cfg.TargetTemperature = dimmer.TargetTemperature;
+            cfg.ArtnetNet2Enabled = dimmer.ArtnetNet2Enabled;
+            cfg.ArtnetNet10Enabled = dimmer.ArtnetNet10Enabled;
+            cfg.ArtnetNet2Address = dimmer.ArtnetNet2Address;
+            cfg.ArtnetNet2Netmask = dimmer.ArtnetNet2Netmask;
+            cfg.ArtnetNet10Address = dimmer.ArtnetNet10Address;
+            cfg.ArtnetNet10Netmask = dimmer.ArtnetNet10Netmask;
+            cfg.StatusTransport = dimmer.StatusTransport;
+            cfg.StatusMulticastAddress = dimmer.StatusMulticastAddress;
+            cfg.IgmpAddresses = dimmer.IgmpAddresses?.ToList() ?? new();
         }
         return cfg;
     }
 
     private static void Clamp(NumericUpDown control, int value) =>
         control.Value = Math.Max(control.Minimum, Math.Min(control.Maximum, value));
-
-    private Control BuildDimmerParametersTab()
-    {
-        var table = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("270,*"),
-            RowSpacing = 8,
-            Margin = new Thickness(12)
-        };
-
-        void AddRow(string label, Control control)
-        {
-            int row = table.RowDefinitions.Count;
-            table.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            var caption = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetRow(caption, row);
-            Grid.SetRow(control, row);
-            Grid.SetColumn(control, 1);
-            table.Children.Add(caption);
-            table.Children.Add(control);
-        }
-
-        AddRow("Версия ADLPDS:", lDimmerCoreVersion);
-        AddRow("Имя устройства:", tbDimmerName);
-        AddRow("Номер блока (DeviceBlock):", udDimmerDeviceBlock);
-        AddRow("Базовый канал (DeviceStartChannel):", udDimmerStartChannel);
-        AddRow("Целевая температура, °C:", udDimmerTargetTemperature);
-        AddRow("Art-Net 2.x:", chkArtnetNet2Enabled);
-        AddRow("Art-Net 2.x — IP:", tbArtnetNet2Address);
-        AddRow("Art-Net 2.x — маска:", tbArtnetNet2Netmask);
-        AddRow("Art-Net 10.x:", chkArtnetNet10Enabled);
-        AddRow("Art-Net 10.x — IP:", tbArtnetNet10Address);
-        AddRow("Art-Net 10.x — маска:", tbArtnetNet10Netmask);
-        AddRow("0 — Broadcast, 1 — Multicast:", udDimmerStatusTransport);
-        AddRow("Multicast-адрес статусов:", tbDimmerStatusMulticast);
-
-        return new ScrollViewer { Content = table };
-    }
-
-    private Control BuildIgmpTab()
-    {
-        var grid = _gridIgmp = new EditableGrid<LiveIgmpAddressCfg>(
-            IgmpAddresses,
-            createItem: null,
-            allowRemove: false);
-        grid.AddText("№", "Index", readOnly: true)
-            .AddText("Multicast-адрес", "Address");
-        return grid;
-    }
 
     private void SetBusy(bool busy, string text)
     {
