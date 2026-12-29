@@ -84,6 +84,12 @@ public sealed class EditNetGateParametersForm : Window
         GatewayTextBox.Text = device.Gateway ?? string.Empty;
 
         BuildLayout();
+
+        InputMasks.AttachMac(MacTextBox);
+        InputMasks.AttachIpv4(IpTextBox);
+        InputMasks.AttachIpv4(MaskTextBox);
+        InputMasks.AttachIpv4(GatewayTextBox);
+
         LoadSidRecords(sidRecords ?? Array.Empty<ListSidEntity>(), device.PkListSid);
         LoadAllTabs();
     }
