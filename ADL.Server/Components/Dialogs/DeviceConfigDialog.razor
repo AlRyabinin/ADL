@@ -288,9 +288,13 @@
 
                     </MudTabPanel>
 
-                    @if(LiveDeviceTypes.IsDim220(Device.Type))
-                    {
-                        <MudTabPanel Text="DIM220">
+                    <MudTabPanel Text="Настройки">
+
+                        <MudStack Spacing="3">
+
+                            @if(LiveDeviceTypes.IsDim220(Device.Type))
+                            {
+
                             <MudGrid Spacing="2">
                                 <MudItem xs="12" sm="6">
                                     <MudTextField T="string"
@@ -470,12 +474,8 @@
                                     </MudTd>
                                 </RowTemplate>
                             </MudTable>
-                        </MudTabPanel>
-                    }
 
-                    <MudTabPanel Text="Параметры">
-
-                        <MudStack Spacing="3">
+                            }
 
                             <MudGrid>
 
