@@ -15,15 +15,16 @@ namespace AdlpLib.Core.Packet.Backup
         BACKUP_DATA_SECTION_STREAMS    = 0x04,
         BACKUP_DATA_SECTION_CONTROL    = 0x05,
         BACKUP_DATA_SECTION_EXEC       = 0x06,
-        BACKUP_DATA_SECTION_ADLP       = 0x07, // Настр. исп. устройства
-        BACKUP_DATA_SECTION_CONTROL_CH = 0x08, // Управление
-        BACKUP_DATA_SECTION_EXEC_CH    = 0x09, // Исп. устройства
-        BACKUP_DATA_SECTION_RACKS      = 0x0A, // Полки
-        BACKUP_DATA_SECTION_PICTURES   = 0x0B, // Картины
-        BACKUP_DATA_SECTION_CONTROL_BT = 0x0C, // Кнопки
-        BACKUP_DATA_SECTION_GATE_CH    = 0x0D, // Канал гейта
-        BACKUP_DATA_SECTION_HARDWARE   = 0x0E, // Аппаратные настройки
-        BACKUP_DATA_SECTION_INDIGO_CH  = 0x0F, // Канал гейта индиго
+        BACKUP_DATA_SECTION_ADLP       = 0x07, // ГЌГ Г±ГІГ°. ГЁГ±ГЇ. ГіГ±ГІГ°Г®Г©Г±ГІГўГ 
+        BACKUP_DATA_SECTION_CONTROL_CH = 0x08, // Г“ГЇГ°Г ГўГ«ГҐГ­ГЁГҐ
+        BACKUP_DATA_SECTION_EXEC_CH    = 0x09, // Г€Г±ГЇ. ГіГ±ГІГ°Г®Г©Г±ГІГўГ 
+        BACKUP_DATA_SECTION_RACKS      = 0x0A, // ГЏГ®Г«ГЄГЁ
+        BACKUP_DATA_SECTION_PICTURES   = 0x0B, // ГЉГ Г°ГІГЁГ­Г»
+        BACKUP_DATA_SECTION_CONTROL_BT = 0x0C, // ГЉГ­Г®ГЇГЄГЁ
+        BACKUP_DATA_SECTION_GATE_CH    = 0x0D, // ГЉГ Г­Г Г« ГЈГҐГ©ГІГ 
+        BACKUP_DATA_SECTION_HARDWARE   = 0x0E, // ГЂГЇГЇГ Г°Г ГІГ­Г»ГҐ Г­Г Г±ГІГ°Г®Г©ГЄГЁ
+        BACKUP_DATA_SECTION_INDIGO_CH  = 0x0F, // ГЉГ Г­Г Г« ГЈГҐГ©ГІГ  ГЁГ­Г¤ГЁГЈГ®
+        BACKUP_DATA_SECTION_IGMP       = 0x10, // DIM220 multicast subscriptions
         BACKUP_DATA_SECTION_RAW        = 0xFF
     }
 }
