@@ -256,6 +256,137 @@
 
                     </MudTabPanel>
 
+                    @if(LiveDeviceTypes.IsDim220(Device.Type))
+                    {
+                        <MudTabPanel Text="DIM220">
+                            <MudGrid Spacing="2">
+                                <MudItem xs="12" sm="6">
+                                    <MudTextField T="string"
+                                                  Label="Имя устройства"
+                                                  @bind-Value="_exec.DeviceName"
+                                                  MaxLength="31"
+                                                  Variant="Variant.Outlined" />
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudNumericField T="int"
+                                                     Label="DeviceBlock"
+                                                     @bind-Value="_exec.DeviceBlock"
+                                                     Min="1"
+                                                     Max="255"
+                                                     Variant="Variant.Outlined" />
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudNumericField T="int"
+                                                     Label="Базовый канал (DeviceStartChannel)"
+                                                     @bind-Value="_exec.StartChannel"
+                                                     @bind-Value:after="UpdateExecStartChannel"
+                                                     Min="1"
+                                                     Max="512"
+                                                     Variant="Variant.Outlined" />
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudNumericField T="int"
+                                                     Label="Целевая температура, °C"
+                                                     @bind-Value="_exec.TargetTemperature"
+                                                     Min="0"
+                                                     Max="60"
+                                                     Variant="Variant.Outlined" />
+                                </MudItem>
+
+                                <MudItem xs="12">
+                                    <MudDivider Class="my-2" />
+                                    <MudText Typo="Typo.subtitle1">Art-Net</MudText>
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudCheckBox T="bool"
+                                                 Label="Включить Art-Net 2.x"
+                                                 @bind-Value="_exec.ArtnetNet2Enabled" />
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudCheckBox T="bool"
+                                                 Label="Включить Art-Net 10.x"
+                                                 @bind-Value="_exec.ArtnetNet10Enabled" />
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudTextField T="string"
+                                                  Label="Art-Net 2.x — IP"
+                                                  @bind-Value="_exec.ArtnetNet2Address"
+                                                  Variant="Variant.Outlined" />
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudTextField T="string"
+                                                  Label="Art-Net 2.x — маска"
+                                                  @bind-Value="_exec.ArtnetNet2Netmask"
+                                                  Variant="Variant.Outlined" />
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudTextField T="string"
+                                                  Label="Art-Net 10.x — IP"
+                                                  @bind-Value="_exec.ArtnetNet10Address"
+                                                  Variant="Variant.Outlined" />
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudTextField T="string"
+                                                  Label="Art-Net 10.x — маска"
+                                                  @bind-Value="_exec.ArtnetNet10Netmask"
+                                                  Variant="Variant.Outlined" />
+                                </MudItem>
+
+                                <MudItem xs="12">
+                                    <MudDivider Class="my-2" />
+                                    <MudText Typo="Typo.subtitle1">Транспорт статусов</MudText>
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudSelect T="int"
+                                               Label="DeviceStatusTransport"
+                                               @bind-Value="_exec.StatusTransport"
+                                               Variant="Variant.Outlined">
+                                        <MudSelectItem Value="0">Broadcast</MudSelectItem>
+                                        <MudSelectItem Value="1">Multicast</MudSelectItem>
+                                    </MudSelect>
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudTextField T="string"
+                                                  Label="Multicast-адрес статусов"
+                                                  @bind-Value="_exec.StatusMulticastAddress"
+                                                  Variant="Variant.Outlined" />
+                                </MudItem>
+                            </MudGrid>
+
+                            <MudDivider Class="my-3" />
+                            <MudText Typo="Typo.subtitle1" Class="mb-2">IGMP-подписки</MudText>
+
+                            <MudTable Items="_exec.IgmpAddresses"
+                                      Dense="true"
+                                      Hover="true"
+                                      Bordered="true">
+                                <HeaderContent>
+                                    <MudTh>Слот</MudTh>
+                                    <MudTh>Multicast-адрес</MudTh>
+                                </HeaderContent>
+                                <RowTemplate Context="igmp">
+                                    <MudTd>@igmp.Index</MudTd>
+                                    <MudTd>
+                                        <MudTextField T="string"
+                                                      @bind-Value="igmp.Address"
+                                                      Margin="Margin.Dense" />
+                                    </MudTd>
+                                </RowTemplate>
+                            </MudTable>
+                        </MudTabPanel>
+                    }
+
                     <MudTabPanel Text="Параметры">
 
                         <MudStack Spacing="3">
