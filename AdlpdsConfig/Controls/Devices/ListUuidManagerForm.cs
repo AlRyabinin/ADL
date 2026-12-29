@@ -23,7 +23,7 @@ public sealed class ListUuidManagerForm : Window
 
     private readonly TextBlock _lblContext = new() { Margin = new Thickness(12, 12, 12, 0) };
     private readonly DataGrid _gridUuids = new();
-    private readonly TextBox _txtSn = new() { Width = 320, HorizontalAlignment = HorizontalAlignment.Left, Watermark = "0910191006910" };
+    private readonly TextBox _txtSn = new() { Width = 320, HorizontalAlignment = HorizontalAlignment.Left, Watermark = "091-0191-006910" };
     private readonly Button _btnCreate = new() { Content = "Создать UUID", MinWidth = 120 };
     private readonly Button _btnRefresh = new() { Content = "Обновить", MinWidth = 100 };
     private readonly Button _btnClose = new() { Content = "Закрыть", MinWidth = 100 };
@@ -181,7 +181,7 @@ public sealed class ListUuidManagerForm : Window
 
         if(!TryNormalizeSn(_txtSn.Text, out string sn))
         {
-            await Dialogs.Message(this, "Введите SN полностью: 13 цифр", "Проверка данных");
+            await Dialogs.Message(this, "Введите SN полностью: NNN-NNNN-NNNNNN", "Проверка данных");
             _txtSn.Focus();
             return;
         }
