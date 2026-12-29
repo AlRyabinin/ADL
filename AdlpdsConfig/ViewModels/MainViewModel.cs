@@ -849,7 +849,7 @@ internal sealed partial class MainViewModel : ViewModelBase
             }
 
             await Dialogs.ShowDialogAsync(
-                new DevicesGroupViewModel(Dialogs, _devicesGroupRepository, repo));
+                new DevicesGroupViewModel(Dialogs, _svc, _devicesGroupRepository, repo));
         }
         catch(Exception ex)
         {
