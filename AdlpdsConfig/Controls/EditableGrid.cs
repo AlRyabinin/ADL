@@ -11,6 +11,9 @@ namespace AdlpdsConfig.Controls;
 /// <summary>Элемент списка для колонки-выпадающего списка: значение + подпись.</summary>
 public sealed record ComboItem(int Value, string Name);
 
+/// <summary>Элемент списка для колонки-выпадающего списка: строковое значение + подпись.</summary>
+public sealed record StringComboItem(string Value, string Name);
+
 /// <summary>
 /// Редактируемая таблица с кнопками «Добавить»/«Удалить». Замена DataGridView с AllowUserToAddRows:
 /// в Avalonia строки-«заготовки» для новой записи нет, поэтому добавление вынесено в кнопки.
@@ -133,6 +136,39 @@ public class EditableGrid<T> : DockPanel where T : class
                     ItemsSource = items,
                     SelectedValueBinding = new Binding(nameof(ComboItem.Value)),
                     DisplayMemberBinding = new Binding(nameof(ComboItem.Name)),
+                    HorizontalAlignment = HorizontalAlignment.Stretch
+                };
+                cb.Bind(ComboBox.SelectedValueProperty, new Binding(path) { Mode = BindingMode.TwoWay });
+                return cb;
+            })
+        });
+        return this;
+    }
+
+    /// <summary>Колонка с выпадающим списком для строкового свойства.</summary>
+    public EditableGrid<T> AddCombo(string header, string path, IReadOnlyList<StringComboItem> items)
+    {
+        var toName = new FuncValueConverter<object?, string?>(v =>
+            items.FirstOrDefault(i => string.Equals(
+                i.Value, v?.ToString(), StringComparison.OrdinalIgnoreCase))?.Name ?? v?.ToString());
+
+        Grid.Columns.Add(new DataGridTemplateColumn
+        {
+            Header = header,
+            Width = new DataGridLength(1, DataGridLengthUnitType.Star),
+            CellTemplate = new FuncDataTemplate<object>((_, _) =>
+            {
+                var tb = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0) };
+                tb.Bind(TextBlock.TextProperty, new Binding(path) { Converter = toName });
+                return tb;
+            }),
+            CellEditingTemplate = new FuncDataTemplate<object>((_, _) =>
+            {
+                var cb = new ComboBox
+                {
+                    ItemsSource = items,
+                    SelectedValueBinding = new Binding(nameof(StringComboItem.Value)),
+                    DisplayMemberBinding = new Binding(nameof(StringComboItem.Name)),
                     HorizontalAlignment = HorizontalAlignment.Stretch
                 };
                 cb.Bind(ComboBox.SelectedValueProperty, new Binding(path) { Mode = BindingMode.TwoWay });
