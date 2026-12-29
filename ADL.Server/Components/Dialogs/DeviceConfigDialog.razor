@@ -169,18 +169,24 @@
                                 <MudTd>
                                     <MudNumericField T="int"
                                                      @bind-Value="channel.Patch"
+                                                     Min="0"
+                                                     Max="@(channel.Wide ? 511 : 512)"
                                                      Margin="Margin.Dense" />
                                 </MudTd>
 
                                 <MudTd>
                                     <MudNumericField T="int"
                                                      @bind-Value="channel.Preheat"
+                                                     Min="0"
+                                                     Max="100"
                                                      Margin="Margin.Dense" />
                                 </MudTd>
 
                                 <MudTd>
                                     <MudNumericField T="int"
                                                      @bind-Value="channel.Limit"
+                                                     Min="0"
+                                                     Max="100"
                                                      Margin="Margin.Dense" />
                                 </MudTd>
 
@@ -207,6 +213,7 @@
                                 <MudTd>
                                     <MudNumericField T="int"
                                                      @bind-Value="channel.SwitchDelay"
+                                                     Min="0"
                                                      Margin="Margin.Dense" />
                                 </MudTd>
 
@@ -238,8 +245,12 @@
                                                @bind-Value="stream.Protocol"
                                                Dense="true">
 
-                                        <MudSelectItem Value="@("Нет")">
+                                        <MudSelectItem Value="@("нет")">
                                             Нет
+                                        </MudSelectItem>
+
+                                        <MudSelectItem Value="@("device")">
+                                            Устройство
                                         </MudSelectItem>
 
                                         <MudSelectItem Value="@("dmx")">
@@ -265,8 +276,10 @@
 
                                 <MudTd>
                                     <MudNumericField T="int"
-                                                     @bind-Value="stream.Address"
-                                                     Margin="Margin.Dense" />
+                                                      @bind-Value="stream.Address"
+                                                      Min="1"
+                                                      Max="512"
+                                                      Margin="Margin.Dense" />
                                 </MudTd>
 
                             </RowTemplate>
@@ -291,8 +304,8 @@
                                     <MudNumericField T="int"
                                                      Label="DeviceBlock"
                                                      @bind-Value="_exec.DeviceBlock"
-                                                     Min="1"
-                                                     Max="255"
+                                                     Min="0"
+                                                     Max="65535"
                                                      Variant="Variant.Outlined" />
                                 </MudItem>
 
