@@ -8,6 +8,9 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using AdlpdsConfig.Controls;
+using AdlpdsConfig.Controls.Devices;
+using AdlpLib.Configuration.Application;
+using AdlpLib.Persistence.Entities;
 using AdlpdsConfig.Service;
 using AdlpdsConfig.Utils;
 using AdlpLib.Core;
@@ -31,6 +34,7 @@ internal sealed class fExecEditor : Window
     private readonly Device? Device;
     private readonly Guid DbKey;
     private readonly IDeviceConfigStore? Store;
+    private readonly DeviceConfigRepository? _repo;
     private readonly bool HasDevice;
     private bool _closed;
 
@@ -43,10 +47,37 @@ internal sealed class fExecEditor : Window
     // Общие параметры устройства.
     private readonly TextBox tbSid = new() { Width = 260, MaxLength = 8 };
     private readonly TextBox tbUuid = new() { Width = 360, MaxLength = 36 };
+    private readonly ComboBox cbSid = new() { HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+    private readonly ComboBox cbUuid = new() { HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+    private readonly Button btnManageSid = new() { Content = "..." };
+    private readonly Button btnManageUuid = new() { Content = "..." };
     private readonly TextBox tbMac = new() { Width = 260, IsReadOnly = true };
     private readonly TextBox tbIp = new() { Width = 260 };
     private readonly TextBox tbMask = new() { Width = 260 };
     private readonly TextBox tbGateway = new() { Width = 260 };
+
+    private Task _initialSidLoad = Task.CompletedTask;
+    private int _uuidLoadVersion;
+    private bool _loadingIdentitySelection;
+
+    private bool UuidSupported => _repo?.SupportsListUuid == true;
+
+    private sealed class SidComboItem
+    {
+        public string? Key { get; init; }
+        public string Caption { get; init; } = "";
+        public override string ToString() => Caption;
+    }
+
+    private sealed class UuidComboItem
+    {
+        public string? Key { get; init; }
+        public string Caption { get; init; } = "";
+        public override string ToString() => Caption;
+    }
+
+    private string? SelectedSid => (cbSid.SelectedItem as SidComboItem)?.Key?.Trim();
+    private string? SelectedUuid => (cbUuid.SelectedItem as UuidComboItem)?.Key?.Trim();
 
     // Сохраняем прочитанные параметры DIM220 без отображения и редактирования в UI.
     private LiveExecConfig? _loadedDimmerConfig;
@@ -70,12 +101,18 @@ internal sealed class fExecEditor : Window
         VerticalContentAlignment = VerticalAlignment.Center
     };
 
-    public fExecEditor(AdlpdsService svc, Device? device, Guid dbKey, IDeviceConfigStore? store)
+    public fExecEditor(
+        AdlpdsService svc,
+        Device? device,
+        Guid dbKey,
+        IDeviceConfigStore? store,
+        DeviceConfigRepository? repository = null)
     {
         Svc = svc;
         Device = device;
         DbKey = dbKey;
         Store = store;
+        _repo = repository;
         HasDevice = device != null;
         IsDimmer220 = LiveDeviceTypes.IsDim220(device?.Name ?? string.Empty);
 
@@ -163,6 +200,9 @@ internal sealed class fExecEditor : Window
         tbIp.TextChanged += (_, _) => FormatIpLike(tbIp);
         tbMask.TextChanged += (_, _) => FormatIpLike(tbMask);
         tbGateway.TextChanged += (_, _) => FormatIpLike(tbGateway);
+        cbSid.SelectionChanged += (_, _) => SidSelectionChanged();
+        btnManageSid.Click += async (_, _) => await ManageSidAsync();
+        btnManageUuid.Click += async (_, _) => await ManageUuidAsync();
 
         miDefault.Click += (_, _) =>
             LoadConfig(LiveConfigDefaults.CreateExecDefault((int)(udBlock.Value ?? 1)));
@@ -209,8 +249,16 @@ internal sealed class fExecEditor : Window
             table.Children.Add(control);
         }
 
-        AddRow("SID (8 hex-символов):", tbSid);
-        AddRow("UUID:", tbUuid);
+        if(UuidSupported)
+        {
+            AddRow("SID:", BuildIdentitySelector(cbSid, btnManageSid));
+            AddRow("UUID:", BuildIdentitySelector(cbUuid, btnManageUuid));
+        }
+        else
+        {
+            AddRow("SID (8 hex-символов):", tbSid);
+            AddRow("UUID:", tbUuid);
+        }
         AddRow("MAC:", tbMac);
         AddRow("IP-адрес:", tbIp);
         AddRow("Маска подсети:", tbMask);
@@ -222,6 +270,20 @@ internal sealed class fExecEditor : Window
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
         };
+    }
+
+    private static Control BuildIdentitySelector(ComboBox selector, Button manageButton)
+    {
+        var row = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+            ColumnSpacing = 8
+        };
+
+        Grid.SetColumn(manageButton, 1);
+        row.Children.Add(selector);
+        row.Children.Add(manageButton);
+        return row;
     }
 
     private void ReadCommonSettings()
@@ -236,17 +298,41 @@ internal sealed class fExecEditor : Window
         tbMask.Text = "";
         tbGateway.Text = "";
 
-        Svc.ReadIdentity(Device, (identity, ok) =>
-            Dispatcher.UIThread.Post(() =>
-            {
-                if(_closed || !ok)
-                    return;
+        if(UuidSupported)
+        {
+            _initialSidLoad = LoadSidsAsync(SelectedSid);
+            Svc.ReadIdentity(Device, (identity, ok) =>
+                Dispatcher.UIThread.Post(async () =>
+                {
+                    if(_closed || !ok)
+                        return;
 
-                tbSid.Text = identity.SystemId.ToString("X8");
-                tbUuid.Text = identity.Uuid == Guid.Empty
-                    ? ""
-                    : identity.Uuid.ToString("D").ToUpperInvariant();
-            }));
+                    try
+                    {
+                        await ApplyDeviceIdentityAsync(identity);
+                    }
+                    catch(Exception ex)
+                    {
+                        if(!_closed)
+                            await Info("Не удалось обработать SID и UUID устройства:\\n" +
+                                       ex.GetBaseException().Message);
+                    }
+                }));
+        }
+        else
+        {
+            Svc.ReadIdentity(Device, (identity, ok) =>
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if(_closed || !ok)
+                        return;
+
+                    tbSid.Text = identity.SystemId.ToString("X8");
+                    tbUuid.Text = identity.Uuid == Guid.Empty
+                        ? ""
+                        : identity.Uuid.ToString("D").ToUpperInvariant();
+                }));
+        }
 
         Svc.GetMac(Device, (mac, ok) =>
             Dispatcher.UIThread.Post(() =>
@@ -275,6 +361,281 @@ internal sealed class fExecEditor : Window
                 if(!_closed)
                     tbGateway.Text = ok ? gateway ?? "" : "";
             }));
+    }
+
+    private string? ConfigTypeOrNull()
+    {
+        if(Device == null)
+            return null;
+
+        try
+        {
+            return DeviceConfigRepository.GetConfigTypeFromDeviceName(Device.Name ?? "");
+        }
+        catch(NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private async Task ApplyDeviceIdentityAsync(AdlpdsService.DeviceIdentity identity)
+    {
+        if(_repo == null || !UuidSupported || Device == null)
+            return;
+
+        // Сначала загружаем справочник SID, чтобы не перезаписать выбранное значение.
+        await _initialSidLoad;
+        if(_closed)
+            return;
+
+        string sid = identity.SystemId.ToString("X8");
+        string? uuid = identity.Uuid != Guid.Empty
+            ? identity.Uuid.ToString("D").ToUpperInvariant()
+            : null;
+        string? configType = ConfigTypeOrNull();
+
+        bool uuidUsable = UuidSupported && configType != null;
+        var knownUuid = uuidUsable && uuid != null
+            ? await _repo.FindListUuidAsync(uuid)
+            : null;
+
+        if(_closed)
+            return;
+
+        // Если UUID уже зарегистрирован, SID берём из его записи в БД.
+        if(knownUuid != null)
+        {
+            string dbSid = knownUuid.FkListSid.Trim();
+
+            if(!string.Equals(sid, dbSid, StringComparison.OrdinalIgnoreCase))
+            {
+                await Info(
+                    $"SystemId устройства ({sid}) не совпадает с SID в БД ({dbSid}) для UUID {uuid}.\\n" +
+                    $"Выбран SID из БД: {dbSid}.");
+            }
+
+            sid = dbSid;
+        }
+
+        bool sidExists = await _repo.ListSidExistsAsync(sid);
+        bool needSid = !sidExists;
+        bool needUuid = uuidUsable && knownUuid == null;
+        int deviceTypeId = needUuid
+            ? await _repo.GetTaypeDeviceIdAsync(configType!)
+            : 0;
+
+        if(_closed)
+            return;
+
+        // Повторяем прежний сценарий: отсутствующие идентификаторы предлагаем внести в БД.
+        if((needSid || needUuid) && _repo.SupportsListUuid)
+        {
+            var notes = new List<string>();
+            if(uuidUsable && uuid == null)
+                notes.Add("UUID не удалось прочитать с устройства, введите его вручную или оставьте пустым.");
+            if(!string.IsNullOrWhiteSpace(identity.Note))
+                notes.Add(identity.Note);
+
+            var dialog = new fDeviceIdentityDialog(
+                $"{Device.Name} {Device.Endpoint?.Address}".Trim(),
+                sid, !needSid,
+                uuid, !needUuid, uuidUsable,
+                "",
+                deviceTypeId,
+                string.Join("\\r\\n", notes));
+
+            if(await dialog.ShowDialog<bool>(this))
+            {
+                await _repo.RegisterDeviceIdentityAsync(
+                    dialog.Sid,
+                    needUuid ? dialog.Uuid : null,
+                    configType ?? "",
+                    dialog.SidName,
+                    dialog.Sn,
+                    dialog.SidComment);
+
+                sid = dialog.Sid;
+                sidExists = true;
+
+                if(needUuid)
+                    uuid = dialog.Uuid;
+            }
+
+            if(_closed)
+                return;
+        }
+
+        if(!sidExists)
+        {
+            await Info($"SID {sid} отсутствует в справочнике БД. Добавьте его через менеджер SID.");
+            return;
+        }
+
+        _loadingIdentitySelection = true;
+        try
+        {
+            await LoadSidsAsync(sid);
+            if(UuidSupported && uuid != null && !_closed)
+                await LoadUuidsAsync(uuid);
+        }
+        finally
+        {
+            _loadingIdentitySelection = false;
+        }
+    }
+
+    private async Task LoadSidsAsync(string? selectKey)
+    {
+        if(_repo == null || !UuidSupported)
+            return;
+
+        try
+        {
+            var records = await _repo.GetListSidsAsync();
+            if(_closed)
+                return;
+
+            var items = new List<SidComboItem>
+            {
+                new() { Key = null, Caption = "— Не назначен —" }
+            };
+
+            items.AddRange(records.Select(x => new SidComboItem
+            {
+                Key = x.PkListSid?.Trim(),
+                Caption = $"{x.NameObjSid} ({x.PkListSid?.Trim()})"
+            }));
+
+            _loadingIdentitySelection = true;
+            cbSid.ItemsSource = items;
+            int index = items.FindIndex(x =>
+                string.Equals(x.Key, selectKey?.Trim(), StringComparison.OrdinalIgnoreCase));
+            cbSid.SelectedIndex = index >= 0 ? index : 0;
+        }
+        catch(Exception ex)
+        {
+            if(!_closed)
+                await Info("Не удалось загрузить список SID:\\n" + ex.GetBaseException().Message);
+        }
+        finally
+        {
+            _loadingIdentitySelection = false;
+        }
+    }
+
+    private void SidSelectionChanged()
+    {
+        if(!_loadingIdentitySelection && UuidSupported)
+            _ = LoadUuidsAsync(SelectedUuid);
+    }
+
+    private async Task LoadUuidsAsync(string? selectKey)
+    {
+        if(_repo == null || !UuidSupported)
+            return;
+
+        int version = ++_uuidLoadVersion;
+        string? sid = SelectedSid;
+        string? type = ConfigTypeOrNull();
+        var records = new List<ListUuidEntity>();
+
+        if(!string.IsNullOrEmpty(sid) && type != null)
+        {
+            try
+            {
+                records = await _repo.GetListUuidsAsync(sid, type);
+            }
+            catch(Exception ex)
+            {
+                if(!_closed && version == _uuidLoadVersion)
+                    await Info("Не удалось загрузить список UUID:\\n" + ex.GetBaseException().Message);
+            }
+        }
+
+        if(_closed || version != _uuidLoadVersion)
+            return;
+
+        var items = new List<UuidComboItem>
+        {
+            new() { Key = null, Caption = "— Не выбран —" }
+        };
+        items.AddRange(records.Select(x => new UuidComboItem
+        {
+            Key = x.PkListUuid?.Trim(),
+            Caption = x.PkListUuid?.Trim() ?? ""
+        }));
+
+        _loadingIdentitySelection = true;
+        try
+        {
+            cbUuid.ItemsSource = items;
+            int index = items.FindIndex(x =>
+                string.Equals(x.Key, selectKey?.Trim(), StringComparison.OrdinalIgnoreCase));
+            cbUuid.SelectedIndex = index >= 0 ? index : 0;
+        }
+        finally
+        {
+            _loadingIdentitySelection = false;
+        }
+    }
+
+    private async Task ManageSidAsync()
+    {
+        if(_repo == null)
+            return;
+
+        var form = new ListSidManagerForm(_repo);
+        await form.ShowDialog(this);
+        await LoadSidsAsync(form.CreatedPkListSid ?? SelectedSid);
+        if(UuidSupported)
+            await LoadUuidsAsync(SelectedUuid);
+    }
+
+    private async Task ManageUuidAsync()
+    {
+        if(_repo == null)
+            return;
+
+        string? sid = SelectedSid;
+        if(string.IsNullOrEmpty(sid))
+        {
+            await Info("Сначала выберите SID.");
+            return;
+        }
+
+        string? type = ConfigTypeOrNull();
+        if(type == null)
+        {
+            await Info($"Тип устройства «{Device?.Name}» не поддерживается.");
+            return;
+        }
+
+        string caption = (cbSid.SelectedItem as SidComboItem)?.Caption ?? sid;
+        var form = new ListUuidManagerForm(_repo, sid, type, caption);
+        await form.ShowDialog(this);
+        await LoadUuidsAsync(form.CreatedPkListUuid ?? SelectedUuid);
+    }
+
+    private async Task<bool> ValidateIdentitySelectionAsync()
+    {
+        if(!UuidSupported)
+            return true;
+
+        if(string.IsNullOrEmpty(SelectedSid))
+        {
+            await Info("Выберите SID. Кнопка «...» открывает справочник SID.");
+            cbSid.Focus();
+            return false;
+        }
+
+        if(string.IsNullOrEmpty(SelectedUuid))
+        {
+            await Info("Выберите UUID. Кнопка «...» открывает справочник UUID.");
+            cbUuid.Focus();
+            return false;
+        }
+
+        return true;
     }
 
     private static bool IsValidIpv4(string? value) =>
@@ -324,7 +685,7 @@ internal sealed class fExecEditor : Window
 
     private async Task<bool> ValidateCommonSettingsAsync()
     {
-        if(!string.IsNullOrWhiteSpace(tbSid.Text) &&
+        if(!UuidSupported && !string.IsNullOrWhiteSpace(tbSid.Text) &&
            !System.Text.RegularExpressions.Regex.IsMatch(tbSid.Text.Trim(), "^[0-9A-Fa-f]{8}$"))
         {
             await Info("SID должен состоять из 8 шестнадцатеричных символов (0-9, A-F).");
@@ -341,6 +702,9 @@ internal sealed class fExecEditor : Window
             tbUuid.SelectAll();
             return false;
         }
+
+        if(!await ValidateIdentitySelectionAsync())
+            return false;
 
         bool hasNetworkSettings =
             !string.IsNullOrWhiteSpace(tbIp.Text) ||
@@ -585,16 +949,22 @@ internal sealed class fExecEditor : Window
                     try
                     {
                         bool commonSettingsSent = false;
+                        string? sidToWrite = UuidSupported
+                            ? SelectedSid
+                            : tbSid.Text?.Trim();
+                        string? uuidToWrite = UuidSupported
+                            ? SelectedUuid
+                            : tbUuid.Text?.Trim();
 
-                        if(!string.IsNullOrWhiteSpace(tbSid.Text))
+                        if(!string.IsNullOrWhiteSpace(sidToWrite))
                         {
-                            Svc.SetSystemId(Device!, tbSid.Text.Trim().ToUpperInvariant());
+                            Svc.SetSystemId(Device!, sidToWrite.Trim().ToUpperInvariant());
                             commonSettingsSent = true;
                         }
 
-                        if(!string.IsNullOrWhiteSpace(tbUuid.Text))
+                        if(!string.IsNullOrWhiteSpace(uuidToWrite))
                         {
-                            Svc.SetUuid(Device!, tbUuid.Text.Trim());
+                            Svc.SetUuid(Device!, uuidToWrite.Trim());
                             commonSettingsSent = true;
                         }
 
