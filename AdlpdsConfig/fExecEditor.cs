@@ -16,6 +16,8 @@ using AdlpdsConfig.Service;
 using AdlpdsConfig.Utils;
 using AdlpLib.Core;
 using AdlpLib.LiveConfig;
+using AdlpLib.Models.Devices;
+using AdlpLib.Models.Devices.Exec;
 
 namespace AdlpdsConfig;
 
@@ -44,6 +46,12 @@ internal sealed class fExecEditor : Window
     private readonly ContentControl _channelsHost = new();
     private readonly ContentControl _streamsHost = new();
     private readonly bool IsDimmer220;
+    private bool _offlineEditMode;
+    private LiveExecConfig? _offlineInitialConfig;
+    private DeviceConfigDtoBase? _offlineDevice;
+
+    /// <summary>Конфигурация, принятая пользователем в режиме редактирования из группы.</summary>
+    public LiveExecConfig? ResultConfig { get; private set; }
 
     // Общие параметры устройства.
     private readonly TextBox tbSid = new() { Width = 260, MaxLength = 8 };
@@ -107,7 +115,8 @@ internal sealed class fExecEditor : Window
         Device? device,
         Guid dbKey,
         IDeviceConfigStore? store,
-        DeviceConfigRepository? repository = null)
+        DeviceConfigRepository? repository = null,
+        bool? isDimmer220 = null)
     {
         Svc = svc;
         Device = device;
@@ -115,7 +124,7 @@ internal sealed class fExecEditor : Window
         Store = store;
         _repo = repository;
         HasDevice = device != null;
-        IsDimmer220 = LiveDeviceTypes.IsDim220(device?.Name ?? string.Empty);
+        IsDimmer220 = isDimmer220 ?? LiveDeviceTypes.IsDim220(device?.Name ?? string.Empty);
 
         Title = HasDevice
             ? $"Редактор исполнительного устройства — {Device!.Name} ({Device.Endpoint})"
@@ -133,6 +142,40 @@ internal sealed class fExecEditor : Window
 
         Opened += (_, _) => OnLoaded();
         Closed += (_, _) => _closed = true;
+    }
+
+    /// <summary>
+    /// Открывает тот же редактор без привязки к онлайн-устройству.
+    /// Конфигурация берётся из сохранённой записи группы; чтение/запись по сети отключены.
+    /// </summary>
+    public fExecEditor(
+        AdlpdsService svc,
+        DeviceConfigDtoBase source,
+        LiveExecConfig initialConfig)
+        : this(
+            svc,
+            null,
+            Guid.Empty,
+            null,
+            null,
+            source is Dimmer220ConfigDto)
+    {
+        _offlineEditMode = true;
+        _offlineDevice = source ?? throw new ArgumentNullException(nameof(source));
+        _offlineInitialConfig = initialConfig ?? throw new ArgumentNullException(nameof(initialConfig));
+
+        Title = $"Редактор исполнительного устройства — {source.Name}";
+        bClose.Content = "Сохранить";
+
+        tbSid.Text = source.PkListSid ?? string.Empty;
+        tbUuid.Text = source.PkListUuid ?? source.Uuid?.ToString("D") ?? string.Empty;
+        tbMac.Text = source.Mac ?? string.Empty;
+        tbIp.Text = source.Ip ?? string.Empty;
+        tbMask.Text = source.Mask ?? string.Empty;
+        tbGateway.Text = source.Gateway ?? string.Empty;
+
+        miSavePreset.IsEnabled = false;
+        miLoadPreset.IsEnabled = false;
     }
 
     private void BuildLayout()
@@ -215,7 +258,7 @@ internal sealed class fExecEditor : Window
         miLoadPreset.Click += async (_, _) => await LoadPresetAsync();
         miSavePreset.Click += async (_, _) => await SavePresetAsync();
 
-        bClose.Click += (_, _) => Close();
+        bClose.Click += async (_, _) => await CloseEditorAsync();
 
         miRead.IsEnabled = HasDevice;
         miWrite.IsEnabled = HasDevice;
@@ -777,15 +820,23 @@ internal sealed class fExecEditor : Window
         int block = HasDevice ? Device!.Block : 1;
         udBlock.Value = Math.Max(udBlock.Minimum, Math.Min(udBlock.Maximum, block));
 
-        var preset = Store?.GetCurrentPreset(DbKey);
-        if(preset?.Exec != null)
+        if(_offlineInitialConfig != null)
         {
-            LoadConfig(preset.Exec);
-            lStatus.Text = "Загружен текущий пресет «" + preset.PresetName + "»";
+            LoadConfig(_offlineInitialConfig);
+            lStatus.Text = "Загружена конфигурация из группы";
         }
         else
         {
-            LoadConfig(LiveConfigDefaults.CreateExecDefault(HasDevice ? Device!.Block : 1));
+            var preset = Store?.GetCurrentPreset(DbKey);
+            if(preset?.Exec != null)
+            {
+                LoadConfig(preset.Exec);
+                lStatus.Text = "Загружен текущий пресет «" + preset.PresetName + "»";
+            }
+            else
+            {
+                LoadConfig(LiveConfigDefaults.CreateExecDefault(HasDevice ? Device!.Block : 1));
+            }
         }
         UpdatePresetButton();
         ReadCommonSettings();
@@ -880,6 +931,38 @@ internal sealed class fExecEditor : Window
             cfg.IgmpAddresses = dimmer.IgmpAddresses?.ToList() ?? new();
         }
         return cfg;
+    }
+
+    private async Task CloseEditorAsync()
+    {
+        if(!_offlineEditMode)
+        {
+            Close();
+            return;
+        }
+
+        if(!await ValidateCommonSettingsAsync())
+            return;
+
+        if(_offlineDevice != null)
+        {
+            _offlineDevice.PkListSid = string.IsNullOrWhiteSpace(tbSid.Text)
+                ? null
+                : tbSid.Text.Trim();
+            _offlineDevice.PkListUuid = string.IsNullOrWhiteSpace(tbUuid.Text)
+                ? null
+                : tbUuid.Text.Trim();
+            _offlineDevice.Uuid = Guid.TryParse(tbUuid.Text?.Trim(), out var uuid)
+                ? uuid
+                : null;
+            _offlineDevice.Mac = tbMac.Text?.Trim() ?? string.Empty;
+            _offlineDevice.Ip = tbIp.Text?.Trim() ?? string.Empty;
+            _offlineDevice.Mask = tbMask.Text?.Trim() ?? string.Empty;
+            _offlineDevice.Gateway = tbGateway.Text?.Trim() ?? string.Empty;
+        }
+
+        ResultConfig = BuildConfig();
+        Close(true);
     }
 
     private static void Clamp(NumericUpDown control, int value) =>
