@@ -623,6 +623,60 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         }
     }
 
+    /// <summary>
+    /// Отдельно выставляет DIM220 DeviceFirmware=0 — флаг запроса прошивки.
+    /// Это не команда сохранения конфигурации.
+    /// </summary>
+    public async Task<(bool Success, string? Error)> RequestDim220FirmwareAsync(
+        string address,
+        int port,
+        CancellationToken cancellationToken = default)
+    {
+        var device = FindDevice(address, port);
+        if(device is null || !LiveDeviceTypes.IsDim220(device.Name ?? string.Empty))
+            return (false, "Устройство DIM220 недоступно.");
+
+        LiveConfigModule? live;
+        lock(_sync)
+            live = _started ? _live : null;
+
+        if(live is null)
+            return (false, "Сетевое ядро ADL недоступно.");
+
+        var firmwareRequest = new ParamDataField(
+            new ParamDataId(
+                ObjectCode.PARAM_OBJECT_DEVICE,
+                0,
+                0,
+                ParamCode.DeviceFirmware),
+            new ParamDataValue((byte)0));
+
+        var completion = new TaskCompletionSource<(bool, string?)>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        bool sent = live.WriteParameters(
+            device.Endpoint!,
+            new[] { firmwareRequest },
+            (_, ok) => completion.TrySetResult(ok
+                ? (true, null)
+                : (false, "DIM220 отклонил флаг запроса прошивки.")),
+            5000);
+
+        if(!sent)
+            return (false, "Не удалось отправить DeviceFirmware=0.");
+
+        try
+        {
+            return await completion.Task.WaitAsync(
+                TimeSpan.FromSeconds(10),
+                cancellationToken);
+        }
+        catch(TimeoutException)
+        {
+            return (false, "DIM220 не подтвердил DeviceFirmware=0.");
+        }
+    }
+
     public async Task<(bool Success, string? Error)> WriteControlConfigAsync(
         string address, int port, LiveControlConfig config, CancellationToken cancellationToken = default)
     {
