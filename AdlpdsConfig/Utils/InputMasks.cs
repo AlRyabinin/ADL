@@ -25,14 +25,18 @@ public static class InputMasks
     public static void AttachUuid(TextBox textBox) =>
         AttachFormatter(textBox, NormalizeUuid);
 
-    /// <summary>Разрешает ввод только 13 цифр серийного номера.</summary>
+    /// <summary>Оставляет цифры и автоматически вставляет разделители SN.</summary>
     public static void AttachSerialNumber(TextBox textBox) =>
         AttachFormatter(textBox, NormalizeSerialNumberDigits);
 
-    /// <summary>Преобразует 13 цифр в формат SN :NNN-NNNN-NNNNNN для БД и генератора UUID.</summary>
+    /// <summary>Преобразует отображаемый SN в формат SN :NNN-NNNN-NNNNNN для БД и генератора UUID.</summary>
     public static string FormatSerialNumber(string? value)
     {
-        string digits = NormalizeSerialNumberDigits(value ?? string.Empty);
+        string digits = new((value ?? string.Empty)
+            .Where(ch => ch is >= '0' and <= '9')
+            .Take(13)
+            .ToArray());
+
         return digits.Length == 13
             ? $"SN :{digits[..3]}-{digits.Substring(3, 4)}-{digits.Substring(7, 6)}"
             : string.Empty;
