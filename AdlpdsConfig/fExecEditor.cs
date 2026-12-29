@@ -471,10 +471,7 @@ internal sealed class fExecEditor : Window
         }
 
         if(!sidExists)
-        {
-            await Info($"SID {sid} отсутствует в справочнике БД. Добавьте его через менеджер SID.");
             return;
-        }
 
         _loadingIdentitySelection = true;
         try
