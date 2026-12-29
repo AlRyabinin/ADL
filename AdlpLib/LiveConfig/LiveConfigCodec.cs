@@ -304,7 +304,10 @@ foreach (var F in Fields)
         {
             var items = new List<GetParamItem>();
 
+            items.Add(new GetParamItem(DeviceId(ParamCode.CoreVersion), ParamDataType.PARAM_DATA_TYPE_STR));
             items.Add(new GetParamItem(DeviceId(ParamCode.DeviceName), ParamDataType.PARAM_DATA_TYPE_STR));
+            items.Add(new GetParamItem(DeviceId(ParamCode.DeviceConfiguration), ParamDataType.PARAM_DATA_TYPE_U8));
+            items.Add(new GetParamItem(DeviceId(ParamCode.DeviceFirmware), ParamDataType.PARAM_DATA_TYPE_U8));
             items.Add(new GetParamItem(DeviceId(ParamCode.DeviceBlock), ParamDataType.PARAM_DATA_TYPE_U16));
             items.Add(new GetParamItem(DeviceId(ParamCode.DeviceStartChannel), ParamDataType.PARAM_DATA_TYPE_U16));
 
@@ -379,6 +382,11 @@ foreach (var F in Fields)
                 {
                     switch (id.Param)
                     {
+                        case ParamCode.CoreVersion:
+                            if (value.DataType == ParamDataType.PARAM_DATA_TYPE_STR)
+                                Config.CoreVersion = value.GetSTRValue();
+                            break;
+
                         case ParamCode.DeviceName:
                             if (value.DataType == ParamDataType.PARAM_DATA_TYPE_STR)
                                 Config.DeviceName = value.GetSTRValue();
@@ -387,6 +395,14 @@ foreach (var F in Fields)
                         case ParamCode.DeviceBlock:
                             if (value.DataType == ParamDataType.PARAM_DATA_TYPE_U16)
                                 Config.DeviceBlock = value.GetU16Value();
+                            break;
+
+                        case ParamCode.DeviceConfiguration:
+                            Config.ConfigurationState = value.GetU8Value();
+                            break;
+
+                        case ParamCode.DeviceFirmware:
+                            Config.FirmwareRequestFlag = value.GetU8Value();
                             break;
 
                         case ParamCode.DeviceStartChannel:
