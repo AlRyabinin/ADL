@@ -848,7 +848,8 @@ internal sealed partial class MainViewModel : ViewModelBase
                 await _devicesGroupRepository.SaveAsync(new DevicesGroupDto { Name = nameDialog.GroupName });
             }
 
-            await Dialogs.ShowLegacyAsync(new miDevicesGroup(_devicesGroupRepository, repo));
+            await Dialogs.ShowDialogAsync(
+                new DevicesGroupViewModel(Dialogs, _devicesGroupRepository, repo));
         }
         catch(Exception ex)
         {
