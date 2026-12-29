@@ -4,6 +4,7 @@ using ADL.Server.Services;
 using Microsoft.JSInterop;
 using MudBlazor;
 using System.Text;
+using System.Collections.Concurrent;
 
 namespace ADL.Server.Components.Pages;
 
@@ -28,6 +29,16 @@ public partial class Devices
     private readonly Dictionary<string, CachedDevice> _deviceCache =
         new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Устройства, для которых уже выполняется чтение MAC через ADLPDS.</summary>
+    private readonly ConcurrentDictionary<string, byte> _macReadsInProgress =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Время следующей повторной попытки, если устройство не вернуло MAC.</summary>
+    private readonly ConcurrentDictionary<string, DateTime> _macReadRetryAfter =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly TimeSpan MacReadRetryInterval = TimeSpan.FromSeconds(30);
+
     private bool _running;
     private bool _canViewConfig;
     private bool _canExportConfig;
@@ -47,9 +58,9 @@ public partial class Devices
             await PermissionGate.IsAllowedAsync(AdlPermissions.ConfigExport);
 
         _lastRuntimeError = Runtime.LastError;
-        RefreshSnapshot();
 
         _cts = new CancellationTokenSource();
+        RefreshSnapshot();
         _refreshTask = RefreshLoopAsync(_cts.Token);
     }
 
@@ -106,6 +117,9 @@ public partial class Devices
             var key = GetDeviceKey(device);
             currentKeys.Add(key);
 
+            if(string.IsNullOrWhiteSpace(device.MacAddress))
+                QueueMacAddressRead(device, key);
+
             if (_deviceCache.TryGetValue(key, out var cached))
             {
                 cached.Device = device;
@@ -150,6 +164,69 @@ public partial class Devices
     }
 
     /// <summary>
+    /// Запускает однократное чтение MAC-адреса, если его ещё нет в снимке устройства.
+    /// </summary>
+    private void QueueMacAddressRead(DeviceSnapshot device, string key)
+    {
+        if(_cts is null || _cts.IsCancellationRequested)
+            return;
+
+        if(_macReadRetryAfter.TryGetValue(key, out var retryAfter))
+        {
+            if(retryAfter > DateTime.UtcNow)
+                return;
+
+            _macReadRetryAfter.TryRemove(key, out _);
+        }
+
+        if(!_macReadsInProgress.TryAdd(key, 0))
+            return;
+
+        _ = ReadMacAddressAsync(device, key, _cts.Token);
+    }
+
+    private async Task ReadMacAddressAsync(
+        DeviceSnapshot device,
+        string key,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var (mac, _) = await Runtime.ReadDeviceMacAddressAsync(
+                device.Address,
+                device.Port,
+                cancellationToken);
+
+            if(!string.IsNullOrWhiteSpace(mac))
+                Runtime.RegisterDeviceMac(device.Uuid, device.Block, mac);
+            else
+                _macReadRetryAfter[key] = DateTime.UtcNow.Add(MacReadRetryInterval);
+
+            await InvokeAsync(() =>
+            {
+                if(RefreshSnapshot())
+                    StateHasChanged();
+            });
+        }
+        catch(OperationCanceledException) when(cancellationToken.IsCancellationRequested)
+        {
+            // Страница закрыта.
+        }
+        catch(ObjectDisposedException)
+        {
+            // Компонент уже освобождён.
+        }
+        catch
+        {
+            _macReadRetryAfter[key] = DateTime.UtcNow.Add(MacReadRetryInterval);
+        }
+        finally
+        {
+            _macReadsInProgress.TryRemove(key, out _);
+        }
+    }
+
+    /// <summary>
     /// Принудительно обновляет таблицу по нажатию кнопки.
     /// </summary>
     private Task Refresh()
@@ -189,6 +266,7 @@ public partial class Devices
                 !string.Equals(a.Device.Type, b.Device.Type, StringComparison.Ordinal) ||
                 a.Device.SystemId != b.Device.SystemId ||
                 a.Device.Uuid != b.Device.Uuid ||
+                !string.Equals(a.Device.MacAddress, b.Device.MacAddress, StringComparison.OrdinalIgnoreCase) ||
                 a.Device.Block != b.Device.Block)
             {
                 return false;
