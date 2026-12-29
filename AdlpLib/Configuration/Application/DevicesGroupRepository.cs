@@ -1,7 +1,6 @@
 ﻿using AdlpLib.Models.Devices;
 using AdlpLib.Models.DevicesGroup;
 using AdlpLib.Persistence;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using MySql.Data.MySqlClient;
 using System;
@@ -26,14 +25,12 @@ namespace AdlpLib.Configuration.Application
     }
 
     /// <summary>
-    /// Асинхронный репозиторий групп устройств. Работает и с SQLite, и с MySQL
-    /// в зависимости от <see cref="DatabaseType"/>. Группа ссылается на устройства
+    /// Асинхронный репозиторий групп устройств для MySQL. Группа ссылается на устройства
     /// по Id (таблица DeviceGroupDevices), сами конфиги — в DeviceConfigRepository.
     /// </summary>
     public class DevicesGroupRepository
     {
         private readonly string _connectionString;
-        private readonly DatabaseType _dbType;
         private readonly DeviceConfigRepository _deviceRepo;
 
         public DevicesGroupRepository(string connectionString, DatabaseType dbType)
@@ -42,9 +39,13 @@ namespace AdlpLib.Configuration.Application
         public DevicesGroupRepository(string connectionString, DatabaseType dbType,
                                       DeviceConfigRepository deviceRepo)
         {
-            _connectionString = connectionString;
-            _dbType = dbType;
-            _deviceRepo = deviceRepo ?? new DeviceConfigRepository(connectionString, dbType);
+            if(dbType != DatabaseType.MySQL)
+                throw new NotSupportedException("ADL поддерживает только MySQL.");
+
+            _connectionString = string.IsNullOrWhiteSpace(connectionString)
+                ? throw new ArgumentException("Строка подключения MySQL не задана.", nameof(connectionString))
+                : connectionString;
+            _deviceRepo = deviceRepo ?? new DeviceConfigRepository(connectionString, DatabaseType.MySQL);
         }
 
         // =========================================================================
@@ -71,90 +72,53 @@ namespace AdlpLib.Configuration.Application
 
         private async Task EnsureAuditColumnsAsync(DbConnection conn, CancellationToken ct)
         {
-            var needed = new (string Name, string SqliteType, string MySqlType)[]
+            var needed = new (string Name, string MySqlType)[]
             {
-                ("CreatedAt", "TEXT",         "DATETIME"),
-                ("CreatedBy", "TEXT",         "VARCHAR(100)"),
-                ("UpdatedAt", "TEXT",         "DATETIME"),
-                ("UpdatedBy", "TEXT",         "VARCHAR(100)")
+                ("CreatedAt", "DATETIME"),
+                ("CreatedBy", "VARCHAR(100)"),
+                ("UpdatedAt", "DATETIME"),
+                ("UpdatedBy", "VARCHAR(100)")
             };
 
             var existing = await GetTableColumnsAsync(conn, "DeviceGroups", ct)
                 .ConfigureAwait(false);
 
-            foreach(var (name, sqliteType, mySqlType) in needed)
+            foreach(var (name, mySqlType) in needed)
             {
-                if(existing.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
+                if(existing.Contains(name, StringComparer.OrdinalIgnoreCase))
+                    continue;
 
                 await using var cmd = conn.CreateCommand();
-                cmd.CommandText = _dbType == DatabaseType.SQLite
-                    ? $"ALTER TABLE DeviceGroups ADD COLUMN {name} {sqliteType} NULL;"
-                    : $"ALTER TABLE DeviceGroups ADD COLUMN `{name}` {mySqlType} NULL;";
+                cmd.CommandText = $"ALTER TABLE DeviceGroups ADD COLUMN `{name}` {mySqlType} NULL;";
                 await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
             }
         }
 
         private async Task EnsureAuditTriggersAsync(DbConnection conn, CancellationToken ct)
         {
-            if(_dbType == DatabaseType.MySQL)
-            {
-                await ExecNoTxAsync(conn,
-                    "DROP TRIGGER IF EXISTS trg_devicegroups_bi;", ct).ConfigureAwait(false);
-                await ExecNoTxAsync(conn, @"
-            CREATE TRIGGER trg_devicegroups_bi
-            BEFORE INSERT ON DeviceGroups
-            FOR EACH ROW
-            BEGIN
-                SET NEW.CreatedAt = UTC_TIMESTAMP();
-                SET NEW.UpdatedAt = UTC_TIMESTAMP();
-                SET NEW.CreatedBy = COALESCE(@app_user, USER());
-                SET NEW.UpdatedBy = COALESCE(@app_user, USER());
-            END;", ct).ConfigureAwait(false);
+            await ExecNoTxAsync(conn, "DROP TRIGGER IF EXISTS trg_devicegroups_bi;", ct).ConfigureAwait(false);
+            await ExecNoTxAsync(conn, @"
+                CREATE TRIGGER trg_devicegroups_bi
+                BEFORE INSERT ON DeviceGroups
+                FOR EACH ROW
+                BEGIN
+                    SET NEW.CreatedAt = UTC_TIMESTAMP();
+                    SET NEW.UpdatedAt = UTC_TIMESTAMP();
+                    SET NEW.CreatedBy = COALESCE(@app_user, USER());
+                    SET NEW.UpdatedBy = COALESCE(@app_user, USER());
+                END;", ct).ConfigureAwait(false);
 
-                await ExecNoTxAsync(conn,
-                    "DROP TRIGGER IF EXISTS trg_devicegroups_bu;", ct).ConfigureAwait(false);
-                await ExecNoTxAsync(conn, @"
-            CREATE TRIGGER trg_devicegroups_bu
-            BEFORE UPDATE ON DeviceGroups
-            FOR EACH ROW
-            BEGIN
-                SET NEW.UpdatedAt = UTC_TIMESTAMP();
-                SET NEW.UpdatedBy = COALESCE(@app_user, USER());
-                SET NEW.CreatedAt = OLD.CreatedAt;
-                SET NEW.CreatedBy = OLD.CreatedBy;
-            END;", ct).ConfigureAwait(false);
-            }
-            else // SQLite
-            {
-                await ExecNoTxAsync(conn,
-                    "DROP TRIGGER IF EXISTS trg_devicegroups_ai;", ct).ConfigureAwait(false);
-                await ExecNoTxAsync(conn, @"
-            CREATE TRIGGER trg_devicegroups_ai
-            AFTER INSERT ON DeviceGroups
-            FOR EACH ROW
-            BEGIN
-                UPDATE DeviceGroups
-                   SET CreatedAt = datetime('now'),
-                       UpdatedAt = datetime('now'),
-                       CreatedBy = COALESCE((SELECT value FROM _audit_context WHERE key = 'user'), ''),
-                       UpdatedBy = COALESCE((SELECT value FROM _audit_context WHERE key = 'user'), '')
-                 WHERE Id = NEW.Id;
-            END;", ct).ConfigureAwait(false);
-
-                await ExecNoTxAsync(conn,
-                    "DROP TRIGGER IF EXISTS trg_devicegroups_au;", ct).ConfigureAwait(false);
-                await ExecNoTxAsync(conn, @"
-            CREATE TRIGGER trg_devicegroups_au
-            AFTER UPDATE ON DeviceGroups
-            FOR EACH ROW
-            WHEN NEW.UpdatedAt IS OLD.UpdatedAt
-            BEGIN
-                UPDATE DeviceGroups
-                   SET UpdatedAt = datetime('now'),
-                       UpdatedBy = COALESCE((SELECT value FROM _audit_context WHERE key = 'user'), '')
-                 WHERE Id = NEW.Id;
-            END;", ct).ConfigureAwait(false);
-            }
+            await ExecNoTxAsync(conn, "DROP TRIGGER IF EXISTS trg_devicegroups_bu;", ct).ConfigureAwait(false);
+            await ExecNoTxAsync(conn, @"
+                CREATE TRIGGER trg_devicegroups_bu
+                BEFORE UPDATE ON DeviceGroups
+                FOR EACH ROW
+                BEGIN
+                    SET NEW.UpdatedAt = UTC_TIMESTAMP();
+                    SET NEW.UpdatedBy = COALESCE(@app_user, USER());
+                    SET NEW.CreatedAt = OLD.CreatedAt;
+                    SET NEW.CreatedBy = OLD.CreatedBy;
+                END;", ct).ConfigureAwait(false);
         }
 
         private async Task ValidateSchemaAsync(DbConnection conn, CancellationToken ct)
@@ -188,24 +152,16 @@ namespace AdlpLib.Configuration.Application
                                                               CancellationToken ct)
         {
             await using var cmd = conn.CreateCommand();
-            cmd.CommandText = _dbType == DatabaseType.SQLite
-                ? $"PRAGMA table_info({table});"
-                : $@"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-                       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '{table}';";
+            cmd.CommandText = $@"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+                               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '{table}';";
 
             var list = new List<string>();
             await using var r = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
             while(await r.ReadAsync(ct).ConfigureAwait(false))
-                list.Add(_dbType == DatabaseType.SQLite ? r.GetString(1) : r.GetString(0));
+                list.Add(r.GetString(0));
             return list;
         }
 
-        private IReadOnlyList<string> GetDdlBatches() => _dbType switch
-        {
-            DatabaseType.SQLite => SqliteDdl,
-            DatabaseType.MySQL => MySqlDdl,
-            _ => throw new NotSupportedException($"Тип БД {_dbType} не поддержан.")
-        };
 
         // =========================================================================
         //  СОХРАНЕНИЕ / ЗАГРУЗКА
@@ -421,15 +377,8 @@ namespace AdlpLib.Configuration.Application
         {
             await using var conn = await OpenConnectionAsync(ct).ConfigureAwait(false);
 
-            if(_dbType == DatabaseType.SQLite)
+            await using(var pragma = conn.CreateCommand())
             {
-                await using var pragma = conn.CreateCommand();
-                pragma.CommandText = "PRAGMA foreign_keys = OFF;";
-                await pragma.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-            }
-            else
-            {
-                await using var pragma = conn.CreateCommand();
                 pragma.CommandText = "SET FOREIGN_KEY_CHECKS = 0;";
                 await pragma.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
             }
@@ -437,21 +386,12 @@ namespace AdlpLib.Configuration.Application
             foreach(var table in new[] { "DeviceGroupDevices", "DeviceGroups" })
             {
                 await using var cmd = conn.CreateCommand();
-                cmd.CommandText = _dbType == DatabaseType.SQLite
-                    ? $"DROP TABLE IF EXISTS {table};"
-                    : $"DROP TABLE IF EXISTS `{table}`;";
+                cmd.CommandText = $"DROP TABLE IF EXISTS `{table}`;";
                 await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
             }
 
-            if(_dbType == DatabaseType.SQLite)
+            await using(var pragma = conn.CreateCommand())
             {
-                await using var pragma = conn.CreateCommand();
-                pragma.CommandText = "PRAGMA foreign_keys = ON;";
-                await pragma.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-            }
-            else
-            {
-                await using var pragma = conn.CreateCommand();
                 pragma.CommandText = "SET FOREIGN_KEY_CHECKS = 1;";
                 await pragma.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
             }
@@ -514,42 +454,13 @@ namespace AdlpLib.Configuration.Application
 
         private async Task<DbConnection> OpenConnectionAsync(CancellationToken ct)
         {
-            DbConnection conn = _dbType switch
-            {
-                DatabaseType.SQLite => new SqliteConnection(_connectionString),
-                DatabaseType.MySQL => new MySqlConnection(_connectionString),
-                _ => throw new NotSupportedException()
-            };
-
+            DbConnection conn = new MySqlConnection(_connectionString);
             await conn.OpenAsync(ct).ConfigureAwait(false);
 
-            string userName = Environment.UserName;
-
-            if(_dbType == DatabaseType.SQLite)
-            {
-                await using(var pragma = conn.CreateCommand())
-                {
-                    pragma.CommandText = "PRAGMA foreign_keys = ON;";
-                    await pragma.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-                }
-
-                await using(var cmd = conn.CreateCommand())
-                {
-                    cmd.CommandText = @"
-                        CREATE TABLE IF NOT EXISTS _audit_context (key TEXT PRIMARY KEY, value TEXT);
-                        INSERT OR REPLACE INTO _audit_context (key, value) VALUES ('user', @u);";
-                    AddParam(cmd, "@u", userName);
-                    await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-                }
-            }
-            else
-            {
-                await using var cmd = conn.CreateCommand();
-                cmd.CommandText = "SET @app_user = @u;";
-                AddParam(cmd, "@u", userName);
-                await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-            }
-
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SET @app_user = @u;";
+            AddParam(cmd, "@u", Environment.UserName);
+            await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
             return conn;
         }
 
@@ -558,9 +469,7 @@ namespace AdlpLib.Configuration.Application
         {
             await using var cmd = conn.CreateCommand();
             cmd.Transaction = tx;
-            cmd.CommandText = _dbType == DatabaseType.SQLite
-                ? "SELECT last_insert_rowid();"
-                : "SELECT LAST_INSERT_ID();";
+            cmd.CommandText = "SELECT LAST_INSERT_ID();";
             var result = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
             return Convert.ToInt64(result);
         }
@@ -615,48 +524,5 @@ namespace AdlpLib.Configuration.Application
         //  DDL
         // =========================================================================
 
-        private static readonly string[] SqliteDdl =
-        {
-            @"CREATE TABLE IF NOT EXISTS DeviceGroups (
-                Id          INTEGER PRIMARY KEY AUTOINCREMENT,
-                Name        TEXT NOT NULL DEFAULT '',
-                CreatedAt   TEXT NULL,
-                CreatedBy   TEXT NULL,
-                UpdatedAt   TEXT NULL,
-                UpdatedBy   TEXT NULL
-            );",
-
-            @"CREATE TABLE IF NOT EXISTS DeviceGroupDevices (
-                GroupId   INTEGER NOT NULL,
-                DeviceId  INTEGER NOT NULL,
-                Position  INTEGER NOT NULL DEFAULT 0,
-                PRIMARY KEY (GroupId, DeviceId),
-                FOREIGN KEY (GroupId)  REFERENCES DeviceGroups(Id) ON DELETE CASCADE,
-                FOREIGN KEY (DeviceId) REFERENCES Devices(Id)      ON DELETE CASCADE
-            );"
-        };
-
-        private static readonly string[] MySqlDdl =
-        {
-            @"CREATE TABLE IF NOT EXISTS DeviceGroups (
-                Id          INT AUTO_INCREMENT PRIMARY KEY,
-                Name        VARCHAR(255) NOT NULL DEFAULT '',
-                CreatedAt   DATETIME     NULL,
-                CreatedBy   VARCHAR(100) NULL,
-                UpdatedAt   DATETIME     NULL,
-                UpdatedBy   VARCHAR(100) NULL
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
-
-            @"CREATE TABLE IF NOT EXISTS DeviceGroupDevices (
-                GroupId   INT NOT NULL,
-                DeviceId  INT NOT NULL,
-                Position  INT NOT NULL DEFAULT 0,
-                PRIMARY KEY (GroupId, DeviceId),
-                CONSTRAINT fk_dgd_group  FOREIGN KEY (GroupId)
-                    REFERENCES DeviceGroups(Id) ON DELETE CASCADE,
-                CONSTRAINT fk_dgd_device FOREIGN KEY (DeviceId)
-                    REFERENCES Devices(Id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
-        };
     }
 }
