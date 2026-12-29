@@ -25,11 +25,6 @@ public sealed class AdlDataPaths
     public string ConfigurationDirectory { get; }
 
     /// <summary>
-    /// Каталог локальной базы данных SQLite.
-    /// </summary>
-    public string DatabaseDirectory { get; }
-
-    /// <summary>
     /// Каталог настроек сетевого взаимодействия ADL.
     /// </summary>
     public string NetworkDirectory { get; }
@@ -54,16 +49,10 @@ public sealed class AdlDataPaths
     /// </summary>
     public string NetworkSettingsFilePath { get; }
 
-    /// <summary>
-    /// Полный путь к локальному файлу SQLite по умолчанию.
-    /// </summary>
-    public string SqliteDatabaseFilePath { get; }
-
     private AdlDataPaths(string rootDirectory, string contentRootDirectory)
     {
         RootDirectory = Path.GetFullPath(rootDirectory);
         ConfigurationDirectory = Path.Combine(RootDirectory, "Configuration");
-        DatabaseDirectory = Path.Combine(RootDirectory, "Database");
         NetworkDirectory = Path.Combine(RootDirectory, "Network");
         LogsDirectory = Path.Combine(RootDirectory, "Logs");
         BackupsDirectory = Path.Combine(RootDirectory, "Backups");
@@ -76,31 +65,8 @@ public sealed class AdlDataPaths
             NetworkDirectory,
             "networksettings.json");
 
-        SqliteDatabaseFilePath = Path.Combine(
-            DatabaseDirectory,
-            "adl.db");
-
         CreateDirectories();
         MigrateLegacyFiles(contentRootDirectory);
-    }
-
-    /// <summary>
-    /// Преобразует путь к файлу данных в абсолютный путь.
-    /// Относительные пути отсчитываются от корневого каталога данных ADL.
-    /// </summary>
-    /// <param name="path">Абсолютный или относительный путь.</param>
-    /// <returns>Абсолютный путь к файлу.</returns>
-    public string ResolvePath(string path)
-    {
-        if(string.IsNullOrWhiteSpace(path))
-            throw new ArgumentException("Путь к файлу не задан.", nameof(path));
-
-        if(string.Equals(path, ":memory:", StringComparison.OrdinalIgnoreCase))
-            return path;
-
-        return Path.IsPathRooted(path)
-            ? Path.GetFullPath(path)
-            : Path.GetFullPath(Path.Combine(RootDirectory, path));
     }
 
     /// <summary>
@@ -151,7 +117,6 @@ public sealed class AdlDataPaths
     private void CreateDirectories()
     {
         Directory.CreateDirectory(ConfigurationDirectory);
-        Directory.CreateDirectory(DatabaseDirectory);
         Directory.CreateDirectory(NetworkDirectory);
         Directory.CreateDirectory(LogsDirectory);
         Directory.CreateDirectory(BackupsDirectory);
@@ -175,10 +140,6 @@ public sealed class AdlDataPaths
             Path.Combine(contentRootDirectory, "Data", "networksettings.json"),
             Path.Combine(contentRootDirectory, "networksettings.json"));
 
-        CopyFirstNonEmptyFile(
-            SqliteDatabaseFilePath,
-            Path.Combine(contentRootDirectory, "data", "adl.db"),
-            Path.Combine(contentRootDirectory, "Data", "adl.db"));
     }
 
     /// <summary>
@@ -195,31 +156,6 @@ public sealed class AdlDataPaths
         {
             if(!File.Exists(sourcePath) || PathsEqual(sourcePath, destinationPath))
                 continue;
-
-            Directory.CreateDirectory(Path.GetDirectoryName(destinationPath)!);
-            File.Copy(sourcePath, destinationPath, overwrite: false);
-            return;
-        }
-    }
-
-    /// <summary>
-    /// Копирует первый найденный непустой файл, если целевой файл ещё не существует.
-    /// </summary>
-    private static void CopyFirstNonEmptyFile(
-        string destinationPath,
-        params string[] sourcePaths)
-    {
-        if(File.Exists(destinationPath))
-            return;
-
-        foreach(var sourcePath in sourcePaths)
-        {
-            if(!File.Exists(sourcePath) ||
-               PathsEqual(sourcePath, destinationPath) ||
-               new FileInfo(sourcePath).Length == 0)
-            {
-                continue;
-            }
 
             Directory.CreateDirectory(Path.GetDirectoryName(destinationPath)!);
             File.Copy(sourcePath, destinationPath, overwrite: false);
