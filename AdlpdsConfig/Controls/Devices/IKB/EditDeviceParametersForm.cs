@@ -303,10 +303,49 @@ public sealed class EditDeviceParametersForm : Window
             FontWeight = Avalonia.Media.FontWeight.Bold,
             Margin = new Thickness(0, 8, 0, 0)
         });
-        AddNumberRow("0 — Broadcast, 1 — Multicast:", dimmer.StatusTransport, 0, 1,
-            x => udDimmerStatusTransport = x);
-        AddTextRow("Multicast-адрес статусов:", dimmer.StatusMulticastAddress,
-            x => txtDimmerStatusMulticast = x);
+        var statusTable = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("260,*"),
+            RowSpacing = 8
+        };
+        statusTable.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        statusTable.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+
+        var transportLabel = new TextBlock
+        {
+            Text = "0 — Broadcast, 1 — Multicast:",
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        udDimmerStatusTransport = new NumericUpDown
+        {
+            Minimum = 0,
+            Maximum = 1,
+            Value = Math.Max(0, Math.Min(1, dimmer.StatusTransport)),
+            Increment = 1,
+            FormatString = "0",
+            Width = 160
+        };
+        var multicastLabel = new TextBlock
+        {
+            Text = "Multicast-адрес статусов:",
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        txtDimmerStatusMulticast = new TextBox
+        {
+            Text = dimmer.StatusMulticastAddress ?? string.Empty
+        };
+
+        Grid.SetRow(transportLabel, 0);
+        Grid.SetRow(udDimmerStatusTransport, 0);
+        Grid.SetColumn(udDimmerStatusTransport, 1);
+        Grid.SetRow(multicastLabel, 1);
+        Grid.SetRow(txtDimmerStatusMulticast, 1);
+        Grid.SetColumn(txtDimmerStatusMulticast, 1);
+        statusTable.Children.Add(transportLabel);
+        statusTable.Children.Add(udDimmerStatusTransport);
+        statusTable.Children.Add(multicastLabel);
+        statusTable.Children.Add(txtDimmerStatusMulticast);
+        panel.Children.Add(statusTable);
 
         return new ScrollViewer { Content = panel };
     }
