@@ -12,7 +12,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microting.EntityFrameworkCore.MySql.Infrastructure;
 using MudBlazor.Services;
@@ -76,50 +75,29 @@ builder.Configuration.AddJsonFile(
     reloadOnChange: false);
 
 var dbProvider = builder.Configuration["Database:Provider"] ?? "MySQL";
+if(!string.Equals(dbProvider, "MySQL", StringComparison.OrdinalIgnoreCase))
+    throw new NotSupportedException(
+        $"Неподдерживаемый провайдер БД '{dbProvider}'. ADL.Server использует только MySQL.");
+
 var connectionString = builder.Configuration.GetConnectionString("Adl");
-if(string.Equals(dbProvider, "MySQL", StringComparison.OrdinalIgnoreCase))
+if(string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException(
+        "ConnectionStrings:Adl is required when Database:Provider=MySQL.");
+
+builder.Services.AddDbContextFactory<AdlpDbContext>(options =>
 {
-    if(string.IsNullOrWhiteSpace(connectionString))
-        throw new InvalidOperationException("ConnectionStrings:Adl is required when Database:Provider=MySQL.");
-    builder.Services.AddDbContextFactory<AdlpDbContext>(options =>
+    var csb = new MySqlConnector.MySqlConnectionStringBuilder(connectionString)
     {
-        var csb = new MySqlConnector.MySqlConnectionStringBuilder(connectionString)
-        {
-            GuidFormat = MySqlConnector.MySqlGuidFormat.None
-        };
-        options.UseMySql(csb.ConnectionString,
-            new MySqlServerVersion(new Version(8, 4, 0)),
-            mysql => mysql.MigrationsAssembly(typeof(AdlpDbContext).Assembly.FullName));
-    });
-}
-else
-{
-    var sqliteConnection = string.IsNullOrWhiteSpace(connectionString)
-        ? new SqliteConnectionStringBuilder
-        {
-            DataSource = dataPaths.SqliteDatabaseFilePath,
-            ForeignKeys = true
-        }
-        : new SqliteConnectionStringBuilder(connectionString);
-
-    if(!string.Equals(sqliteConnection.DataSource, ":memory:", StringComparison.OrdinalIgnoreCase))
-        sqliteConnection.DataSource = dataPaths.ResolvePath(sqliteConnection.DataSource);
-
-    sqliteConnection.ForeignKeys = true;
-    connectionString = sqliteConnection.ConnectionString;
-
-    builder.Services.AddDbContextFactory<AdlpDbContext>(options =>
-        options.UseSqlite(connectionString,
-            sqlite => sqlite.MigrationsAssembly(typeof(AdlpDbContext).Assembly.FullName)));
-}
-
-var deviceConfigDatabaseType =
-    string.Equals(dbProvider, "MySQL", StringComparison.OrdinalIgnoreCase)
-        ? DatabaseType.MySQL
-        : DatabaseType.SQLite;
+        GuidFormat = MySqlConnector.MySqlGuidFormat.None
+    };
+    options.UseMySql(
+        csb.ConnectionString,
+        new MySqlServerVersion(new Version(8, 4, 0)),
+        mysql => mysql.MigrationsAssembly(typeof(AdlpDbContext).Assembly.FullName));
+});
 
 builder.Services.AddScoped(_ =>
-    new DeviceConfigRepository(connectionString!, deviceConfigDatabaseType));
+    new DeviceConfigRepository(connectionString, DatabaseType.MySQL));
 
 builder.Services.AddScoped<DeviceConfigFileService>();
 
