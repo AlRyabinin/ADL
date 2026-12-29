@@ -345,6 +345,34 @@ public partial class DeviceConfigDialog
 
         switch(config)
         {
+            case Dimmer220ConfigDto dimmer:
+                {
+                    _exec = new LiveExecConfig
+                    {
+                        Block = dimmer.Block > 0 ? dimmer.Block : Math.Max(1, Device.Block),
+                        StartChannel = int.TryParse(dimmer.BaseChannel, out var startChannel)
+                            ? startChannel
+                            : 0,
+                        DeviceName = dimmer.DeviceName,
+                        DeviceBlock = dimmer.DeviceBlock > 0 ? dimmer.DeviceBlock : Math.Max(1, Device.Block),
+                        TargetTemperature = dimmer.TargetTemperature,
+                        ArtnetNet2Enabled = dimmer.ArtnetNet2Enabled,
+                        ArtnetNet10Enabled = dimmer.ArtnetNet10Enabled,
+                        ArtnetNet2Address = dimmer.ArtnetNet2Address,
+                        ArtnetNet2Netmask = dimmer.ArtnetNet2Netmask,
+                        ArtnetNet10Address = dimmer.ArtnetNet10Address,
+                        ArtnetNet10Netmask = dimmer.ArtnetNet10Netmask,
+                        StatusTransport = dimmer.StatusTransport,
+                        StatusMulticastAddress = dimmer.StatusMulticastAddress,
+                        IgmpAddresses = dimmer.IgmpAddresses?.ToList() ?? new(),
+                        Channels = dimmer.Channels?.ToList() ?? new(),
+                        Streams = dimmer.Streams?.ToList() ?? new()
+                    };
+
+                    UpdateExecBlock();
+                    break;
+                }
+
             case ExecConfigDto exec:
                 {
                     _exec = new LiveExecConfig
