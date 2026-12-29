@@ -186,8 +186,17 @@ namespace AdlpLib.LiveConfig
         /// <summary>Параметр DeviceBlock DIM220, независимый от базового канала.</summary>
         public int DeviceBlock { get; set; } = 1;
 
+        /// <summary>Версия ядра ADLPDS (CoreVersion), только чтение.</summary>
+        public string CoreVersion { get; set; } = "";
+
         /// <summary>Имя DIM220 (DeviceName).</summary>
         public string DeviceName { get; set; } = "";
+
+        /// <summary>Состояние DeviceConfiguration, считанное с устройства.</summary>
+        public int ConfigurationState { get; set; }
+
+        /// <summary>Флаг DeviceFirmware, считанный с устройства. Не является командой сохранения.</summary>
+        public int FirmwareRequestFlag { get; set; }
 
         /// <summary>Целевая температура DIM220, °C (0..60).</summary>
         public int TargetTemperature { get; set; } = 45;
