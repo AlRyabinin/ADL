@@ -58,19 +58,11 @@ public static class AdlpDatabaseInitializer
                             $"Не удалось получить блокировку миграции MySQL за {MySqlMigrationLockTimeoutSeconds} секунд.");
                     }
 
-                    await db.Database.ExecuteSqlRawAsync(
-                        "SET SESSION default_storage_engine = InnoDB;",
-                        cancellationToken).ConfigureAwait(false);
+                    // Phase 1: apply every pending schema migration.
+                    await ApplyMySqlSchemaAsync(db, cancellationToken).ConfigureAwait(false);
 
-                    await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-
-                    // Device type IDs are part of the SID/UUID identity algorithm.
-                    // Seed specification types before the application starts serving requests.
-                    await TaypeDeviceCatalogSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
-
-                    // The catalog seed runs under the same server-wide lock as migrations.
-                    await DeviceParameterCatalogSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
-                    await MacAddressRangeSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
+                    // Phase 2: populate reference data only after the complete schema exists.
+                    await PopulateDataAsync(db, cancellationToken).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -95,11 +87,11 @@ public static class AdlpDatabaseInitializer
 
             if(string.Equals(provider, SqliteProvider, StringComparison.Ordinal))
             {
-                await db.Database.EnsureCreatedAsync(cancellationToken).ConfigureAwait(false);
-                await EnsureSqliteDeviceParameterCatalogAsync(db, cancellationToken).ConfigureAwait(false);
-                await EnsureSqliteMacAddressRangesTableAsync(db, cancellationToken).ConfigureAwait(false);
-                await DeviceParameterCatalogSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
-                await MacAddressRangeSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
+                // Phase 1: create/update the complete SQLite development schema.
+                await ApplySqliteSchemaAsync(db, cancellationToken).ConfigureAwait(false);
+
+                // Phase 2: populate reference data after schema creation is complete.
+                await PopulateDataAsync(db, cancellationToken).ConfigureAwait(false);
                 return;
             }
 
@@ -112,6 +104,39 @@ public static class AdlpDatabaseInitializer
         }
     }
 
+
+    /// <summary>Этап 1 для MySQL: применяет только миграции структуры базы данных.</summary>
+    private static async Task ApplyMySqlSchemaAsync(
+        AdlpDbContext db,
+        CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlRawAsync(
+            "SET SESSION default_storage_engine = InnoDB;",
+            cancellationToken).ConfigureAwait(false);
+
+        await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Этап 1 для SQLite: создаёт структуру и обновляет её совместимость со старыми версиями.</summary>
+    private static async Task ApplySqliteSchemaAsync(
+        AdlpDbContext db,
+        CancellationToken cancellationToken)
+    {
+        await db.Database.EnsureCreatedAsync(cancellationToken).ConfigureAwait(false);
+        await EnsureSqliteDeviceParameterCatalogAsync(db, cancellationToken).ConfigureAwait(false);
+        await EnsureSqliteMacAddressRangesTableAsync(db, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Этап 2: после завершения всех миграций заполняет справочники.</summary>
+    private static async Task PopulateDataAsync(
+        AdlpDbContext db,
+        CancellationToken cancellationToken)
+    {
+        // IDs are part of the SID/UUID identity algorithm, so device types are seeded first.
+        await TaypeDeviceCatalogSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
+        await DeviceParameterCatalogSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
+        await MacAddressRangeSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>Создаёт таблицу диапазонов MAC в существующей SQLite-БД без пересоздания остальных таблиц.</summary>
     private static async Task EnsureSqliteMacAddressRangesTableAsync(
