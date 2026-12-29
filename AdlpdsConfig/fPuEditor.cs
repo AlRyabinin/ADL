@@ -34,6 +34,11 @@ internal sealed class fPuEditor : Window
     private readonly IDeviceConfigStore? Store;
     private readonly bool HasDevice;
     private readonly bool IsColor;
+    private bool _offlineEditMode;
+    private LiveControlConfig? _offlineInitialConfig;
+
+    /// <summary>Конфигурация, принятая пользователем в режиме редактирования из группы.</summary>
+    public LiveControlConfig? ResultConfig { get; private set; }
     private bool _closed;
 
     private EditableGrid<LiveControlChannelCfg> Channels = null!;
@@ -152,14 +157,19 @@ internal sealed class fPuEditor : Window
         VerticalContentAlignment = VerticalAlignment.Center
     };
 
-    public fPuEditor(AdlpdsService svc, Device? device, Guid dbKey, IDeviceConfigStore? store)
+    public fPuEditor(
+        AdlpdsService svc,
+        Device? device,
+        Guid dbKey,
+        IDeviceConfigStore? store,
+        bool? isColorPanel = null)
     {
         Svc = svc;
         Device = device;
         DbKey = dbKey;
         Store = store;
         HasDevice = device != null;
-        IsColor = LiveDeviceTypes.IsColorPanel(device?.Name ?? "");
+        IsColor = isColorPanel ?? LiveDeviceTypes.IsColorPanel(device?.Name ?? "");
 
         Title = HasDevice
             ? $"Редактор управляющего устройства — {Device!.Name} ({Device.Endpoint})"
@@ -176,6 +186,23 @@ internal sealed class fPuEditor : Window
 
         Opened += (_, _) => OnLoaded();
         Closed += (_, _) => _closed = true;
+    }
+
+    /// <summary>
+    /// Открывает тот же редактор ПУ без привязки к онлайн-устройству.
+    /// Значения загружаются из сохранённой конфигурации, результат возвращается вызывающему коду.
+    /// </summary>
+    public fPuEditor(AdlpdsService svc, LiveControlConfig initialConfig, bool isColorPanel)
+        : this(svc, null, Guid.Empty, null, isColorPanel)
+    {
+        _offlineEditMode = true;
+        _offlineInitialConfig = initialConfig ?? throw new ArgumentNullException(nameof(initialConfig));
+        Title = isColorPanel
+            ? "Редактор конфигурации — цветной ПУ"
+            : "Редактор конфигурации — ПУ";
+        bClose.Content = "Сохранить";
+        miSavePreset.IsEnabled = false;
+        miLoadPreset.IsEnabled = false;
     }
 
     private void BuildLayout()
@@ -262,7 +289,18 @@ internal sealed class fPuEditor : Window
         miLoadPreset.Click += async (_, _) => await LoadPresetAsync();
         miSavePreset.Click += async (_, _) => await SavePresetAsync();
 
-        bClose.Click += (_, _) => Close();
+        bClose.Click += (_, _) =>
+        {
+            if(_offlineEditMode)
+            {
+                ResultConfig = BuildConfig();
+                Close(true);
+            }
+            else
+            {
+                Close();
+            }
+        };
 
         miRead.IsEnabled = HasDevice;
         miWrite.IsEnabled = HasDevice;
@@ -1092,15 +1130,23 @@ internal sealed class fPuEditor : Window
         int block = HasDevice ? Device!.Block : 1;
         udBlock.Value = Math.Max(udBlock.Minimum, Math.Min(udBlock.Maximum, block));
 
-        var preset = Store?.GetCurrentPreset(DbKey);
-        if(preset?.Control != null)
+        if(_offlineInitialConfig != null)
         {
-            LoadConfig(preset.Control);
-            lStatus.Text = "Загружен текущий пресет «" + preset.PresetName + "»";
+            LoadConfig(_offlineInitialConfig);
+            lStatus.Text = "Загружена конфигурация из группы";
         }
         else
         {
-            LoadConfig(LiveConfigDefaults.CreateControlDefault(block, IsColor));
+            var preset = Store?.GetCurrentPreset(DbKey);
+            if(preset?.Control != null)
+            {
+                LoadConfig(preset.Control);
+                lStatus.Text = "Загружен текущий пресет «" + preset.PresetName + "»";
+            }
+            else
+            {
+                LoadConfig(LiveConfigDefaults.CreateControlDefault(block, IsColor));
+            }
         }
         UpdatePresetButton();
 
