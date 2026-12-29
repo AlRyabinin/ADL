@@ -387,6 +387,85 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
     }
 
     /// <summary>
+    /// Читает MAC-адрес устройства через ADLPDS GET_PARAM.
+    /// Используется веб-реестром, когда адрес не был получен из Ethernet-кадра.
+    /// </summary>
+    public async Task<(string? Mac, string? Error)> ReadDeviceMacAddressAsync(
+        string address,
+        int port,
+        CancellationToken cancellationToken = default)
+    {
+        var device = FindDevice(address, port);
+
+        LiveConfigModule? live;
+        lock(_sync)
+            live = _started ? _live : null;
+
+        if(device?.Endpoint is null || live is null)
+            return (null, "Устройство или сетевое ядро больше недоступно.");
+
+        var item = new GetParamItem(
+            new ParamDataId(
+                ObjectCode.PARAM_OBJECT_DEVICE,
+                0,
+                0,
+                ParamCode.DeviceNetMAC),
+            ParamDataType.PARAM_DATA_TYPE_RAW);
+
+        var completion = new TaskCompletionSource<string?>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        bool sent;
+
+        try
+        {
+            sent = live.ReadParameters(
+                device.Endpoint,
+                new[] { item },
+                (fields, ok) =>
+                {
+                    if(!ok || fields is null)
+                    {
+                        completion.TrySetResult(null);
+                        return;
+                    }
+
+                    var field = fields.FirstOrDefault(
+                        value => value.Id.Param == ParamCode.DeviceNetMAC);
+                    var macBytes = field?.Value?.Value;
+
+                    completion.TrySetResult(
+                        macBytes is { Length: >= 6 }
+                            ? string.Join(":", macBytes.Take(6).Select(value => value.ToString("X2")))
+                            : null);
+                },
+                5000);
+        }
+        catch(Exception ex)
+        {
+            return (null, ex.GetBaseException().Message);
+        }
+
+        if(!sent)
+            return (null, "Не удалось отправить запрос MAC-адреса.");
+
+        try
+        {
+            var mac = await completion.Task.WaitAsync(
+                TimeSpan.FromSeconds(8),
+                cancellationToken);
+
+            return string.IsNullOrWhiteSpace(mac)
+                ? (null, "Устройство не вернуло MAC-адрес.")
+                : (mac, null);
+        }
+        catch(TimeoutException)
+        {
+            return (null, "Истекло время ожидания MAC-адреса устройства.");
+        }
+    }
+
+    /// <summary>
     /// Сохраняет прямой Ethernet-маршрут к устройству по его MAC-адресу.
     /// Дополнительный IPv4-адрес сервера в подсети устройства не требуется.
     /// </summary>
