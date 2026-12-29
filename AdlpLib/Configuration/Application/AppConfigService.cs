@@ -2,6 +2,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace AdlpLib.Configuration.Application
@@ -54,6 +55,21 @@ namespace AdlpLib.Configuration.Application
             if(!File.Exists(ConfigFilePath)) return CreateDefault();
 
             var json = File.ReadAllText(ConfigFilePath);
+
+            // Ранее конфигурация могла содержать DatabaseType=SQLite.
+            // Переводим такой файл на единственный поддерживаемый вариант,
+            // не пытаясь открыть или преобразовать сам файл SQLite.
+            var root = JsonNode.Parse(json) as JsonObject;
+            if(root?["databaseType"] is JsonValue providerValue &&
+               providerValue.TryGetValue<string>(out var provider) &&
+               string.Equals(provider, "SQLite", StringComparison.OrdinalIgnoreCase))
+            {
+                root["databaseType"] = nameof(DatabaseType.MySQL);
+                root.Remove("sqlite");
+                json = root.ToJsonString(JsonOptions);
+                File.WriteAllText(ConfigFilePath, json);
+            }
+
             var cfg = JsonSerializer.Deserialize<AppConfig>(json, JsonOptions) ?? CreateDefault();
             return cfg;
         }
