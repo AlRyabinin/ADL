@@ -41,7 +41,8 @@ namespace AdlpdsConfig.Controls.DevicesGroup
 
             switch(device)
             {
-                case PuColorConfigDto pu:
+                // PU6, чёрно-белый и цветной ПУ используют одинаковую модель каналов.
+                case PuConfigDtoBase pu:
                     indices = pu.Channels?
                         .Select(c => c.Index)
                         .Where(i => i > 0)
