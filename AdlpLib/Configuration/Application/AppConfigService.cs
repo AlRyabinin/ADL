@@ -55,7 +55,6 @@ namespace AdlpLib.Configuration.Application
 
             var json = File.ReadAllText(ConfigFilePath);
             var cfg = JsonSerializer.Deserialize<AppConfig>(json, JsonOptions) ?? CreateDefault();
-            Normalize(cfg);
             return cfg;
         }
 
@@ -67,21 +66,16 @@ namespace AdlpLib.Configuration.Application
         public static void Save(AppConfig config)
         {
             Directory.CreateDirectory(ConfigDirectory);
-            Normalize(config);
             File.WriteAllText(ConfigFilePath, JsonSerializer.Serialize(config, JsonOptions));
         }
 
         /// <summary>
-        /// Создаёт конфигурацию по умолчанию: SQLite с файлом <c>data.db</c> рядом с конфигом.
+        /// Создаёт конфигурацию по умолчанию для MySQL.
         /// </summary>
         /// <returns>Новая конфигурация с предустановленными значениями.</returns>
         public static AppConfig CreateDefault() => new()
         {
-            DatabaseType = DatabaseType.SQLite,
-            Sqlite = new SqliteSettings
-            {
-                DatabasePath = Path.Combine(ConfigDirectory, "data.db")
-            },
+            DatabaseType = DatabaseType.MySQL,
             MySql = new MySqlSettings
             {
                 Server = "localhost",
@@ -98,21 +92,13 @@ namespace AdlpLib.Configuration.Application
         /// <param name="cfg">Конфигурация приложения.</param>
         /// <returns>Готовая строка подключения для выбранного типа СУБД.</returns>
         /// <exception cref="NotSupportedException">Тип СУБД из конфигурации не поддержан.</exception>
-        public static string BuildConnectionString(AppConfig cfg) => cfg.DatabaseType switch
+        public static string BuildConnectionString(AppConfig cfg)
         {
-            DatabaseType.SQLite => $"Data Source={cfg.Sqlite.DatabasePath};",
-            DatabaseType.MySQL => BuildMySqlConnectionString(cfg.MySql),
-            _ => throw new NotSupportedException($"Тип БД {cfg.DatabaseType} не поддержан.")
-        };
+            ArgumentNullException.ThrowIfNull(cfg);
+            if(cfg.DatabaseType != DatabaseType.MySQL)
+                throw new NotSupportedException($"Тип БД {cfg.DatabaseType} не поддержан.");
 
-        /// <summary>
-        /// Приводит конфигурацию к корректному состоянию: подставляет путь к БД по умолчанию, если он пуст.
-        /// </summary>
-        /// <param name="cfg">Конфигурация для нормализации (изменяется на месте).</param>
-        private static void Normalize(AppConfig cfg)
-        {
-            if(string.IsNullOrWhiteSpace(cfg.Sqlite.DatabasePath))
-                cfg.Sqlite.DatabasePath = Path.Combine(ConfigDirectory, "data.db");
+            return BuildMySqlConnectionString(cfg.MySql);
         }
 
         private static string BuildMySqlConnectionString(MySqlSettings s)
