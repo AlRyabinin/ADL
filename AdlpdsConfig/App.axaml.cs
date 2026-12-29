@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using AdlpdsConfig.Infrastructure;
+using AdlpdsConfig.Controls.DevicesGroup;
 using AdlpdsConfig.ViewModels;
 using AdlpdsConfig.Views;
 using AdlpLib.Configuration.Application;
@@ -26,6 +27,7 @@ public sealed class App : Avalonia.Application
         ViewRegistry.Register<MacDialogViewModel, MacDialogWindow>();
         ViewRegistry.Register<NetDialogViewModel, NetDialogWindow>();
         ViewRegistry.Register<GroupNameDialogViewModel, GroupNameDialogWindow>();
+        ViewRegistry.Register<DevicesGroupViewModel, miDevicesGroup>();
         ViewRegistry.Register<NetSelectViewModel, NetSelectWindow>();
         ViewRegistry.Register<NetworkSettingsViewModel, NetworkSettingsWindow>();
         ViewRegistry.Register<BackupViewModel, BackupWindow>();
