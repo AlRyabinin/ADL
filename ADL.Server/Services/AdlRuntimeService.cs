@@ -736,16 +736,13 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         if(device?.Endpoint is null || live is null)
             return (null, "Устройство или сетевое ядро больше недоступно.");
 
-
+        // UUID читается отдельным GET_PARAM — некоторые прошивки не возвращают
+        // его корректно в общей выборке вместе с остальными параметрами.
         var items = new[]
         {
             new GetParamItem(
                 new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0, ParamCode.DeviceSystemId),
                 ParamDataType.PARAM_DATA_TYPE_U32),
-
-            new GetParamItem(
-                new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0, ParamCode.DeviceUUID),
-                ParamDataType.PARAM_DATA_TYPE_RAW),
 
             new GetParamItem(
                 new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0, ParamCode.DeviceNetMAC),
@@ -764,7 +761,7 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                 ParamDataType.PARAM_DATA_TYPE_U32)
         };
 
-        var completion = new TaskCompletionSource<(DeviceParameters?, string?)>(
+        var completion = new TaskCompletionSource<(DeviceParameters? Parameters, string? Error)>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
         bool sent;
@@ -776,7 +773,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                 items,
                 (fields, ok) =>
                 {
-
                     if(!ok || fields == null)
                     {
                         completion.TrySetResult((null,
@@ -799,15 +795,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                                 case ParamCode.DeviceSystemId:
                                     if(value.DataType == ParamDataType.PARAM_DATA_TYPE_U32)
                                         result.Sid = value.GetU32Value().ToString("X8");
-                                    break;
-
-                                case ParamCode.DeviceUUID:
-                                    if(value.DataType == ParamDataType.PARAM_DATA_TYPE_RAW)
-                                    {
-                                        var uuidBytes = value.Value;
-                                        if(uuidBytes is { Length: >= 16 })
-                                            result.Uuid = new Guid(uuidBytes.AsSpan(0, 16)).ToString();
-                                    }
                                     break;
 
                                 case ParamCode.DeviceNetMAC:
@@ -837,27 +824,8 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                             }
                         }
 
-                        // Если параметры идентичности не прочитались,
-                        // используем значения из объявления устройства.
                         if(string.IsNullOrWhiteSpace(result.Sid))
                             result.Sid = device.SystemId.ToString("X8");
-
-                        if(string.IsNullOrWhiteSpace(result.Uuid) &&
-                           device.Uuid != Guid.Empty)
-                            result.Uuid = device.Uuid.ToString();
-
-                        var missing = new List<string>();
-                        if(string.IsNullOrWhiteSpace(result.Mac)) missing.Add("MAC");
-                        if(string.IsNullOrWhiteSpace(result.Ip)) missing.Add("IP");
-                        if(string.IsNullOrWhiteSpace(result.Mask)) missing.Add("Mask");
-                        if(string.IsNullOrWhiteSpace(result.Gateway)) missing.Add("Gateway");
-
-                        if(missing.Count > 0)
-                        {
-                        }
-                        else
-                        {
-                        }
 
                         completion.TrySetResult((result, null));
                     }
@@ -876,15 +844,126 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         if(!sent)
             return (null, "Не удалось отправить запрос сетевых параметров.");
 
+        (DeviceParameters? Parameters, string? Error) readResult;
+
         try
         {
-            return await completion.Task.WaitAsync(
+            readResult = await completion.Task.WaitAsync(
                 TimeSpan.FromSeconds(12),
                 cancellationToken);
         }
         catch(TimeoutException)
         {
             return (null, "Истекло время ожидания сетевых параметров ПУ.");
+        }
+
+        if(readResult.Parameters is null)
+            return readResult;
+
+        // DeviceUUID запрашивается отдельным пакетом, аналогично старому WinForms-клиенту.
+        var uuid = await ReadDeviceUuidAsync(
+            live,
+            device.Endpoint,
+            cancellationToken);
+
+        if(!string.IsNullOrWhiteSpace(uuid))
+            readResult.Parameters.Uuid = uuid;
+        else if(device.Uuid != Guid.Empty)
+            readResult.Parameters.Uuid = device.Uuid.ToString("D");
+
+        return (readResult.Parameters, null);
+    }
+
+    /// <summary>
+    /// Читает DeviceUUID отдельным GET_PARAM. При отсутствии ответа возвращает null:
+    /// вызывающий код использует UUID из STATUS, если он доступен.
+    /// </summary>
+    private async Task<string?> ReadDeviceUuidAsync(
+        LiveConfigModule live,
+        IPEndPoint endpoint,
+        CancellationToken cancellationToken)
+    {
+        var item = new GetParamItem(
+            new ParamDataId(
+                ObjectCode.PARAM_OBJECT_DEVICE,
+                0,
+                0,
+                ParamCode.DeviceUUID),
+            ParamDataType.PARAM_DATA_TYPE_RAW);
+
+        var completion = new TaskCompletionSource<string?>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        bool sent;
+
+        try
+        {
+            sent = live.ReadParameters(
+                endpoint,
+                new[] { item },
+                (fields, ok) =>
+                {
+                    if(!ok || fields == null)
+                    {
+                        completion.TrySetResult(null);
+                        return;
+                    }
+
+                    try
+                    {
+                        var field = fields.FirstOrDefault(
+                            f => f.Id.Param == ParamCode.DeviceUUID);
+                        var uuidBytes = field?.Value?.Value;
+
+                        completion.TrySetResult(
+                            uuidBytes is { Length: >= 16 }
+                                ? new Guid(uuidBytes.AsSpan(0, 16)).ToString("D")
+                                : null);
+                    }
+                    catch(Exception ex)
+                    {
+                        _logger.LogDebug(
+                            ex,
+                            "Could not parse DeviceUUID returned by {Address}:{Port}.",
+                            endpoint.Address,
+                            endpoint.Port);
+                        completion.TrySetResult(null);
+                    }
+                },
+                5000);
+        }
+        catch(Exception ex)
+        {
+            _logger.LogDebug(
+                ex,
+                "Could not send the separate DeviceUUID request to {Address}:{Port}.",
+                endpoint.Address,
+                endpoint.Port);
+            return null;
+        }
+
+        if(!sent)
+        {
+            _logger.LogDebug(
+                "Could not send the separate DeviceUUID request to {Address}:{Port}.",
+                endpoint.Address,
+                endpoint.Port);
+            return null;
+        }
+
+        try
+        {
+            return await completion.Task.WaitAsync(
+                TimeSpan.FromSeconds(8),
+                cancellationToken);
+        }
+        catch(TimeoutException)
+        {
+            _logger.LogDebug(
+                "Timed out while reading DeviceUUID from {Address}:{Port}.",
+                endpoint.Address,
+                endpoint.Port);
+            return null;
         }
     }
 
