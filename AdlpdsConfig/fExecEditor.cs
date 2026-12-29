@@ -183,6 +183,11 @@ internal sealed class fExecEditor : Window
         _offlineDevice = source ?? throw new ArgumentNullException(nameof(source));
         _offlineInitialConfig = initialConfig ?? throw new ArgumentNullException(nameof(initialConfig));
 
+        // В автономном редакторе группы MAC задаётся вручную;
+        // в редакторе подключённого устройства он читается из устройства.
+        tbMac.IsReadOnly = false;
+        InputMasks.AttachMac(tbMac);
+
         Title = $"Редактор исполнительного устройства — {source.Name}";
         bClose.Content = "Сохранить";
 
