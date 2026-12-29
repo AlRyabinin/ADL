@@ -3,6 +3,7 @@ using AdlpLib.Core.Packet;
 using AdlpLib.Core.Packet.Config;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AdlpLib.LiveConfig
 {
