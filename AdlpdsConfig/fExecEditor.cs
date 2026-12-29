@@ -260,9 +260,11 @@ internal sealed class fExecEditor : Window
         Content = root;
 
         udBlock.ValueChanged += (_, _) => UpdateBaseChannel();
-        tbIp.TextChanged += (_, _) => FormatIpLike(tbIp);
-        tbMask.TextChanged += (_, _) => FormatIpLike(tbMask);
-        tbGateway.TextChanged += (_, _) => FormatIpLike(tbGateway);
+        InputMasks.AttachSid(tbSid);
+        InputMasks.AttachUuid(tbUuid);
+        InputMasks.AttachIpv4(tbIp);
+        InputMasks.AttachIpv4(tbMask);
+        InputMasks.AttachIpv4(tbGateway);
         cbSid.SelectionChanged += (_, _) => SidSelectionChanged();
         btnManageSid.Click += async (_, _) => await ManageSidAsync();
         btnManageUuid.Click += async (_, _) => await ManageUuidAsync();
@@ -720,32 +722,6 @@ internal sealed class fExecEditor : Window
 
         uint inverted = ~mask;
         return (inverted & (inverted + 1)) == 0;
-    }
-
-    private static void FormatIpLike(TextBox box)
-    {
-        string original = box.Text ?? "";
-        var parts = original.Split('.')
-            .Select(part => new string(part.Where(char.IsDigit).ToArray()))
-            .Take(4)
-            .ToList();
-
-        for(int i = 0; i < parts.Count; i++)
-        {
-            if(parts[i].Length > 3)
-                parts[i] = parts[i][..3];
-
-            if(int.TryParse(parts[i], out int octet) && octet > 255)
-                parts[i] = "255";
-        }
-
-        string formatted = string.Join(".", parts);
-        if(formatted == original)
-            return;
-
-        int caret = box.CaretIndex;
-        box.Text = formatted;
-        box.CaretIndex = Math.Min(caret, formatted.Length);
     }
 
     private async Task<bool> ValidateCommonSettingsAsync()
