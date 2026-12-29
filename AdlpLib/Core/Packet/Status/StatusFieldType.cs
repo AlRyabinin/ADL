@@ -22,6 +22,7 @@ namespace AdlpLib.Core.Packet.Status
         STATUS_FIELD_DIM_RACKS_STATUS  = 11,
         STATUS_FIELD_DIM_STREAM_STATUS = 12,
         STATUS_FIELD_DIM_FAN_STATUS    = 13,
-        STATUS_FIELD_DIM_COMMON_STATUS = 14
+        STATUS_FIELD_DIM_COMMON_STATUS = 14,
+        STATUS_FIELD_DIAG              = 15
     }
 }
