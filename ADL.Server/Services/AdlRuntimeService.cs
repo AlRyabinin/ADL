@@ -469,35 +469,64 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         if(device is null || live is null)
             return (null, "Устройство или сетевое ядро больше недоступно.");
 
+        bool isDim220 = LiveDeviceTypes.IsDim220(device.Name ?? string.Empty);
+        var config = new LiveExecConfig
+        {
+            Block = device.Block,
+            DeviceBlock = device.Block
+        };
 
-        var config = new LiveExecConfig { Block = device.Block };
-        var completion = new TaskCompletionSource<(LiveExecConfig?, string?)>(TaskCreationOptions.RunContinuationsAsynchronously);
-        bool sent = live.ReadParameters(device.Endpoint!,
-            LiveConfigCodec.BuildExecReadItems(channelCount, streamCount),
-            (fields, ok) =>
+        var completion = new TaskCompletionSource<(LiveExecConfig?, string?)>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        Action<ParamDataField[], bool> onRead = (fields, ok) =>
+        {
+            if(!ok)
             {
-                if(!ok)
-                {
-                    completion.TrySetResult((null, "Устройство не ответило на запрос конфигурации."));
-                    return;
-                }
+                completion.TrySetResult((null, "Устройство не ответило на запрос конфигурации."));
+                return;
+            }
 
-                try
-                {
+            try
+            {
+                if(isDim220)
+                    LiveConfigCodec.ApplyDim220Response(config, fields);
+                else
                     LiveConfigCodec.ApplyExecResponse(config, fields);
-                    completion.TrySetResult((config, null));
-                }
-                catch(Exception ex)
-                {
-                    completion.TrySetResult((null, ex.GetBaseException().Message));
-                }
-            });
+
+                completion.TrySetResult((config, null));
+            }
+            catch(Exception ex)
+            {
+                completion.TrySetResult((null, ex.GetBaseException().Message));
+            }
+        };
+
+        bool sent = isDim220
+            ? live.ReadParametersWindowed(
+                device.Endpoint!,
+                LiveConfigCodec.BuildDim220ReadItems(24),
+                onRead,
+                MaxInFlight: 4,
+                Timeout: 5000)
+            : live.ReadParameters(
+                device.Endpoint!,
+                LiveConfigCodec.BuildExecReadItems(channelCount, streamCount),
+                onRead);
 
         if(!sent)
             return (null, "Не удалось отправить запрос конфигурации.");
 
-        try { return await completion.Task.WaitAsync(TimeSpan.FromSeconds(20), cancellationToken); }
-        catch(TimeoutException) { return (null, "Истекло время ожидания ответа устройства."); }
+        try
+        {
+            return await completion.Task.WaitAsync(
+                TimeSpan.FromSeconds(isDim220 ? 35 : 20),
+                cancellationToken);
+        }
+        catch(TimeoutException)
+        {
+            return (null, "Истекло время ожидания ответа устройства.");
+        }
     }
 
     public async Task<(LiveControlConfig? Config, string? Error)> ReadControlConfigAsync(
@@ -556,14 +585,34 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         if(device is null || live is null)
             return (false, "Устройство или сетевое ядро больше недоступно.");
 
-        var completion = new TaskCompletionSource<(bool, string?)>(TaskCreationOptions.RunContinuationsAsynchronously);
-        bool sent = live.WriteParameters(device.Endpoint!, LiveConfigCodec.BuildExecWriteFields(config),
+        bool isDim220 = LiveDeviceTypes.IsDim220(device.Name ?? string.Empty);
+        var fields = isDim220
+            ? LiveConfigCodec.BuildDim220WriteFields(config)
+            : LiveConfigCodec.BuildExecWriteFields(config);
+
+        var completion = new TaskCompletionSource<(bool, string?)>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        bool sent = live.WriteParameters(
+            device.Endpoint!,
+            fields,
             (_, ok) => completion.TrySetResult(ok
                 ? (true, null)
                 : (false, "Устройство отклонило запись конфигурации.")));
-        if(!sent) return (false, "Не удалось отправить конфигурацию.");
-        try { return await completion.Task.WaitAsync(TimeSpan.FromSeconds(45), cancellationToken); }
-        catch(TimeoutException) { return (false, "Истекло время ожидания подтверждения записи."); }
+
+        if(!sent)
+            return (false, "Не удалось отправить конфигурацию.");
+
+        try
+        {
+            return await completion.Task.WaitAsync(
+                TimeSpan.FromSeconds(isDim220 ? 75 : 45),
+                cancellationToken);
+        }
+        catch(TimeoutException)
+        {
+            return (false, "Истекло время ожидания подтверждения записи.");
+        }
     }
 
     public async Task<(bool Success, string? Error)> WriteControlConfigAsync(
