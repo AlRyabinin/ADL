@@ -98,7 +98,10 @@ public partial class DeviceConfigDialog
 
         if(dto is Dimmer220ConfigDto dimmer)
         {
+            dimmer.CoreVersion = source.CoreVersion;
             dimmer.DeviceName = source.DeviceName;
+            dimmer.ConfigurationState = source.ConfigurationState;
+            dimmer.FirmwareRequestFlag = source.FirmwareRequestFlag;
             dimmer.DeviceBlock = source.DeviceBlock;
             dimmer.TargetTemperature = source.TargetTemperature;
             dimmer.ArtnetNet2Enabled = source.ArtnetNet2Enabled;
