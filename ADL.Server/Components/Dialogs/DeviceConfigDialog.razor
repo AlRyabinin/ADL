@@ -420,6 +420,36 @@
                                 </MudItem>
                             </MudGrid>
 
+                            @if(_canWriteConfig)
+                            {
+                                <MudStack Class="mt-3" Spacing="1">
+                                    <MudButton Variant="Variant.Outlined"
+                                               Color="Color.Warning"
+                                               StartIcon="@Icons.Material.Filled.SystemUpdateAlt"
+                                               OnClick="RequestDim220FirmwareAsync"
+                                               Disabled="@(_firmwareRequesting || _loading || _saving)">
+                                        @if(_firmwareRequesting)
+                                        {
+                                            <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                                            Отправка...
+                                        }
+                                        else
+                                        {
+                                            <text>Запросить прошивку (DeviceFirmware=0)</text>
+                                        }
+                                    </MudButton>
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                        Команда выставляет флаг запроса прошивки отдельно от сохранения конфигурации.
+                                    </MudText>
+                                    @if(!string.IsNullOrWhiteSpace(_dimmerActionInfo))
+                                    {
+                                        <MudAlert Severity="Severity.Info" Dense="true">
+                                            @_dimmerActionInfo
+                                        </MudAlert>
+                                    }
+                                </MudStack>
+                            }
+
                             <MudDivider Class="my-3" />
                             <MudText Typo="Typo.subtitle1" Class="mb-2">IGMP-подписки</MudText>
 
