@@ -11,39 +11,48 @@ namespace AdlpLib.Models.Devices.Exec
     public sealed class Dimmer220ConfigDto : ExecConfigDto
     {
         [JsonPropertyOrder(13)]
-        public string DeviceName { get; set; } = string.Empty;
+        public string CoreVersion { get; set; } = string.Empty;
 
         [JsonPropertyOrder(14)]
-        public int DeviceBlock { get; set; } = 1;
+        public string DeviceName { get; set; } = string.Empty;
 
         [JsonPropertyOrder(15)]
-        public int TargetTemperature { get; set; } = 45;
+        public int ConfigurationState { get; set; }
 
         [JsonPropertyOrder(16)]
-        public bool ArtnetNet2Enabled { get; set; }
+        public int FirmwareRequestFlag { get; set; }
 
         [JsonPropertyOrder(17)]
-        public bool ArtnetNet10Enabled { get; set; }
+        public int DeviceBlock { get; set; } = 1;
 
         [JsonPropertyOrder(18)]
-        public string ArtnetNet2Address { get; set; } = "0.0.0.0";
+        public int TargetTemperature { get; set; } = 45;
 
         [JsonPropertyOrder(19)]
-        public string ArtnetNet2Netmask { get; set; } = "0.0.0.0";
+        public bool ArtnetNet2Enabled { get; set; }
 
         [JsonPropertyOrder(20)]
-        public string ArtnetNet10Address { get; set; } = "0.0.0.0";
+        public bool ArtnetNet10Enabled { get; set; }
 
         [JsonPropertyOrder(21)]
-        public string ArtnetNet10Netmask { get; set; } = "0.0.0.0";
+        public string ArtnetNet2Address { get; set; } = "0.0.0.0";
 
         [JsonPropertyOrder(22)]
-        public int StatusTransport { get; set; }
+        public string ArtnetNet2Netmask { get; set; } = "0.0.0.0";
 
         [JsonPropertyOrder(23)]
-        public string StatusMulticastAddress { get; set; } = "0.0.0.0";
+        public string ArtnetNet10Address { get; set; } = "0.0.0.0";
 
         [JsonPropertyOrder(24)]
+        public string ArtnetNet10Netmask { get; set; } = "0.0.0.0";
+
+        [JsonPropertyOrder(25)]
+        public int StatusTransport { get; set; }
+
+        [JsonPropertyOrder(26)]
+        public string StatusMulticastAddress { get; set; } = "0.0.0.0";
+
+        [JsonPropertyOrder(27)]
         public List<LiveIgmpAddressCfg> IgmpAddresses { get; set; } = new();
     }
 }
