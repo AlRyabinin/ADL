@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using AdlpdsConfig.Controls.Devices;
+using AdlpdsConfig.Controls.DevicesGroup;
 using AdlpdsConfig.Controls.Devices.NetGate;
 using AdlpdsConfig.Infrastructure;
 using AdlpdsConfig.Utils;
@@ -826,9 +827,12 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
         }
     }
 
-    private sealed class DevicesGroupPackage
-    {
-        public string GroupName { get; set; } = "";
-        public List<DeviceConfigDtoBase> Devices { get; set; } = new();
-    }
+}
+
+internal sealed class DevicesGroupPackage
+{
+    public DevicesGroupPackage() { }
+
+    public string GroupName { get; set; } = "";
+    public List<DeviceConfigDtoBase> Devices { get; set; } = new();
 }
