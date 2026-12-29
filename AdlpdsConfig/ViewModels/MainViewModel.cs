@@ -699,9 +699,32 @@ internal sealed partial class MainViewModel : ViewModelBase
 
     private static LiveExecConfig BuildExecConfig(ExecConfigDto cfg)
     {
-        var configuration = new LiveExecConfig { Block = cfg.Block };
-        configuration.Channels.AddRange(cfg.Channels);
-        configuration.Streams.AddRange(cfg.Streams);
+        var configuration = new LiveExecConfig
+        {
+            Block = cfg.Block,
+            Channels = cfg.Channels?.ToList() ?? new List<LiveChannelCfg>(),
+            Streams = cfg.Streams?.ToList() ?? new List<LiveStreamCfg>()
+        };
+
+        if(cfg is Dimmer220ConfigDto dimmer)
+        {
+            configuration.StartChannel = int.TryParse(dimmer.BaseChannel, out var startChannel)
+                ? startChannel
+                : 0;
+            configuration.DeviceName = dimmer.DeviceName;
+            configuration.DeviceBlock = dimmer.DeviceBlock;
+            configuration.TargetTemperature = dimmer.TargetTemperature;
+            configuration.ArtnetNet2Enabled = dimmer.ArtnetNet2Enabled;
+            configuration.ArtnetNet10Enabled = dimmer.ArtnetNet10Enabled;
+            configuration.ArtnetNet2Address = dimmer.ArtnetNet2Address;
+            configuration.ArtnetNet2Netmask = dimmer.ArtnetNet2Netmask;
+            configuration.ArtnetNet10Address = dimmer.ArtnetNet10Address;
+            configuration.ArtnetNet10Netmask = dimmer.ArtnetNet10Netmask;
+            configuration.StatusTransport = dimmer.StatusTransport;
+            configuration.StatusMulticastAddress = dimmer.StatusMulticastAddress;
+            configuration.IgmpAddresses = dimmer.IgmpAddresses?.ToList() ?? new List<LiveIgmpAddressCfg>();
+        }
+
         return configuration;
     }
 
