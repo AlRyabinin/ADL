@@ -514,9 +514,11 @@ public sealed partial class miDevicesGroup : Window
                     exec.BaseChannel = baseChannel.ToString();
                     break;
 
-                case PuColorConfigDto pu:
+                // Все варианты ПУ используют общую модель каналов.
+                // Раньше здесь обрабатывался только цветной ПУ, из-за чего PU6 и PU black-and-white
+                // не получали новые глобальные индексы при пересчёте группы.
+                case PuConfigDtoBase pu:
                     channelCount = pu.Channels?.Count ?? 0;
-
                     if(channelCount == 0)
                         channelCount = LiveConfigDefaults.ChannelsPerBlock;
 
@@ -526,6 +528,22 @@ public sealed partial class miDevicesGroup : Window
                         {
                             ch.Index = baseChannel + (ch.Local - 1);
                             ch.Name = $"Канал {baseChannel + (ch.Local - 1)}";
+                        }
+                    }
+                    break;
+
+                // NetGate использует отдельный диапазон каналов отображения.
+                case NetGateConfigDto gate:
+                    channelCount = gate.Channels?.Count ?? 0;
+                    if(channelCount == 0)
+                        channelCount = LiveConfigDefaults.GateChannels;
+
+                    if(gate.Channels != null)
+                    {
+                        foreach(var ch in gate.Channels)
+                        {
+                            ch.Index = baseChannel + (ch.Local - 1);
+                            ch.Name = $"Линия {baseChannel + (ch.Local - 1)}";
                         }
                     }
                     break;
