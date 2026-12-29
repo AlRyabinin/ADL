@@ -441,7 +441,7 @@ internal sealed partial class MainViewModel : ViewModelBase
         var key = DbKey(device);
 
         if(LiveDeviceTypes.IsExec(device.Name ?? ""))
-            await Dialogs.ShowLegacyAsync(new fExecEditor(_svc, device, key, _store));
+            await Dialogs.ShowLegacyAsync(new fExecEditor(_svc, device, key, _store, Repo));
         else if(LiveDeviceTypes.IsControl(device.Name ?? ""))
             await Dialogs.ShowLegacyAsync(new fPuEditor(_svc, device, key, _store));
         else
