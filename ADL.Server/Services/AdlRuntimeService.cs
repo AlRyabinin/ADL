@@ -605,9 +605,17 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
 
         try
         {
-            return await completion.Task.WaitAsync(
+            var result = await completion.Task.WaitAsync(
                 TimeSpan.FromSeconds(isDim220 ? 75 : 45),
                 cancellationToken);
+
+            if(result.Success && isDim220)
+            {
+                // DIM220 сохраняет каналы/поток через saveConfigs примерно через 1 секунду.
+                await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+            }
+
+            return result;
         }
         catch(TimeoutException)
         {
