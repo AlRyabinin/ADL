@@ -44,7 +44,6 @@ public sealed partial class MainWindow : Window
         _passwordBox.Text = _config.MySql.Password;
         _integratedSecurityCheck.IsChecked = _config.MySql.IntegratedSecurity;
 
-        ApplyTypeVisibility();
     }
 
     /// <summary>Проверяет подключение с текущими параметрами и выводит результат в статусную строку.</summary>
