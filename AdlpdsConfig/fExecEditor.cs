@@ -843,15 +843,16 @@ internal sealed class fExecEditor : Window
     private void SetStreams(IEnumerable<LiveStreamCfg> items)
     {
         EditableGrid<LiveStreamCfg>? grid = null;
-        // У DIM220 поток обычно фиксирован прошивкой. В группе конфигурация автономная,
-        // поэтому разрешаем добавить отсутствующий поток, не открывая удаление.
-        bool canCreateStream = !IsDimmer220 || _offlineEditMode;
+        // В штатном редакторе DIM220 набор потоков задаётся прошивкой.
+        // В группе редактируется автономная конфигурация, поэтому доступны
+        // и добавление, и удаление потоков.
+        bool canEditStreams = !IsDimmer220 || _offlineEditMode;
         grid = Streams = new EditableGrid<LiveStreamCfg>(
             items,
-            canCreateStream
+            canEditStreams
                 ? () => new LiveStreamCfg { Index = grid!.Next(x => x.Index), Protocol = "нет" }
                 : null,
-            allowRemove: !IsDimmer220);
+            allowRemove: canEditStreams);
         grid.AddText("№", "Index")
             .AddCombo("Протокол", "Protocol", StreamProtocolItems)
             .AddText("Вселенная", "Universe")
