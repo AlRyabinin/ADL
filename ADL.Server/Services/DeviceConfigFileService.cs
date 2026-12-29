@@ -297,6 +297,22 @@ public sealed class DeviceConfigFileService
         result.Channels = source.Channels?.ToList() ?? new();
         result.Streams = source.Streams?.ToList() ?? new();
 
+        if(result is Dimmer220ConfigDto dimmer)
+        {
+            dimmer.DeviceName = source.DeviceName;
+            dimmer.DeviceBlock = source.DeviceBlock;
+            dimmer.TargetTemperature = source.TargetTemperature;
+            dimmer.ArtnetNet2Enabled = source.ArtnetNet2Enabled;
+            dimmer.ArtnetNet10Enabled = source.ArtnetNet10Enabled;
+            dimmer.ArtnetNet2Address = source.ArtnetNet2Address;
+            dimmer.ArtnetNet2Netmask = source.ArtnetNet2Netmask;
+            dimmer.ArtnetNet10Address = source.ArtnetNet10Address;
+            dimmer.ArtnetNet10Netmask = source.ArtnetNet10Netmask;
+            dimmer.StatusTransport = source.StatusTransport;
+            dimmer.StatusMulticastAddress = source.StatusMulticastAddress;
+            dimmer.IgmpAddresses = source.IgmpAddresses?.ToList() ?? new();
+        }
+
         return result;
     }
 
