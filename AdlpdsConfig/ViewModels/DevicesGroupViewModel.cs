@@ -5,6 +5,8 @@ using System.Text.Json;
 using AdlpdsConfig.Controls.Devices;
 using AdlpdsConfig.Controls.DevicesGroup;
 using AdlpdsConfig.Controls.Devices.NetGate;
+using AdlpLib.Core;
+using AdlpdsConfig;
 using AdlpdsConfig.Infrastructure;
 using AdlpdsConfig.Utils;
 using AdlpLib.Configuration.Application;
@@ -34,6 +36,7 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             ["NetGate"] = 4
         };
 
+    private readonly AdlpdsService _service;
     private readonly DevicesGroupRepository _groupRepository;
     private readonly DeviceConfigRepository _devicesRepository;
     private bool _suppressGroupSelection;
@@ -68,9 +71,11 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
 
     public DevicesGroupViewModel(
         IDialogService dialogs,
+        AdlpdsService service,
         DevicesGroupRepository groupRepository,
         DeviceConfigRepository devicesRepository) : base(dialogs)
     {
+        _service = service ?? throw new ArgumentNullException(nameof(service));
         _groupRepository = groupRepository ?? throw new ArgumentNullException(nameof(groupRepository));
         _devicesRepository = devicesRepository ?? throw new ArgumentNullException(nameof(devicesRepository));
     }
@@ -325,24 +330,199 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Открывает окно редактирования, соответствующее типу устройства.</summary>
+    /// <summary>
+    /// Открывает те же редакторы, что и команда «Устройство → Редактор настроек».
+    /// Работа выполняется с копией конфигурации из БД; команды чтения/записи физического
+    /// устройства в этом режиме отключены.
+    /// </summary>
     private async Task<bool> EditDeviceDialogAsync(DeviceConfigDtoBase device)
     {
-        var sidRecords = await _devicesRepository.GetListSidsAsync();
-
         switch(device)
         {
-            case NetGateConfigDto netGate:
-                return await Dialogs.ShowLegacyAsync(
-                    new EditNetGateParametersForm(netGate, sidRecords, _devicesRepository));
+            case ExecConfigDto exec:
+            {
+                var initial = ToLiveExecConfig(exec);
+                var editor = new fExecEditor(_service, exec, initial);
+                if(!await Dialogs.ShowLegacyAsync(editor) || editor.ResultConfig == null)
+                    return false;
+
+                ApplyExecConfig(exec, editor.ResultConfig);
+                return true;
+            }
 
             case PuConfigDtoBase pu:
+            {
+                var initial = ToLiveControlConfig(pu);
+                var editor = new fPuEditor(_service, initial, pu is PuColorConfigDto);
+                if(!await Dialogs.ShowLegacyAsync(editor) || editor.ResultConfig == null)
+                    return false;
+
+                ApplyControlConfig(pu, editor.ResultConfig);
+                return true;
+            }
+
+            case NetGateConfigDto netGate:
+            {
+                var sidRecords = await _devicesRepository.GetListSidsAsync();
                 return await Dialogs.ShowLegacyAsync(
-                    new EditPuParametersForm(pu, sidRecords, _devicesRepository));
+                    new EditNetGateParametersForm(netGate, sidRecords, _devicesRepository));
+            }
 
             default:
                 return await Dialogs.ShowLegacyAsync(new EditDeviceParametersForm(device));
         }
+    }
+
+    private static LiveExecConfig ToLiveExecConfig(ExecConfigDto source)
+    {
+        var config = new LiveExecConfig
+        {
+            Block = source.Block,
+            StartChannel = int.TryParse(source.BaseChannel, out int baseChannel)
+                ? baseChannel
+                : 0,
+            Channels = source.Channels?.Select(CloneExecChannel).ToList() ?? new(),
+            Streams = source.Streams?.Select(CloneExecStream).ToList() ?? new()
+        };
+
+        if(source is Dimmer220ConfigDto dimmer)
+        {
+            config.CoreVersion = dimmer.CoreVersion;
+            config.DeviceName = dimmer.DeviceName;
+            config.ConfigurationState = dimmer.ConfigurationState;
+            config.FirmwareRequestFlag = dimmer.FirmwareRequestFlag;
+            config.DeviceBlock = dimmer.DeviceBlock;
+            config.TargetTemperature = dimmer.TargetTemperature;
+            config.ArtnetNet2Enabled = dimmer.ArtnetNet2Enabled;
+            config.ArtnetNet10Enabled = dimmer.ArtnetNet10Enabled;
+            config.ArtnetNet2Address = dimmer.ArtnetNet2Address;
+            config.ArtnetNet2Netmask = dimmer.ArtnetNet2Netmask;
+            config.ArtnetNet10Address = dimmer.ArtnetNet10Address;
+            config.ArtnetNet10Netmask = dimmer.ArtnetNet10Netmask;
+            config.StatusTransport = dimmer.StatusTransport;
+            config.StatusMulticastAddress = dimmer.StatusMulticastAddress;
+            config.IgmpAddresses = dimmer.IgmpAddresses?.ToList() ?? new();
+        }
+
+        return config;
+    }
+
+    private static LiveChannelCfg CloneExecChannel(LiveChannelCfg source) => new()
+    {
+        Local = source.Local,
+        GlobalIndex = source.GlobalIndex,
+        Name = source.Name,
+        Control = source.Control,
+        Wide = source.Wide,
+        StreamId = source.StreamId,
+        Patch = source.Patch,
+        Preheat = source.Preheat,
+        Limit = source.Limit,
+        Curve = source.Curve,
+        SwitchDelay = source.SwitchDelay
+    };
+
+    private static LiveStreamCfg CloneExecStream(LiveStreamCfg source) => new()
+    {
+        Index = source.Index,
+        Protocol = source.Protocol,
+        Universe = source.Universe,
+        Address = source.Address
+    };
+
+    private static void ApplyExecConfig(ExecConfigDto target, LiveExecConfig config)
+    {
+        target.Block = config.Block;
+        target.BaseChannel = config.StartChannel > 0
+            ? config.StartChannel.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : config.GetBaseChannel().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        target.Channels = config.Channels.Select(CloneExecChannel).ToList();
+        target.Streams = config.Streams.Select(CloneExecStream).ToList();
+
+        if(target is Dimmer220ConfigDto dimmer)
+        {
+            dimmer.CoreVersion = config.CoreVersion;
+            dimmer.DeviceName = config.DeviceName;
+            dimmer.ConfigurationState = config.ConfigurationState;
+            dimmer.FirmwareRequestFlag = config.FirmwareRequestFlag;
+            dimmer.DeviceBlock = config.DeviceBlock;
+            dimmer.TargetTemperature = config.TargetTemperature;
+            dimmer.ArtnetNet2Enabled = config.ArtnetNet2Enabled;
+            dimmer.ArtnetNet10Enabled = config.ArtnetNet10Enabled;
+            dimmer.ArtnetNet2Address = config.ArtnetNet2Address;
+            dimmer.ArtnetNet2Netmask = config.ArtnetNet2Netmask;
+            dimmer.ArtnetNet10Address = config.ArtnetNet10Address;
+            dimmer.ArtnetNet10Netmask = config.ArtnetNet10Netmask;
+            dimmer.StatusTransport = config.StatusTransport;
+            dimmer.StatusMulticastAddress = config.StatusMulticastAddress;
+            dimmer.IgmpAddresses = config.IgmpAddresses?.ToList() ?? new();
+        }
+    }
+
+    private static LiveControlConfig ToLiveControlConfig(PuConfigDtoBase source) => new()
+    {
+        Block = source.Block,
+        Priority = source.Priority,
+        PictureSwitchTime = source.PictureSwitchTime,
+        PageCount = source.PageCount,
+        SwapX = source.SwapX,
+        SwapY = source.SwapY,
+        Brightness = source.Brightness,
+        BrightnessSleep = source.BrightnessSleep,
+        SleepTimeout = source.SleepTimeout,
+        Channels = source.Channels?.Select(ClonePuChannel).ToList() ?? new(),
+        Groups = source.Groups?.Select(ClonePuGroup).ToList() ?? new(),
+        Pictures = source.Pictures?.Select(ClonePuPicture).ToList() ?? new(),
+        Buttons = source.Buttons?.Select(ClonePuButton).ToList() ?? new()
+    };
+
+    private static LiveControlChannelCfg ClonePuChannel(LiveControlChannelCfg source) => new()
+    {
+        Local = source.Local,
+        Name = source.Name,
+        Index = source.Index,
+        Type = source.Type
+    };
+
+    private static LiveControlGroupCfg ClonePuGroup(LiveControlGroupCfg source) => new()
+    {
+        Local = source.Local,
+        Index = source.Index,
+        Channels = source.Channels?.ToList() ?? new()
+    };
+
+    private static LiveControlPictureCfg ClonePuPicture(LiveControlPictureCfg source) => new()
+    {
+        Local = source.Local,
+        Name = source.Name
+    };
+
+    private static LiveControlButtonCfg ClonePuButton(LiveControlButtonCfg source) => new()
+    {
+        Local = source.Local,
+        Page = source.Page,
+        LocalChannel = source.LocalChannel,
+        PosX = source.PosX,
+        PosY = source.PosY,
+        Icon = source.Icon,
+        Color = source.Color
+    };
+
+    private static void ApplyControlConfig(PuConfigDtoBase target, LiveControlConfig config)
+    {
+        target.Block = config.Block;
+        target.Priority = config.Priority;
+        target.PictureSwitchTime = config.PictureSwitchTime;
+        target.PageCount = config.PageCount;
+        target.SwapX = config.SwapX;
+        target.SwapY = config.SwapY;
+        target.Brightness = config.Brightness;
+        target.BrightnessSleep = config.BrightnessSleep;
+        target.SleepTimeout = config.SleepTimeout;
+        target.Channels = config.Channels.Select(ClonePuChannel).ToList();
+        target.Groups = config.Groups.Select(ClonePuGroup).ToList();
+        target.Pictures = config.Pictures.Select(ClonePuPicture).ToList();
+        target.Buttons = config.Buttons.Select(ClonePuButton).ToList();
     }
 
     [RelayCommand]
