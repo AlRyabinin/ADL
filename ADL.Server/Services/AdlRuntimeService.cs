@@ -594,7 +594,7 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
             ? LiveConfigCodec.BuildDim220WriteFields(config)
             : LiveConfigCodec.BuildExecWriteFields(config);
 
-        var completion = new TaskCompletionSource<(bool, string?)>(
+        var completion = new TaskCompletionSource<(bool Success, string? Error)>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
         bool sent = live.WriteParameters(
