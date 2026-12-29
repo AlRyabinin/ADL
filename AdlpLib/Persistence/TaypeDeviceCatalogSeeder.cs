@@ -9,26 +9,32 @@ using Microsoft.EntityFrameworkCore;
 namespace AdlpLib.Persistence;
 
 /// <summary>
-/// Adds ADLPDS specification types required by the listUUID identity catalog.
+/// Populates the ADLPDS device specification type catalog after the database schema is ready.
 /// Existing rows are kept because PKtaypeDevices participates in UUID generation.
 /// </summary>
 public static class TaypeDeviceCatalogSeeder
 {
     private const int DefaultTextNameId = 10000;
     private const string DefaultBrand = "ADL";
-    private const string DefaultTypeCodeUnit = "00";
     private const string RegistrationUser = "ADL.Server";
 
-    private sealed record DeviceTypeSeed(int Id, string Name);
+    private sealed record DeviceTypeSeed(int Id, string Name, string TypeCodeUnit);
 
-    // IDs 1-6 are reserved by InitialCreate. These IDs extend that stable sequence.
+    // Stable IDs preserve existing UUIDs. IDs 1-6 were previously inserted by InitialCreate;
+    // all eleven rows are now populated here, after every migration has completed.
     private static readonly IReadOnlyList<DeviceTypeSeed> DeviceTypes =
     [
-        new(7, "DIM220"),
-        new(8, "INDIGATE"),
-        new(9, "MOBIGATE"),
-        new(10, "NETGATE8"),
-        new(11, "PICTGATE")
+        new(1, "IKB24", "00"),
+        new(2, "PU24", "02"),
+        new(3, "PU24C", "02"),
+        new(4, "PU6", "00"),
+        new(5, "DC96", "00"),
+        new(6, "NET GATE", "00"),
+        new(7, "DIM220", "00"),
+        new(8, "INDIGATE", "00"),
+        new(9, "MOBIGATE", "00"),
+        new(10, "NETGATE8", "00"),
+        new(11, "PICTGATE", "00")
     ];
 
     /// <summary>
@@ -83,7 +89,7 @@ public static class TaypeDeviceCatalogSeeder
                 Name = seed.Name,
                 IdTxtDConTxtName = DefaultTextNameId,
                 Brend = DefaultBrand,
-                TypeCodeUnit = DefaultTypeCodeUnit,
+                TypeCodeUnit = seed.TypeCodeUnit,
                 IdTxtDConTxtNote = null,
                 RegWebUser = RegistrationUser
             });
