@@ -741,10 +741,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         var items = new[]
         {
             new GetParamItem(
-                new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0, ParamCode.DeviceSystemId),
-                ParamDataType.PARAM_DATA_TYPE_U32),
-
-            new GetParamItem(
                 new ParamDataId(ObjectCode.PARAM_OBJECT_DEVICE, 0, 0, ParamCode.DeviceNetMAC),
                 ParamDataType.PARAM_DATA_TYPE_RAW),
 
@@ -792,11 +788,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
 
                             switch(field.Id.Param)
                             {
-                                case ParamCode.DeviceSystemId:
-                                    if(value.DataType == ParamDataType.PARAM_DATA_TYPE_U32)
-                                        result.Sid = value.GetU32Value().ToString("X8");
-                                    break;
-
                                 case ParamCode.DeviceNetMAC:
                                     if(value.DataType == ParamDataType.PARAM_DATA_TYPE_RAW)
                                     {
@@ -823,9 +814,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                                     break;
                             }
                         }
-
-                        if(string.IsNullOrWhiteSpace(result.Sid))
-                            result.Sid = device.SystemId.ToString("X8");
 
                         completion.TrySetResult((result, null));
                     }
@@ -860,18 +848,121 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         if(readResult.Parameters is null)
             return readResult;
 
-        // DeviceUUID запрашивается отдельным пакетом, аналогично старому WinForms-клиенту.
+        // SID и UUID читаются отдельными GET_PARAM, как в старом WinForms-клиенте.
+        var sid = await ReadDeviceSidAsync(
+            live,
+            device.Endpoint,
+            cancellationToken);
+
+        readResult.Parameters.Sid = !string.IsNullOrWhiteSpace(sid)
+            ? sid
+            : device.SystemId.ToString("X8");
+
         var uuid = await ReadDeviceUuidAsync(
             live,
             device.Endpoint,
             cancellationToken);
 
-        if(!string.IsNullOrWhiteSpace(uuid))
-            readResult.Parameters.Uuid = uuid;
-        else if(device.Uuid != Guid.Empty)
-            readResult.Parameters.Uuid = device.Uuid.ToString("D");
+        readResult.Parameters.Uuid = !string.IsNullOrWhiteSpace(uuid)
+            ? uuid
+            : device.Uuid != Guid.Empty
+                ? device.Uuid.ToString("D")
+                : string.Empty;
 
         return (readResult.Parameters, null);
+    }
+
+    /// <summary>
+    /// Читает DeviceSystemId отдельным GET_PARAM. При отсутствии ответа возвращает null:
+    /// вызывающий код использует SID из STATUS, если он доступен.
+    /// </summary>
+    private async Task<string?> ReadDeviceSidAsync(
+        LiveConfigModule live,
+        IPEndPoint endpoint,
+        CancellationToken cancellationToken)
+    {
+        var item = new GetParamItem(
+            new ParamDataId(
+                ObjectCode.PARAM_OBJECT_DEVICE,
+                0,
+                0,
+                ParamCode.DeviceSystemId),
+            ParamDataType.PARAM_DATA_TYPE_U32);
+
+        var completion = new TaskCompletionSource<string?>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        bool sent;
+
+        try
+        {
+            sent = live.ReadParameters(
+                endpoint,
+                new[] { item },
+                (fields, ok) =>
+                {
+                    if(!ok || fields == null)
+                    {
+                        completion.TrySetResult(null);
+                        return;
+                    }
+
+                    try
+                    {
+                        var field = fields.FirstOrDefault(
+                            f => f.Id.Param == ParamCode.DeviceSystemId);
+                        var value = field?.Value;
+
+                        completion.TrySetResult(
+                            value?.DataType == ParamDataType.PARAM_DATA_TYPE_U32
+                                ? value.GetU32Value().ToString("X8")
+                                : null);
+                    }
+                    catch(Exception ex)
+                    {
+                        _logger.LogDebug(
+                            ex,
+                            "Could not parse DeviceSystemId returned by {Address}:{Port}.",
+                            endpoint.Address,
+                            endpoint.Port);
+                        completion.TrySetResult(null);
+                    }
+                },
+                5000);
+        }
+        catch(Exception ex)
+        {
+            _logger.LogDebug(
+                ex,
+                "Could not send the separate DeviceSystemId request to {Address}:{Port}.",
+                endpoint.Address,
+                endpoint.Port);
+            return null;
+        }
+
+        if(!sent)
+        {
+            _logger.LogDebug(
+                "Could not send the separate DeviceSystemId request to {Address}:{Port}.",
+                endpoint.Address,
+                endpoint.Port);
+            return null;
+        }
+
+        try
+        {
+            return await completion.Task.WaitAsync(
+                TimeSpan.FromSeconds(8),
+                cancellationToken);
+        }
+        catch(TimeoutException)
+        {
+            _logger.LogDebug(
+                "Timed out while reading DeviceSystemId from {Address}:{Port}.",
+                endpoint.Address,
+                endpoint.Port);
+            return null;
+        }
     }
 
     /// <summary>
