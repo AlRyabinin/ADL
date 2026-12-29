@@ -442,7 +442,7 @@ internal sealed class fExecEditor : Window
                 uuid, !needUuid, uuidUsable,
                 "",
                 deviceTypeId,
-                string.Join("\\r\\n", notes));
+                string.Join("\r\n", notes));
 
             if(await dialog.ShowDialog<bool>(this))
             {
