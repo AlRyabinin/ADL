@@ -51,6 +51,7 @@ internal sealed class fExecEditor : Window
     private readonly NumericUpDown udDimmerStatusTransport = new() { Minimum = 0, Maximum = 1, Value = 0, FormatString = "0", Width = 140 };
     private readonly TextBox tbDimmerStatusMulticast = new() { Width = 200 };
     private string DimmerCoreVersion = string.Empty;
+    private readonly TextBlock lDimmerCoreVersion = new() { VerticalAlignment = VerticalAlignment.Center };
     private List<LiveIgmpAddressCfg> IgmpAddresses = new();
     private EditableGrid<LiveIgmpAddressCfg>? _gridIgmp;
 
@@ -209,8 +210,10 @@ internal sealed class fExecEditor : Window
     private void SetStreams(IEnumerable<LiveStreamCfg> items)
     {
         EditableGrid<LiveStreamCfg>? grid = null;
-        grid = Streams = new EditableGrid<LiveStreamCfg>(items,
-            () => new LiveStreamCfg { Index = grid!.Next(x => x.Index), Protocol = "нет" });
+        grid = Streams = new EditableGrid<LiveStreamCfg>(
+            items,
+            IsDimmer220 ? null : () => new LiveStreamCfg { Index = grid!.Next(x => x.Index), Protocol = "нет" },
+            allowRemove: !IsDimmer220);
         grid.AddText("№", "Index").AddText("Протокол", "Protocol").AddText("Вселенная", "Universe").AddText("Адрес", "Address");
         _streamsHost.Content = grid;
     }
@@ -242,6 +245,12 @@ internal sealed class fExecEditor : Window
         lBaseChannel.Text = IsDimmer220
             ? $"Базовый канал: {baseCh}"
             : $"Блок {block}: базовый канал {baseCh}";
+
+        if(IsDimmer220 && Channels != null)
+        {
+            foreach(var channel in Channels.Items)
+                channel.GlobalIndex = baseCh + channel.Local - 1;
+        }
     }
 
     private static LiveChannelCfg CloneChannel(LiveChannelCfg c) => new()
@@ -296,7 +305,13 @@ internal sealed class fExecEditor : Window
             Clamp(udDimmerStatusTransport, cfg.StatusTransport);
             tbDimmerStatusMulticast.Text = cfg.StatusMulticastAddress ?? "0.0.0.0";
             IgmpAddresses = cfg.IgmpAddresses?.OrderBy(x => x.Index).ToList() ?? new();
-            _gridIgmp?.SetItems(IgmpAddresses);
+            if(_gridIgmp != null)
+            {
+                _gridIgmp.Items.Clear();
+                foreach(var address in IgmpAddresses)
+                    _gridIgmp.Items.Add(address);
+            }
+            lDimmerCoreVersion.Text = DimmerCoreVersion;
         }
         UpdateBaseChannel();
         lStatus.Text = $"Загружено: {Channels.Items.Count} каналов, {Streams.Items.Count} потоков";
@@ -354,7 +369,7 @@ internal sealed class fExecEditor : Window
             table.Children.Add(control);
         }
 
-        AddRow("Версия ADLPDS:", new TextBlock { Text = DimmerCoreVersion, VerticalAlignment = VerticalAlignment.Center });
+        AddRow("Версия ADLPDS:", lDimmerCoreVersion);
         AddRow("Имя устройства:", tbDimmerName);
         AddRow("Номер блока (DeviceBlock):", udDimmerDeviceBlock);
         AddRow("Базовый канал (DeviceStartChannel):", udDimmerStartChannel);
