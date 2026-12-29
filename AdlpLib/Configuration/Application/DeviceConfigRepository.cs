@@ -1206,9 +1206,6 @@ namespace AdlpLib.Configuration.Application
             string comment,
             CancellationToken ct = default)
         {
-            if(_dbType != DatabaseType.MySQL)
-                throw new NotSupportedException("Создание SID поддерживается только в MySQL.");
-
             nameObjSid = nameObjSid?.Trim() ?? string.Empty;
             if(nameObjSid.Length == 0 || nameObjSid.Length > 64)
                 throw new ArgumentException("Название SID должно содержать от 1 до 64 символов.", nameof(nameObjSid));
