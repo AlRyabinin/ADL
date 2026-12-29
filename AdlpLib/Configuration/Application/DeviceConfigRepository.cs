@@ -59,6 +59,10 @@ namespace AdlpLib.Configuration.Application
         private const string TypeDimmer220 = "DIM220";
         private const string TypeDimmerCabinet = "DIMCABINET";
         private const string TypeNetGate = "NETGATE";
+        private const string TypeIndiGate = "INDIGATE";
+        private const string TypeMobiGate = "MOBIGATE";
+        private const string TypeNetGate8 = "NETGATE8";
+        private const string TypePictGate = "PICTGATE";
 
         private readonly string _connectionString;
         private readonly DatabaseType _dbType;
@@ -595,8 +599,13 @@ namespace AdlpLib.Configuration.Application
                 [TypePuBW] = "PU24",
                 [TypePu] = "PU24C",
                 [TypePu6] = "PU6",
+                [TypeDimmer220] = "DIM220",
                 [TypeDimmerCabinet] = "DC96",
-                [TypeNetGate] = "NET GATE"
+                [TypeNetGate] = "NET GATE",
+                [TypeIndiGate] = "INDIGATE",
+                [TypeMobiGate] = "MOBIGATE",
+                [TypeNetGate8] = "NETGATE8",
+                [TypePictGate] = "PICTGATE"
             };
 
         private static async Task<int?> TryResolveTypeDeviceIdAsync(AdlpDbContext db, string configType, CancellationToken ct)
