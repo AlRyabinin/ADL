@@ -386,6 +386,7 @@ namespace AdlpLib.Backup
                 case BackupSectionType.BACKUP_DATA_SECTION_STREAMS: return "streams";
                 case BackupSectionType.BACKUP_DATA_SECTION_CONTROL: return "control";
                 case BackupSectionType.BACKUP_DATA_SECTION_EXEC: return "exec";
+                case BackupSectionType.BACKUP_DATA_SECTION_IGMP: return "igmp";
                 case BackupSectionType.BACKUP_DATA_SECTION_RAW: return "raw";
                 default: return "";
             }
