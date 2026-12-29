@@ -170,6 +170,7 @@ public sealed partial class fConfSaver : Window
         tbIp.TextChanged += (_, _) => FormatIpLike(tbIp);
         tbMask.TextChanged += (_, _) => FormatIpLike(tbMask);
         udBlock.ValueChanged += (_, _) => BlockChanged();
+        udDimmerStartChannel.ValueChanged += (_, _) => DimmerStartChannelChanged();
         btnManageSid.Click += async (_, _) => await ManageSidAsync();
         btnManageUuid.Click += async (_, _) => await ManageUuidAsync();
         cbSid.SelectionChanged += (_, _) => SidSelectionChanged();
@@ -350,7 +351,10 @@ public sealed partial class fConfSaver : Window
         if(cfg.Channels != null)
         {
             int block = cfg.Block > 0 ? cfg.Block : (int)(udBlock.Value ?? 1);
-            int baseCh = 1 + (block - 1) * LiveConfigDefaults.ChannelsPerBlock;
+            int baseCh = cfg is Dimmer220ConfigDto dimmerCfg &&
+                         int.TryParse(dimmerCfg.BaseChannel, out var dimmerBase) && dimmerBase >= 1
+                ? dimmerBase
+                : 1 + (block - 1) * LiveConfigDefaults.ChannelsPerBlock;
 
             var channels = cfg.Channels.OrderBy(c => c.Local).ToList();
             foreach(var ch in channels)
@@ -459,10 +463,31 @@ public sealed partial class fConfSaver : Window
     private int BaseChannelForBlock() =>
         1 + ((int)(udBlock.Value ?? 1) - 1) * LiveConfigDefaults.ChannelsPerBlock;
 
+    private int CurrentExecBaseChannel() =>
+        LiveDeviceTypes.IsDim220(CurrentDevice.Name)
+            ? Math.Max(1, (int)(udDimmerStartChannel.Value ?? 1))
+            : BaseChannelForBlock();
+
+    private void DimmerStartChannelChanged()
+    {
+        if(!LiveDeviceTypes.IsDim220(CurrentDevice.Name))
+            return;
+
+        UpdateBaseChannel();
+        if(_gridExec == null)
+            return;
+
+        _gridExec.Commit();
+        var items = _gridExec.Items.ToList();
+        foreach(var channel in items)
+            channel.GlobalIndex = CurrentExecBaseChannel() + channel.Local - 1;
+        ShowExecChannels(items);
+    }
+
     private void BlockChanged()
     {
         UpdateBaseChannel();
-        int baseCh = BaseChannelForBlock();
+        int baseCh = CurrentExecBaseChannel();
 
         if(_gridExec != null && _gridExec.Items.Count > 0)
         {
@@ -558,7 +583,9 @@ public sealed partial class fConfSaver : Window
 
     private void LoadConfig(LiveExecConfig cfg)
     {
-        int baseCh = 1 + (cfg.Block - 1) * LiveConfigDefaults.ChannelsPerBlock;
+        int baseCh = LiveDeviceTypes.IsDim220(CurrentDevice.Name) && cfg.StartChannel >= 1
+            ? cfg.StartChannel
+            : 1 + (cfg.Block - 1) * LiveConfigDefaults.ChannelsPerBlock;
 
         var channels = cfg.Channels
             .OrderBy(c => c.Local)
@@ -671,11 +698,8 @@ public sealed partial class fConfSaver : Window
         EditableGrid<LiveIgmpAddressCfg>? grid = null;
         grid = _gridIgmp = new EditableGrid<LiveIgmpAddressCfg>(
             IgmpAddresses,
-            () => new LiveIgmpAddressCfg
-            {
-                Index = grid!.Next(item => item.Index),
-                Address = "0.0.0.0"
-            });
+            createItem: null,
+            allowRemove: false);
         grid.AddText("№", "Index", readOnly: true)
             .AddText("Multicast-адрес", "Address");
         return grid;
@@ -728,7 +752,8 @@ public sealed partial class fConfSaver : Window
         return new TabItem { Header = "Параметры", Content = new ScrollViewer { Content = table } };
     }
 
-    private void UpdateBaseChannel() => BaseChannelValue.Text = BaseChannelForBlock().ToString();
+    private void UpdateBaseChannel() =>
+        BaseChannelValue.Text = CurrentExecBaseChannel().ToString();
 
     private static LiveChannelCfg CloneChannel(LiveChannelCfg c) => new()
     {
