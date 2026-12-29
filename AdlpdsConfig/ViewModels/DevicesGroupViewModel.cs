@@ -676,16 +676,15 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
 
                     NormalizeDevice(device, Path.GetFileNameWithoutExtension(file.Name));
 
-                    // Сохранена совместимость с WinForms: импортируемые устройства
-                    // проходят через общий редактор параметров перед записью в БД.
-                    var editDialog = new EditDeviceParametersForm(device);
-                    if(!await Dialogs.ShowLegacyAsync(editDialog))
+                    // Для импорта используем тот же типовой редактор, что и для
+                    // команды «Изменить» в группе и основного окна конфигуратора.
+                    if(!await EditDeviceDialogAsync(device))
                     {
                         cancelled++;
                         continue;
                     }
 
-                    DeviceConfigDtoBase editedDevice = editDialog.CurrentDevice;
+                    DeviceConfigDtoBase editedDevice = device;
                     editedDevice.Id = 0;
                     long deviceId = await _devicesRepository.SaveAsync(editedDevice);
                     editedDevice.Id = deviceId;
