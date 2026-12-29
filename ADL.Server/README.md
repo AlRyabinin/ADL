@@ -64,7 +64,6 @@ dotnet publish ADL.Server.csproj -c Release -r linux-x64 --self-contained true -
 ```text
 ADL/
 ├── Configuration/       # database-settings.json
-├── Database/            # adl.db при использовании SQLite
 ├── Network/             # networksettings.json
 ├── Logs/
 └── Backups/
