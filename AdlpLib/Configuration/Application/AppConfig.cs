@@ -8,20 +8,11 @@ namespace AdlpLib.Configuration.Application
 {
 
     /// <summary>
-    /// Тип используемой СУБД.
+    /// Единственная поддерживаемая СУБД.
     /// </summary>
     public enum DatabaseType
     {
-        /// <summary>
-        /// Локальная файловая база данных SQLite.
-        /// </summary>
-        SQLite,
-
-        /// <summary>
-        /// Серверная база данных MySQL.
-        /// </summary>
         MySQL
-        // Позже: SqlServer, PostgreSql
     }
 
     /// <summary>
@@ -29,28 +20,10 @@ namespace AdlpLib.Configuration.Application
     /// </summary>
     public class AppConfig
     {
-        /// <summary>
-        /// Тип активной СУБД. Определяет, какая секция настроек используется.
-        /// </summary>
-        public DatabaseType DatabaseType { get; set; } = DatabaseType.SQLite;
-
-        /// <summary>
-        /// Настройки подключения к SQLite.
-        /// </summary>
-        public SqliteSettings Sqlite { get; set; } = new();
+        /// <summary>Тип активной СУБД.</summary>
+        public DatabaseType DatabaseType { get; set; } = DatabaseType.MySQL;
 
         public MySqlSettings MySql { get; set; } = new();
-    }
-
-    /// <summary>
-    /// Параметры подключения к SQLite.
-    /// </summary>
-    public class SqliteSettings
-    {
-        /// <summary>
-        /// Полный путь к файлу базы данных. Если пусто — будет подставлен путь по умолчанию.
-        /// </summary>
-        public string DatabasePath { get; set; } = "";
     }
 
     /// <summary>
