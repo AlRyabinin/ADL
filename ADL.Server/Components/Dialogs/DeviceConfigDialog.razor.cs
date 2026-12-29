@@ -359,7 +359,7 @@ public partial class DeviceConfigDialog
                         DeviceName = dimmer.DeviceName,
                         ConfigurationState = dimmer.ConfigurationState,
                         FirmwareRequestFlag = dimmer.FirmwareRequestFlag,
-                        DeviceBlock = dimmer.DeviceBlock > 0 ? dimmer.DeviceBlock : Math.Max(1, Device.Block),
+                        DeviceBlock = dimmer.DeviceBlock,
                         TargetTemperature = dimmer.TargetTemperature,
                         ArtnetNet2Enabled = dimmer.ArtnetNet2Enabled,
                         ArtnetNet10Enabled = dimmer.ArtnetNet10Enabled,
