@@ -25,6 +25,10 @@ public static class InputMasks
     public static void AttachUuid(TextBox textBox) =>
         AttachFormatter(textBox, NormalizeUuid);
 
+    /// <summary>Форматирует серийный номер как SN :NNN-NNNN-NNNNNN.</summary>
+    public static void AttachSerialNumber(TextBox textBox) =>
+        AttachFormatter(textBox, NormalizeSerialNumber);
+
     private static void AttachFormatter(TextBox textBox, Func<string, string> formatter)
     {
         ArgumentNullException.ThrowIfNull(textBox);
@@ -114,6 +118,21 @@ public static class InputMasks
             .Take(maxLength)
             .Select(char.ToUpperInvariant)
             .ToArray());
+
+    private static string NormalizeSerialNumber(string value)
+    {
+        string digits = new(value.Where(ch => ch is >= '0' and <= '9').Take(13).ToArray());
+        if(digits.Length == 0)
+            return string.Empty;
+
+        if(digits.Length <= 3)
+            return "SN :" + digits;
+
+        if(digits.Length <= 7)
+            return $"SN :{digits[..3]}-{digits[3..]}";
+
+        return $"SN :{digits[..3]}-{digits.Substring(3, 4)}-{digits[7..]}";
+    }
 
     private static string NormalizeUuid(string value)
     {
