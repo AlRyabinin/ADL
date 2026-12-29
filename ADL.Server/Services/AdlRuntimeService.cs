@@ -463,8 +463,12 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
     }
 
     public async Task<(LiveExecConfig? Config, string? Error)> ReadExecConfigAsync(
-        string address, int port, int channelCount, int streamCount = 2,
-        CancellationToken cancellationToken = default)
+        string address,
+        int port,
+        int channelCount,
+        int streamCount = 2,
+        CancellationToken cancellationToken = default,
+        bool useDim220Profile = false)
     {
         var device = FindDevice(address, port);
         LiveConfigModule? live;
@@ -473,7 +477,10 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         if(device is null || live is null)
             return (null, "Устройство или сетевое ядро больше недоступно.");
 
-        bool isDim220 = LiveDeviceTypes.IsDim220(device.Name ?? string.Empty);
+        // The caller may know the normalized device type more reliably than STATUS.Name.
+        // Keep the runtime-side check as a fallback for calls without an explicit type.
+        bool isDim220 = useDim220Profile ||
+            LiveDeviceTypes.IsDim220(device.Name ?? string.Empty);
         var config = new LiveExecConfig
         {
             Block = device.Block,
