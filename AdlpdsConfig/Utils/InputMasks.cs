@@ -59,6 +59,7 @@ public static class InputMasks
     {
         var parts = new List<string>(4);
         var octet = new StringBuilder(3);
+        bool trailingSeparator = false;
 
         foreach(char ch in value)
         {
@@ -74,19 +75,24 @@ public static class InputMasks
                 }
 
                 if(parts.Count < 4)
+                {
                     octet.Append(ch);
+                    trailingSeparator = false;
+                }
             }
             else if(ch == '.' && octet.Length > 0 && parts.Count < 3)
             {
                 parts.Add(octet.ToString());
                 octet.Clear();
+                trailingSeparator = true;
             }
         }
 
         if(octet.Length > 0 && parts.Count < 4)
             parts.Add(octet.ToString());
 
-        return string.Join(".", parts);
+        string result = string.Join(".", parts);
+        return trailingSeparator && parts.Count < 4 ? result + "." : result;
     }
 
     private static string NormalizeMac(string value)
