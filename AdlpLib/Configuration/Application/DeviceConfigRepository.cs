@@ -46,7 +46,7 @@ namespace AdlpLib.Configuration.Application
 
     /// <summary>
     /// Репозиторий конфигураций, использующий EF Core для CRUD-операций.
-    /// SQLite/MySQL выбирается через AdlpDbContextFactory. Прямой SQL оставлен
+    /// MySQL выбирается через AdlpDbContextFactory. Прямой SQL оставлен
     /// только для DDL триггеров аудита и явного удаления схемы.
     /// </summary>
     public sealed class DeviceConfigRepository
@@ -65,16 +65,19 @@ namespace AdlpLib.Configuration.Application
         private const string TypePictGate = "PICTGATE";
 
         private readonly string _connectionString;
-        private readonly DatabaseType _dbType;
 
         public DeviceConfigRepository(string connectionString, DatabaseType dbType)
         {
-            _connectionString = connectionString;
-            _dbType = dbType;
+            if(dbType != DatabaseType.MySQL)
+                throw new NotSupportedException("ADL поддерживает только MySQL.");
+
+            _connectionString = string.IsNullOrWhiteSpace(connectionString)
+                ? throw new ArgumentException("Строка подключения MySQL не задана.", nameof(connectionString))
+                : connectionString;
         }
 
         private AdlpDbContext CreateDbContext() =>
-            AdlpDbContextFactory.Create(_connectionString, _dbType);
+            AdlpDbContextFactory.Create(_connectionString, DatabaseType.MySQL);
 
         // ---------------------------------------------------------------------
         // Инициализация схемы. Структура таблиц управляется миграциями EF Core.
@@ -121,61 +124,29 @@ namespace AdlpLib.Configuration.Application
         /// </summary>
         private async Task EnsureAuditTriggersAsync(DbConnection conn, CancellationToken ct)
         {
-            if(_dbType == DatabaseType.MySQL)
-            {
-                await ExecuteDdlAsync(conn, "DROP TRIGGER IF EXISTS trg_devices_bi;", ct).ConfigureAwait(false);
-                await ExecuteDdlAsync(conn, @"
-                    CREATE TRIGGER trg_devices_bi
-                    BEFORE INSERT ON Devices
-                    FOR EACH ROW
-                    BEGIN
-                        SET NEW.CreatedAt = UTC_TIMESTAMP();
-                        SET NEW.UpdatedAt = UTC_TIMESTAMP();
-                        SET NEW.CreatedBy = COALESCE(@app_user, USER());
-                        SET NEW.UpdatedBy = COALESCE(@app_user, USER());
-                    END;", ct).ConfigureAwait(false);
+            await ExecuteDdlAsync(conn, "DROP TRIGGER IF EXISTS trg_devices_bi;", ct).ConfigureAwait(false);
+            await ExecuteDdlAsync(conn, @"
+                CREATE TRIGGER trg_devices_bi
+                BEFORE INSERT ON Devices
+                FOR EACH ROW
+                BEGIN
+                    SET NEW.CreatedAt = UTC_TIMESTAMP();
+                    SET NEW.UpdatedAt = UTC_TIMESTAMP();
+                    SET NEW.CreatedBy = COALESCE(@app_user, USER());
+                    SET NEW.UpdatedBy = COALESCE(@app_user, USER());
+                END;", ct).ConfigureAwait(false);
 
-                await ExecuteDdlAsync(conn, "DROP TRIGGER IF EXISTS trg_devices_bu;", ct).ConfigureAwait(false);
-                await ExecuteDdlAsync(conn, @"
-                    CREATE TRIGGER trg_devices_bu
-                    BEFORE UPDATE ON Devices
-                    FOR EACH ROW
-                    BEGIN
-                        SET NEW.UpdatedAt = UTC_TIMESTAMP();
-                        SET NEW.UpdatedBy = COALESCE(@app_user, USER());
-                        SET NEW.CreatedAt = OLD.CreatedAt;
-                        SET NEW.CreatedBy = OLD.CreatedBy;
-                    END;", ct).ConfigureAwait(false);
-            }
-            else
-            {
-                await ExecuteDdlAsync(conn, "DROP TRIGGER IF EXISTS trg_devices_ai;", ct).ConfigureAwait(false);
-                await ExecuteDdlAsync(conn, @"
-                    CREATE TRIGGER trg_devices_ai
-                    AFTER INSERT ON Devices
-                    FOR EACH ROW
-                    BEGIN
-                        UPDATE Devices
-                           SET CreatedAt = datetime('now'),
-                               UpdatedAt = datetime('now'),
-                               CreatedBy = COALESCE((SELECT value FROM _audit_context WHERE key = 'user'), ''),
-                               UpdatedBy = COALESCE((SELECT value FROM _audit_context WHERE key = 'user'), '')
-                         WHERE Id = NEW.Id;
-                    END;", ct).ConfigureAwait(false);
-
-                await ExecuteDdlAsync(conn, "DROP TRIGGER IF EXISTS trg_devices_au;", ct).ConfigureAwait(false);
-                await ExecuteDdlAsync(conn, @"
-                    CREATE TRIGGER trg_devices_au
-                    AFTER UPDATE ON Devices
-                    FOR EACH ROW
-                    WHEN NEW.UpdatedAt IS OLD.UpdatedAt
-                    BEGIN
-                        UPDATE Devices
-                           SET UpdatedAt = datetime('now'),
-                               UpdatedBy = COALESCE((SELECT value FROM _audit_context WHERE key = 'user'), '')
-                         WHERE Id = NEW.Id;
-                    END;", ct).ConfigureAwait(false);
-            }
+            await ExecuteDdlAsync(conn, "DROP TRIGGER IF EXISTS trg_devices_bu;", ct).ConfigureAwait(false);
+            await ExecuteDdlAsync(conn, @"
+                CREATE TRIGGER trg_devices_bu
+                BEFORE UPDATE ON Devices
+                FOR EACH ROW
+                BEGIN
+                    SET NEW.UpdatedAt = UTC_TIMESTAMP();
+                    SET NEW.UpdatedBy = COALESCE(@app_user, USER());
+                    SET NEW.CreatedAt = OLD.CreatedAt;
+                    SET NEW.CreatedBy = OLD.CreatedBy;
+                END;", ct).ConfigureAwait(false);
         }
 
         private static async Task ExecuteDdlAsync(DbConnection conn, string sql, CancellationToken ct)
@@ -194,25 +165,15 @@ namespace AdlpLib.Configuration.Application
             await db.Database.OpenConnectionAsync(ct).ConfigureAwait(false);
             string userName = GetDatabaseAuditUser();
 
-            if(_dbType == DatabaseType.SQLite)
-            {
-                var row = await db.AuditContext
-                    .SingleOrDefaultAsync(x => x.Key == "user", ct)
-                    .ConfigureAwait(false);
+            await db.Database.ExecuteSqlRawAsync(
+                "SET @app_user = {0};",
+                new object[] { userName },
+                ct).ConfigureAwait(false);
 
-                if(row == null)
-                    db.AuditContext.Add(new AuditContextEntity { Key = "user", Value = userName });
-                else
-                    row.Value = userName;
-
-                await db.SaveChangesAsync(ct).ConfigureAwait(false);
-            }
-            else
-            {
-                await db.Database.ExecuteSqlRawAsync("SET @app_user = {0};", new object[] { userName }, ct).ConfigureAwait(false);
-
-                await db.Database.ExecuteSqlRawAsync("SET @BDConfigADLDCon_regWebUser = {0};", new object[] { userName }, ct).ConfigureAwait(false);
-            }
+            await db.Database.ExecuteSqlRawAsync(
+                "SET @BDConfigADLDCon_regWebUser = {0};",
+                new object[] { userName },
+                ct).ConfigureAwait(false);
         }
 
         // ---------------------------------------------------------------------
@@ -232,8 +193,7 @@ namespace AdlpLib.Configuration.Application
                 string configType = ConfigTypeOf(dto);
 
                 // Выбранные SID и listUUID должны существовать и соответствовать друг другу и типу устройства.
-                if(_dbType == DatabaseType.MySQL)
-                    await ValidateListUuidAsync(db, dto, configType, ct).ConfigureAwait(false);
+                await ValidateListUuidAsync(db, dto, configType, ct).ConfigureAwait(false);
 
                 DeviceEntity device;
 
@@ -316,7 +276,7 @@ namespace AdlpLib.Configuration.Application
         // ---------------------------------------------------------------------
 
         /// <summary>listUUID существует только в MySQL-схеме.</summary>
-        public bool SupportsListUuid => _dbType == DatabaseType.MySQL;
+        public bool SupportsListUuid => true;
 
         /// <summary>Записи listUUID для данного SID и типа устройства (для выпадающего списка).</summary>
         public async Task<List<ListUuidEntity>> GetListUuidsAsync(string sid, string configType, CancellationToken ct = default)
@@ -1982,9 +1942,7 @@ namespace AdlpLib.Configuration.Application
             try
             {
                 var conn = db.Database.GetDbConnection();
-                await ExecuteDdlAsync(conn, _dbType == DatabaseType.SQLite
-                    ? "PRAGMA foreign_keys = OFF;"
-                    : "SET FOREIGN_KEY_CHECKS = 0;", ct).ConfigureAwait(false);
+                await ExecuteDdlAsync(conn, "SET FOREIGN_KEY_CHECKS = 0;", ct).ConfigureAwait(false);
 
                 string[] tables =
                 {
@@ -2005,13 +1963,11 @@ namespace AdlpLib.Configuration.Application
 
                 foreach(var table in tables)
                 {
-                    string quoted = _dbType == DatabaseType.SQLite ? $"\"{table}\"" : $"`{table}`";
+                    string quoted = $"`{table}`";
                     await ExecuteDdlAsync(conn, $"DROP TABLE IF EXISTS {quoted};", ct).ConfigureAwait(false);
                 }
 
-                await ExecuteDdlAsync(conn, _dbType == DatabaseType.SQLite
-                    ? "PRAGMA foreign_keys = ON;"
-                    : "SET FOREIGN_KEY_CHECKS = 1;", ct).ConfigureAwait(false);
+                await ExecuteDdlAsync(conn, "SET FOREIGN_KEY_CHECKS = 1;", ct).ConfigureAwait(false);
             }
             finally
             {
@@ -2146,7 +2102,7 @@ namespace AdlpLib.Configuration.Application
         /// Адреса мультикаста устройств, подходящих текущему по пересечению индексов каналов.
         /// В MySQL адреса берутся одним запросом из представления: для PU это
         /// ListExecChannelsMulticastShot, для Exec это ListPuChannelsMulticastShot.
-        /// Если представления нет или это SQLite, используется полный перебор устройств.
+        /// Если представления нет, используется полный перебор устройств.
         /// </summary>
         public async Task<List<string>> GetMatchingMulticastAddressesAsync(long deviceId, CancellationToken ct = default)
         {
