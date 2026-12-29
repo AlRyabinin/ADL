@@ -52,6 +52,7 @@ public sealed class ListUuidManagerForm : Window
         _lblContext.Text = $"SID: {sidCaption ?? _sid}     Тип устройства: {_configType}";
 
         BuildLayout();
+        InputMasks.AttachSerialNumber(_txtSn);
         Opened += async (_, _) => await ReloadAsync();
     }
 
