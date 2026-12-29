@@ -314,7 +314,7 @@ internal sealed class fExecEditor : Window
                     catch(Exception ex)
                     {
                         if(!_closed)
-                            await Info("Не удалось обработать SID и UUID устройства:\\n" +
+                            await Info("Не удалось обработать SID и UUID устройства:\n" +
                                        ex.GetBaseException().Message);
                     }
                 }));
@@ -410,7 +410,7 @@ internal sealed class fExecEditor : Window
             if(!string.Equals(sid, dbSid, StringComparison.OrdinalIgnoreCase))
             {
                 await Info(
-                    $"SystemId устройства ({sid}) не совпадает с SID в БД ({dbSid}) для UUID {uuid}.\\n" +
+                    $"SystemId устройства ({sid}) не совпадает с SID в БД ({dbSid}) для UUID {uuid}.\n" +
                     $"Выбран SID из БД: {dbSid}.");
             }
 
@@ -515,7 +515,7 @@ internal sealed class fExecEditor : Window
         catch(Exception ex)
         {
             if(!_closed)
-                await Info("Не удалось загрузить список SID:\\n" + ex.GetBaseException().Message);
+                await Info("Не удалось загрузить список SID:\n" + ex.GetBaseException().Message);
         }
         finally
         {
@@ -548,7 +548,7 @@ internal sealed class fExecEditor : Window
             catch(Exception ex)
             {
                 if(!_closed && version == _uuidLoadVersion)
-                    await Info("Не удалось загрузить список UUID:\\n" + ex.GetBaseException().Message);
+                    await Info("Не удалось загрузить список UUID:\n" + ex.GetBaseException().Message);
             }
         }
 
