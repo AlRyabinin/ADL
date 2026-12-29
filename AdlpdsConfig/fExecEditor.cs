@@ -241,7 +241,9 @@ internal sealed class fExecEditor : Window
                 VerticalAlignment = VerticalAlignment.Center
             };
 
-            control.HorizontalAlignment = HorizontalAlignment.Left;
+            control.HorizontalAlignment = control is Grid
+                ? HorizontalAlignment.Stretch
+                : HorizontalAlignment.Left;
             Grid.SetRow(caption, row);
             Grid.SetRow(control, row);
             Grid.SetColumn(control, 1);
@@ -249,16 +251,15 @@ internal sealed class fExecEditor : Window
             table.Children.Add(control);
         }
 
-        if(UuidSupported)
-        {
+        if(_repo != null)
             AddRow("SID:", BuildIdentitySelector(cbSid, btnManageSid));
-            AddRow("UUID:", BuildIdentitySelector(cbUuid, btnManageUuid));
-        }
         else
-        {
             AddRow("SID (8 hex-символов):", tbSid);
+
+        if(UuidSupported)
+            AddRow("UUID:", BuildIdentitySelector(cbUuid, btnManageUuid));
+        else
             AddRow("UUID:", tbUuid);
-        }
         AddRow("MAC:", tbMac);
         AddRow("IP-адрес:", tbIp);
         AddRow("Маска подсети:", tbMask);
@@ -298,7 +299,7 @@ internal sealed class fExecEditor : Window
         tbMask.Text = "";
         tbGateway.Text = "";
 
-        if(UuidSupported)
+        if(_repo != null)
         {
             _initialSidLoad = LoadSidsAsync(SelectedSid);
             Svc.ReadIdentity(Device, (identity, ok) =>
@@ -310,6 +311,10 @@ internal sealed class fExecEditor : Window
                     try
                     {
                         await ApplyDeviceIdentityAsync(identity);
+                        if(!UuidSupported)
+                            tbUuid.Text = identity.Uuid == Guid.Empty
+                                ? ""
+                                : identity.Uuid.ToString("D").ToUpperInvariant();
                     }
                     catch(Exception ex)
                     {
@@ -380,7 +385,7 @@ internal sealed class fExecEditor : Window
 
     private async Task ApplyDeviceIdentityAsync(AdlpdsService.DeviceIdentity identity)
     {
-        if(_repo == null || !UuidSupported || Device == null)
+        if(_repo == null || Device == null)
             return;
 
         // Сначала загружаем справочник SID, чтобы не перезаписать выбранное значение.
@@ -486,7 +491,7 @@ internal sealed class fExecEditor : Window
 
     private async Task LoadSidsAsync(string? selectKey)
     {
-        if(_repo == null || !UuidSupported)
+        if(_repo == null)
             return;
 
         try
@@ -949,7 +954,7 @@ internal sealed class fExecEditor : Window
                     try
                     {
                         bool commonSettingsSent = false;
-                        string? sidToWrite = UuidSupported
+                        string? sidToWrite = _repo != null
                             ? SelectedSid
                             : tbSid.Text?.Trim();
                         string? uuidToWrite = UuidSupported
