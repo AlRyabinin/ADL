@@ -25,7 +25,7 @@ public sealed class fDeviceIdentityDialog : DialogWindow
     public string Sid => (tbSid.Text ?? "").Trim().ToUpperInvariant();
     public string SidName => (tbSidName.Text ?? "").Trim();
     public string SidComment => (tbSidComment.Text ?? "").Trim();
-    public string Sn => (tbSn.Text ?? "").Trim();
+    public string Sn => InputMasks.FormatSerialNumber(tbSn.Text);
 
     /// <summary>UUID в формате D (верхний регистр) или null, если не указан.</summary>
     public string? Uuid =>
@@ -120,7 +120,7 @@ public sealed class fDeviceIdentityDialog : DialogWindow
                 return "UUID указан в неверном формате.";
 
             if(Sn.Length == 0)
-                return "Укажите SN.";
+                return "Укажите SN из 13 цифр.";
         }
 
         if(_sidInDb && !addUuid)
@@ -140,9 +140,9 @@ public sealed class fDeviceIdentityDialog : DialogWindow
     {
         string sn = Sn;
 
-        if(!Regex.IsMatch(sn, @"^SN :\d{3}-\d{4}-\d{6}$"))
+        if(string.IsNullOrEmpty(sn))
         {
-            await Warn("Введите SN в формате SN :091-0191-006910.", Title ?? "");
+            await Warn("Введите SN полностью: 13 цифр.", Title ?? "");
             tbSn.Focus();
             return;
         }
