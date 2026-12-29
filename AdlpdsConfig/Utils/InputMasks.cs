@@ -132,8 +132,17 @@ public static class InputMasks
             .Select(char.ToUpperInvariant)
             .ToArray());
 
-    private static string NormalizeSerialNumberDigits(string value) =>
-        new(value.Where(ch => ch is >= '0' and <= '9').Take(13).ToArray());
+    private static string NormalizeSerialNumberDigits(string value)
+    {
+        string digits = new(value.Where(ch => ch is >= '0' and <= '9').Take(13).ToArray());
+        if(digits.Length <= 3)
+            return digits;
+
+        if(digits.Length <= 7)
+            return $"{digits[..3]}-{digits[3..]}";
+
+        return $"{digits[..3]}-{digits.Substring(3, 4)}-{digits[7..]}";
+    }
 
     private static string NormalizeUuid(string value)
     {
