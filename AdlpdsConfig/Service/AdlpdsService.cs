@@ -521,12 +521,22 @@ namespace AdlpdsConfig.Service
             if(device.Endpoint == null)
                 return false;
 
+            bool isDim220 = LiveDeviceTypes.IsDim220(device.Name);
             var cfg = new LiveExecConfig { Block = device.Block };
-            return Live.ReadParameters(device.Endpoint, LiveConfigCodec.BuildExecReadItems(channelCount, streamCount),
+            var readItems = isDim220
+                ? LiveConfigCodec.BuildDim220ReadItems(channelCount)
+                : LiveConfigCodec.BuildExecReadItems(channelCount, streamCount);
+
+            return Live.ReadParameters(device.Endpoint, readItems,
                 (fields, ok) =>
                 {
                     if(ok)
-                        LiveConfigCodec.ApplyExecResponse(cfg, fields);
+                    {
+                        if(isDim220)
+                            LiveConfigCodec.ApplyDim220Response(cfg, fields);
+                        else
+                            LiveConfigCodec.ApplyExecResponse(cfg, fields);
+                    }
                     done(device, cfg, ok);
                 });
         }
@@ -540,8 +550,12 @@ namespace AdlpdsConfig.Service
             if(device.Endpoint == null)
                 return false;
 
-            return Live.WriteParameters(device.Endpoint, LiveConfigCodec.BuildExecWriteFields(config),
-                (fields, ok) => done(device, ok));
+            var fields = LiveDeviceTypes.IsDim220(device.Name)
+                ? LiveConfigCodec.BuildDim220WriteFields(config)
+                : LiveConfigCodec.BuildExecWriteFields(config);
+
+            return Live.WriteParameters(device.Endpoint, fields,
+                (response, ok) => done(device, ok));
         }
 
         /// <summary>
