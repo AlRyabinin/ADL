@@ -45,6 +45,7 @@ public partial class DeviceConfigDialog
 
     private bool _parametersLoading;
     private bool _parametersSaving;
+    private bool _firmwareRequesting;
 
     private bool _canEditConfig;
     private bool _canWriteConfig;
@@ -54,6 +55,7 @@ public partial class DeviceConfigDialog
     private string? _parametersError;
     private string? _importError;
     private string? _importInfo;
+    private string? _dimmerActionInfo;
 
     /// <summary>
     /// Первоначальное чтение конфигурации и определение разрешений.
@@ -580,6 +582,45 @@ public partial class DeviceConfigDialog
         }
     }
 
+
+    /// <summary>
+    /// Отправляет отдельный флаг запроса прошивки DIM220.
+    /// Он не используется при обычном сохранении конфигурации.
+    /// </summary>
+    private async Task RequestDim220FirmwareAsync()
+    {
+        if(_firmwareRequesting || !_canWriteConfig ||
+           !LiveDeviceTypes.IsDim220(Device.Type))
+            return;
+
+        _firmwareRequesting = true;
+        _dimmerActionInfo = null;
+
+        try
+        {
+            if(!await PermissionGate.IsAllowedAsync(AdlPermissions.ConfigWriteDevice))
+            {
+                _dimmerActionInfo = "Недостаточно прав для отправки команды устройству.";
+                return;
+            }
+
+            var result = await Runtime.RequestDim220FirmwareAsync(
+                Device.Address,
+                Device.Port);
+
+            _dimmerActionInfo = result.Success
+                ? "Флаг DeviceFirmware=0 принят устройством."
+                : result.Error ?? "Не удалось отправить запрос прошивки.";
+        }
+        catch(Exception ex)
+        {
+            _dimmerActionInfo = ex.GetBaseException().Message;
+        }
+        finally
+        {
+            _firmwareRequesting = false;
+        }
+    }
 
     /// <summary>
     /// Пересчёт глобальных каналов EXEC.
