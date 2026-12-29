@@ -199,7 +199,8 @@ public sealed class DeviceConfigFileService
                             ? device.Channels
                             : LiveConfigDefaults.ChannelsPerBlock,
                         2,
-                        cancellationToken);
+                        cancellationToken,
+                        useDim220Profile: deviceType == "DIM220");
 
                     readError = result.Error;
 
