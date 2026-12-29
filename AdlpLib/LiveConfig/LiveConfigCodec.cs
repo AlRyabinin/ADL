@@ -498,7 +498,7 @@ foreach (var F in Fields)
 
             fields.Add(new ParamDataField(DeviceId(ParamCode.DeviceTargetTemperature), new ParamDataValue(Convert.ToByte(Config.TargetTemperature))));
             fields.Add(new ParamDataField(DeviceId(ParamCode.DeviceStatusTransport), new ParamDataValue(Convert.ToByte(Config.StatusTransport))));
-            fields.Add(new ParamDataField(DeviceId(ParamCode.DeviceStatusMulticastAddress), new ParamDataValue(Dim220IpToU32(Config.StatusMulticastAddress))));
+            fields.Add(new ParamDataField(DeviceId(ParamCode.DeviceStatusMulticastAddress), new ParamDataValue(Dim220MulticastToU32(Config.StatusMulticastAddress))));
 
             foreach (var channel in (Config.Channels ?? new List<LiveChannelCfg>()).OrderBy(item => item.Local))
             {
@@ -544,7 +544,7 @@ foreach (var F in Fields)
 
                 fields.Add(new ParamDataField(
                     new ParamDataId(ObjectCode.PARAM_OBJECT_IGMP, 0, address.Index, ParamCode.IgmpAddress),
-                    new ParamDataValue(Dim220IpToU32(address.Address))));
+                    new ParamDataValue(Dim220MulticastToU32(address.Address))));
             }
 
             // Для DIM220 сохранение/применение выполняется DeviceConfiguration=0.
@@ -557,6 +557,17 @@ foreach (var F in Fields)
         private static string U32ToDim220Ip(uint value)
         {
             return $"{(value >> 24) & 0xFF}.{(value >> 16) & 0xFF}.{(value >> 8) & 0xFF}.{value & 0xFF}";
+        }
+
+        private static uint Dim220MulticastToU32(string? value)
+        {
+            uint address = Dim220IpToU32(value);
+            byte firstOctet = (byte)(address >> 24);
+
+            if(address != 0 && (firstOctet < 224 || firstOctet > 239))
+                throw new ArgumentException($"Адрес DIM220 должен быть multicast (224.0.0.0..239.255.255.255) или 0.0.0.0: {value}");
+
+            return address;
         }
 
         private static uint Dim220IpToU32(string? value)
