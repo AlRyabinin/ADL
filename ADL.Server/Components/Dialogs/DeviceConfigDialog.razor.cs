@@ -353,7 +353,10 @@ public partial class DeviceConfigDialog
                         StartChannel = int.TryParse(dimmer.BaseChannel, out var startChannel)
                             ? startChannel
                             : 0,
+                        CoreVersion = dimmer.CoreVersion,
                         DeviceName = dimmer.DeviceName,
+                        ConfigurationState = dimmer.ConfigurationState,
+                        FirmwareRequestFlag = dimmer.FirmwareRequestFlag,
                         DeviceBlock = dimmer.DeviceBlock > 0 ? dimmer.DeviceBlock : Math.Max(1, Device.Block),
                         TargetTemperature = dimmer.TargetTemperature,
                         ArtnetNet2Enabled = dimmer.ArtnetNet2Enabled,
