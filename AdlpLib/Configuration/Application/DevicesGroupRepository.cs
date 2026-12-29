@@ -56,7 +56,7 @@ namespace AdlpLib.Configuration.Application
             CancellationToken ct = default)
         {
             await using var db =
-                AdlpDbContextFactory.Create(_connectionString, _dbType);
+                AdlpDbContextFactory.Create(_connectionString, DatabaseType.MySQL);
 
             await AdlpDatabaseInitializer
                 .ApplyPendingMigrationsAsync(db, ct);
