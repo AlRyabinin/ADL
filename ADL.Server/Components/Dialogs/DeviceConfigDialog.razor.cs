@@ -586,15 +586,28 @@ public partial class DeviceConfigDialog
         if(_exec == null)
             return;
 
-        var baseChannel =
-            1 + (_exec.Block - 1) *
-            LiveConfigDefaults.ChannelsPerBlock;
+        var baseChannel = _exec.GetBaseChannel();
 
         foreach(var channel in _exec.Channels)
         {
             channel.GlobalIndex =
                 baseChannel + channel.Local - 1;
         }
+    }
+
+    /// <summary>
+    /// Обновляет глобальные индексы каналов DIM220 после изменения DeviceStartChannel.
+    /// </summary>
+    private void UpdateExecStartChannel()
+    {
+        if(_exec is null)
+            return;
+
+        if(_exec.StartChannel < 1)
+            _exec.StartChannel = 1;
+
+        foreach(var channel in _exec.Channels)
+            channel.GlobalIndex = _exec.StartChannel + channel.Local - 1;
     }
 
     /// <summary>
