@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
@@ -37,6 +39,14 @@ internal sealed class fExecEditor : Window
     private readonly ContentControl _channelsHost = new();
     private readonly ContentControl _streamsHost = new();
     private readonly bool IsDimmer220;
+
+    // Общие параметры устройства.
+    private readonly TextBox tbSid = new() { Width = 260, MaxLength = 8 };
+    private readonly TextBox tbUuid = new() { Width = 360, MaxLength = 36 };
+    private readonly TextBox tbMac = new() { Width = 260, IsReadOnly = true };
+    private readonly TextBox tbIp = new() { Width = 260 };
+    private readonly TextBox tbMask = new() { Width = 260 };
+    private readonly TextBox tbGateway = new() { Width = 260 };
 
     // Сохраняем прочитанные параметры DIM220 без отображения и редактирования в UI.
     private LiveExecConfig? _loadedDimmerConfig;
@@ -129,6 +139,7 @@ internal sealed class fExecEditor : Window
         var tabs = new TabControl { Margin = new Thickness(12, 6) };
         tabs.Items.Add(new TabItem { Header = "Каналы", Content = _channelsHost });
         tabs.Items.Add(new TabItem { Header = "Потоки", Content = _streamsHost });
+        tabs.Items.Add(new TabItem { Header = "Настройки", Content = BuildSettingsTab() });
 
         var bottom = new DockPanel { Margin = new Thickness(12) };
         DockPanel.SetDock(bClose, Dock.Right);
@@ -149,6 +160,9 @@ internal sealed class fExecEditor : Window
         Content = root;
 
         udBlock.ValueChanged += (_, _) => UpdateBaseChannel();
+        tbIp.TextChanged += (_, _) => FormatIpLike(tbIp);
+        tbMask.TextChanged += (_, _) => FormatIpLike(tbMask);
+        tbGateway.TextChanged += (_, _) => FormatIpLike(tbGateway);
 
         miDefault.Click += (_, _) =>
             LoadConfig(LiveConfigDefaults.CreateExecDefault((int)(udBlock.Value ?? 1)));
@@ -165,6 +179,193 @@ internal sealed class fExecEditor : Window
         miRead.IsEnabled = HasDevice;
         miWrite.IsEnabled = HasDevice;
         miLoadPreset.IsEnabled = Store?.GetCurrentPreset(DbKey)?.Exec != null;
+    }
+
+    private Control BuildSettingsTab()
+    {
+        var table = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("220,*"),
+            RowSpacing = 10,
+            Margin = new Thickness(16)
+        };
+
+        void AddRow(string label, Control control)
+        {
+            int row = table.RowDefinitions.Count;
+            table.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+
+            var caption = new TextBlock
+            {
+                Text = label,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            control.HorizontalAlignment = HorizontalAlignment.Left;
+            Grid.SetRow(caption, row);
+            Grid.SetRow(control, row);
+            Grid.SetColumn(control, 1);
+            table.Children.Add(caption);
+            table.Children.Add(control);
+        }
+
+        AddRow("SID (8 hex-символов):", tbSid);
+        AddRow("UUID:", tbUuid);
+        AddRow("MAC:", tbMac);
+        AddRow("IP-адрес:", tbIp);
+        AddRow("Маска подсети:", tbMask);
+        AddRow("Шлюз:", tbGateway);
+
+        return new ScrollViewer
+        {
+            Content = table,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
+    }
+
+    private void ReadCommonSettings()
+    {
+        if(!HasDevice || Device == null)
+            return;
+
+        tbSid.Text = "";
+        tbUuid.Text = "";
+        tbMac.Text = "";
+        tbIp.Text = "";
+        tbMask.Text = "";
+        tbGateway.Text = "";
+
+        Svc.ReadIdentity(Device, (identity, ok) =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                if(_closed || !ok)
+                    return;
+
+                tbSid.Text = identity.SystemId.ToString("X8");
+                tbUuid.Text = identity.Uuid == Guid.Empty
+                    ? ""
+                    : identity.Uuid.ToString("D").ToUpperInvariant();
+            }));
+
+        Svc.GetMac(Device, (mac, ok) =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                if(!_closed)
+                    tbMac.Text = ok ? mac ?? "" : "";
+            }));
+
+        Svc.GetIP(Device, (ip, ok) =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                if(!_closed)
+                    tbIp.Text = ok ? ip ?? "" : "";
+            }));
+
+        Svc.GetMask(Device, (mask, ok) =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                if(!_closed)
+                    tbMask.Text = ok ? mask ?? "" : "";
+            }));
+
+        Svc.GetGateway(Device, (gateway, ok) =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                if(!_closed)
+                    tbGateway.Text = ok ? gateway ?? "" : "";
+            }));
+    }
+
+    private static bool IsValidIpv4(string? value) =>
+        IPAddress.TryParse(value, out var address) &&
+        address.AddressFamily == AddressFamily.InterNetwork;
+
+    private static bool IsValidNetmask(string? value)
+    {
+        if(!IsValidIpv4(value) || !IPAddress.TryParse(value, out var address))
+            return false;
+
+        byte[] bytes = address.GetAddressBytes();
+        uint mask = (uint)bytes[0] << 24 |
+                    (uint)bytes[1] << 16 |
+                    (uint)bytes[2] << 8 |
+                    bytes[3];
+
+        uint inverted = ~mask;
+        return (inverted & (inverted + 1)) == 0;
+    }
+
+    private static void FormatIpLike(TextBox box)
+    {
+        string original = box.Text ?? "";
+        var parts = original.Split('.')
+            .Select(part => new string(part.Where(char.IsDigit).ToArray()))
+            .Take(4)
+            .ToList();
+
+        for(int i = 0; i < parts.Count; i++)
+        {
+            if(parts[i].Length > 3)
+                parts[i] = parts[i][..3];
+
+            if(int.TryParse(parts[i], out int octet) && octet > 255)
+                parts[i] = "255";
+        }
+
+        string formatted = string.Join(".", parts);
+        if(formatted == original)
+            return;
+
+        int caret = box.CaretIndex;
+        box.Text = formatted;
+        box.CaretIndex = Math.Min(caret, formatted.Length);
+    }
+
+    private async Task<bool> ValidateCommonSettingsAsync()
+    {
+        if(!System.Text.RegularExpressions.Regex.IsMatch(tbSid.Text ?? "", "^[0-9A-Fa-f]{8}$"))
+        {
+            await Info("SID должен состоять из 8 шестнадцатеричных символов (0-9, A-F).");
+            tbSid.Focus();
+            tbSid.SelectAll();
+            return false;
+        }
+
+        if(!string.IsNullOrWhiteSpace(tbUuid.Text) &&
+           !Guid.TryParse(tbUuid.Text.Trim(), out _))
+        {
+            await Info("Некорректный UUID. Ожидается формат XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX.");
+            tbUuid.Focus();
+            tbUuid.SelectAll();
+            return false;
+        }
+
+        if(!IsValidIpv4(tbIp.Text))
+        {
+            await Info("Некорректный IP-адрес. Ожидается формат A.B.C.D.");
+            tbIp.Focus();
+            tbIp.SelectAll();
+            return false;
+        }
+
+        if(!IsValidNetmask(tbMask.Text))
+        {
+            await Info("Некорректная маска подсети. Единицы должны идти подряд, например 255.255.255.0.");
+            tbMask.Focus();
+            tbMask.SelectAll();
+            return false;
+        }
+
+        if(!string.IsNullOrWhiteSpace(tbGateway.Text) && !IsValidIpv4(tbGateway.Text))
+        {
+            await Info("Некорректный адрес шлюза. Ожидается формат A.B.C.D.");
+            tbGateway.Focus();
+            tbGateway.SelectAll();
+            return false;
+        }
+
+        return true;
     }
 
     private Task Info(string text) => Dialogs.Message(this, text, Title ?? "");
@@ -214,6 +415,7 @@ internal sealed class fExecEditor : Window
             LoadConfig(LiveConfigDefaults.CreateExecDefault(HasDevice ? Device!.Block : 1));
         }
         UpdatePresetButton();
+        ReadCommonSettings();
     }
 
     private void UpdateBaseChannel()
@@ -342,7 +544,10 @@ internal sealed class fExecEditor : Window
                     ? "Конфигурация прочитана с устройства"
                     : "Не удалось прочитать конфигурацию с устройства (таймаут).");
                 if(ok)
+                {
                     LoadConfig(cfg);
+                    ReadCommonSettings();
+                }
             }));
         if(!sent)
         {
@@ -359,6 +564,9 @@ internal sealed class fExecEditor : Window
             return;
         }
 
+        if(!await ValidateCommonSettingsAsync())
+            return;
+
         var cfg = BuildConfig();
         SetBusy(true, $"Запись на устройство {Device!.Endpoint}…");
         bool sent = Svc.WriteExecConfig(Device, cfg, (dev, ok) =>
@@ -366,9 +574,27 @@ internal sealed class fExecEditor : Window
             {
                 if(_closed)
                     return;
-                SetBusy(false, ok
-                    ? "Конфигурация записана на устройство"
-                    : "Не удалось записать конфигурацию (таймаут).");
+                if(ok)
+                {
+                    try
+                    {
+                        Svc.SetSystemId(Device!, tbSid.Text!.Trim().ToUpperInvariant());
+                        if(!string.IsNullOrWhiteSpace(tbUuid.Text))
+                            Svc.SetUuid(Device!, tbUuid.Text.Trim());
+                        Svc.SetNet(Device!, tbIp.Text!.Trim(), tbMask.Text!.Trim(), tbGateway.Text!.Trim());
+
+                        SetBusy(false, "Конфигурация и общие настройки отправлены на устройство");
+                    }
+                    catch(Exception ex)
+                    {
+                        SetBusy(false, "Конфигурация записана, но общие настройки не отправлены");
+                        _ = Info("Не удалось отправить общие настройки:\n" + ex.GetBaseException().Message);
+                    }
+                }
+                else
+                {
+                    SetBusy(false, "Не удалось записать конфигурацию (таймаут).");
+                }
             }));
         if(!sent)
         {
