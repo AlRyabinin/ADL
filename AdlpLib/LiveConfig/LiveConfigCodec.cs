@@ -463,6 +463,12 @@ foreach (var F in Fields)
             if (baseChannel < 1 || baseChannel > ushort.MaxValue)
                 throw new ArgumentOutOfRangeException(nameof(Config.StartChannel), "Некорректный базовый канал DIM220.");
 
+            if ((Config.DeviceName ?? string.Empty).Length > 31)
+                throw new ArgumentOutOfRangeException(nameof(Config.DeviceName), "Имя DIM220 не должно превышать 31 символ.");
+
+            if (Config.DeviceBlock < 0 || Config.DeviceBlock > ushort.MaxValue)
+                throw new ArgumentOutOfRangeException(nameof(Config.DeviceBlock), "DeviceBlock должен быть в диапазоне 0..65535.");
+
             fields.Add(new ParamDataField(DeviceId(ParamCode.DeviceName), new ParamDataValue(Config.DeviceName ?? string.Empty)));
             fields.Add(new ParamDataField(DeviceId(ParamCode.DeviceBlock), new ParamDataValue(Convert.ToUInt16(Config.DeviceBlock))));
             fields.Add(new ParamDataField(DeviceId(ParamCode.DeviceStartChannel), new ParamDataValue(Convert.ToUInt16(baseChannel))));
@@ -480,6 +486,9 @@ foreach (var F in Fields)
 
             foreach (var channel in (Config.Channels ?? new List<LiveChannelCfg>()).OrderBy(item => item.Local))
             {
+                if ((channel.Name ?? string.Empty).Length > 31)
+                    throw new ArgumentOutOfRangeException(nameof(channel.Name), $"Имя канала {channel.Local} не должно превышать 31 символ.");
+
                 if (channel.Local < 1 || channel.Local > 24)
                     throw new ArgumentOutOfRangeException(nameof(Config.Channels), $"Недопустимый номер канала DIM220: {channel.Local}.");
                 if (channel.Patch < 0 || channel.Patch > 512 || (channel.Wide && channel.Patch > 511))
@@ -502,7 +511,7 @@ foreach (var F in Fields)
                 fields.Add(new ParamDataField(ChannelId(channel.Local, ParamCode.ChannelSwitchDelay), new ParamDataValue(Convert.ToUInt32(channel.SwitchDelay))));
             }
 
-            var stream = Config.Streams.FirstOrDefault(item => item.Index == 1);
+            var stream = (Config.Streams ?? new List<LiveStreamCfg>()).FirstOrDefault(item => item.Index == 1);
             if (stream != null)
             {
                 if (stream.Address < 1 || stream.Address > 512)
