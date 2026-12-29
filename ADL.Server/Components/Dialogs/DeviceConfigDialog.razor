@@ -111,9 +111,14 @@
                                                @bind-Value="channel.Control"
                                                Dense="true">
 
-                                        <MudSelectItem Value="@("adlp")">
-                                            ADLP
-                                        </MudSelectItem>
+                                        @if(LiveDeviceTypes.IsDim220(Device.Type))
+                                        {
+                                            <MudSelectItem Value="@("adlp")">DC</MudSelectItem>
+                                        }
+                                        else
+                                        {
+                                            <MudSelectItem Value="@("adlp")">ADLP</MudSelectItem>
+                                        }
 
                                         <MudSelectItem Value="@("dmx")">
                                             DMX
@@ -180,9 +185,23 @@
                                 </MudTd>
 
                                 <MudTd>
-                                    <MudNumericField T="int"
-                                                     @bind-Value="channel.Curve"
-                                                     Margin="Margin.Dense" />
+                                    @if(LiveDeviceTypes.IsDim220(Device.Type))
+                                    {
+                                        <MudSelect T="int"
+                                                   @bind-Value="channel.Curve"
+                                                   Dense="true">
+                                            <MudSelectItem Value="0">0 — LINEAR</MudSelectItem>
+                                            <MudSelectItem Value="1">1 — S-CURVE</MudSelectItem>
+                                            <MudSelectItem Value="2">2 — NONDIM</MudSelectItem>
+                                            <MudSelectItem Value="3">3 — PARK</MudSelectItem>
+                                        </MudSelect>
+                                    }
+                                    else
+                                    {
+                                        <MudNumericField T="int"
+                                                         @bind-Value="channel.Curve"
+                                                         Margin="Margin.Dense" />
+                                    }
                                 </MudTd>
 
                                 <MudTd>
