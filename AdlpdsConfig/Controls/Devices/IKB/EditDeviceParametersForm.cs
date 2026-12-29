@@ -21,11 +21,6 @@ public sealed class EditDeviceParametersForm : Window
     private readonly TabControl tablesTab = new();
 
     private EditableGrid<LiveChannelCfg>? _execChannels;
-    private EditableGrid<LiveStreamCfg>? _execStreams;
-    private EditableGrid<LiveIgmpAddressCfg>? _igmpAddresses;
-    private NumericUpDown? udDimmerBlock, udDimmerStartChannel, udDimmerTargetTemperature, udDimmerStatusTransport;
-    private TextBox? txtDimmerName, txtArtnetNet2Address, txtArtnetNet2Netmask, txtArtnetNet10Address, txtArtnetNet10Netmask, txtDimmerStatusMulticast;
-    private CheckBox? chkArtnetNet2Enabled, chkArtnetNet10Enabled;
     private EditableGrid<LiveControlChannelCfg>? _puChannels;
     private EditableGrid<LiveControlGroupCfg>? _groups;
     private EditableGrid<LiveControlPictureCfg>? _pictures;
@@ -152,202 +147,9 @@ public sealed class EditDeviceParametersForm : Window
                     .AddText("Кривая", "Curve")
                     .AddText("Задержка, мс", "SwitchDelay");
                 AddTab("Каналы", _execChannels);
-
-                _execStreams = new EditableGrid<LiveStreamCfg>(
-                    exec.Streams ?? new List<LiveStreamCfg>(),
-                    createItem: null,
-                    allowRemove: false);
-                _execStreams
-                    .AddText("№", "Index", readOnly: true)
-                    .AddText("Протокол", "Protocol")
-                    .AddText("Вселенная", "Universe")
-                    .AddText("Начальный адрес", "Address");
-                AddTab("Потоки", _execStreams);
-
-                if (exec is Dimmer220ConfigDto dimmer)
-                {
-                    AddTab("DIM220", BuildDim220ParametersTab(dimmer));
-
-                    EditableGrid<LiveIgmpAddressCfg>? igmp = null;
-                    igmp = _igmpAddresses = new EditableGrid<LiveIgmpAddressCfg>(
-                        dimmer.IgmpAddresses ?? new List<LiveIgmpAddressCfg>(),
-                        () => new LiveIgmpAddressCfg
-                        {
-                            Index = igmp!.Next(x => x.Index),
-                            Address = "0.0.0.0"
-                        });
-                    igmp.AddText("№", "Index", readOnly: true)
-                        .AddText("Multicast-адрес", "Address");
-                    AddTab("IGMP", igmp);
-                }
                 break;
             }
         }
-    }
-
-    /// <summary>Создаёт вкладку параметров DIM220.</summary>
-    private Control BuildDim220ParametersTab(Dimmer220ConfigDto dimmer)
-    {
-        var panel = new StackPanel
-        {
-            Spacing = 10,
-            Margin = new Thickness(12)
-        };
-
-        var table = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("260,*"),
-            RowSpacing = 8
-        };
-
-        void AddTextRow(string label, string value, Action<TextBox> assign)
-        {
-            table.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            var row = table.RowDefinitions.Count - 1;
-            var caption = new TextBlock
-            {
-                Text = label,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            var input = new TextBox { Text = value ?? string.Empty };
-            Grid.SetRow(caption, row);
-            Grid.SetRow(input, row);
-            Grid.SetColumn(input, 1);
-            table.Children.Add(caption);
-            table.Children.Add(input);
-            assign(input);
-        }
-
-        void AddNumberRow(string label, int value, int min, int max, Action<NumericUpDown> assign)
-        {
-            table.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            var row = table.RowDefinitions.Count - 1;
-            var caption = new TextBlock
-            {
-                Text = label,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            var input = new NumericUpDown
-            {
-                Minimum = min,
-                Maximum = max,
-                Value = Math.Max(min, Math.Min(max, value)),
-                Increment = 1,
-                FormatString = "0",
-                Width = 160
-            };
-            Grid.SetRow(caption, row);
-            Grid.SetRow(input, row);
-            Grid.SetColumn(input, 1);
-            table.Children.Add(caption);
-            table.Children.Add(input);
-            assign(input);
-        }
-
-        AddTextRow("Имя устройства:", dimmer.DeviceName, x => txtDimmerName = x);
-        AddNumberRow("Номер блока (DeviceBlock):", dimmer.DeviceBlock, 1, 65535, x => udDimmerBlock = x);
-        AddNumberRow("Базовый канал:", int.TryParse(dimmer.BaseChannel, out var start) ? start : 1,
-            1, 512, x => udDimmerStartChannel = x);
-        AddNumberRow("Целевая температура, °C:", dimmer.TargetTemperature, 0, 60,
-            x => udDimmerTargetTemperature = x);
-
-        panel.Children.Add(table);
-        panel.Children.Add(new TextBlock
-        {
-            Text = "Art-Net",
-            FontWeight = Avalonia.Media.FontWeight.Bold,
-            Margin = new Thickness(0, 8, 0, 0)
-        });
-
-        chkArtnetNet2Enabled = new CheckBox
-        {
-            Content = "Включить Art-Net 2.x",
-            IsChecked = dimmer.ArtnetNet2Enabled
-        };
-        chkArtnetNet10Enabled = new CheckBox
-        {
-            Content = "Включить Art-Net 10.x",
-            IsChecked = dimmer.ArtnetNet10Enabled
-        };
-        panel.Children.Add(chkArtnetNet2Enabled);
-        panel.Children.Add(chkArtnetNet10Enabled);
-
-        var artnet = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("260,*"),
-            RowSpacing = 8
-        };
-        void AddArtNetRow(string label, string value, Action<TextBox> assign)
-        {
-            artnet.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            var row = artnet.RowDefinitions.Count - 1;
-            var caption = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
-            var input = new TextBox { Text = value ?? string.Empty };
-            Grid.SetRow(caption, row);
-            Grid.SetRow(input, row);
-            Grid.SetColumn(input, 1);
-            artnet.Children.Add(caption);
-            artnet.Children.Add(input);
-            assign(input);
-        }
-
-        AddArtNetRow("Art-Net 2.x — IP:", dimmer.ArtnetNet2Address, x => txtArtnetNet2Address = x);
-        AddArtNetRow("Art-Net 2.x — маска:", dimmer.ArtnetNet2Netmask, x => txtArtnetNet2Netmask = x);
-        AddArtNetRow("Art-Net 10.x — IP:", dimmer.ArtnetNet10Address, x => txtArtnetNet10Address = x);
-        AddArtNetRow("Art-Net 10.x — маска:", dimmer.ArtnetNet10Netmask, x => txtArtnetNet10Netmask = x);
-        panel.Children.Add(artnet);
-
-        panel.Children.Add(new TextBlock
-        {
-            Text = "Транспорт статусов",
-            FontWeight = Avalonia.Media.FontWeight.Bold,
-            Margin = new Thickness(0, 8, 0, 0)
-        });
-        var statusTable = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("260,*"),
-            RowSpacing = 8
-        };
-        statusTable.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-        statusTable.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-
-        var transportLabel = new TextBlock
-        {
-            Text = "0 — Broadcast, 1 — Multicast:",
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        udDimmerStatusTransport = new NumericUpDown
-        {
-            Minimum = 0,
-            Maximum = 1,
-            Value = Math.Max(0, Math.Min(1, dimmer.StatusTransport)),
-            Increment = 1,
-            FormatString = "0",
-            Width = 160
-        };
-        var multicastLabel = new TextBlock
-        {
-            Text = "Multicast-адрес статусов:",
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        txtDimmerStatusMulticast = new TextBox
-        {
-            Text = dimmer.StatusMulticastAddress ?? string.Empty
-        };
-
-        Grid.SetRow(transportLabel, 0);
-        Grid.SetRow(udDimmerStatusTransport, 0);
-        Grid.SetColumn(udDimmerStatusTransport, 1);
-        Grid.SetRow(multicastLabel, 1);
-        Grid.SetRow(txtDimmerStatusMulticast, 1);
-        Grid.SetColumn(txtDimmerStatusMulticast, 1);
-        statusTable.Children.Add(transportLabel);
-        statusTable.Children.Add(udDimmerStatusTransport);
-        statusTable.Children.Add(multicastLabel);
-        statusTable.Children.Add(txtDimmerStatusMulticast);
-        panel.Children.Add(statusTable);
-
-        return new ScrollViewer { Content = panel };
     }
 
     private static void SetupPuColumns(EditableGrid<LiveControlChannelCfg> grid)
@@ -474,28 +276,7 @@ public sealed class EditDeviceParametersForm : Window
         else if(CurrentDevice is ExecConfigDto exec)
         {
             _execChannels?.Commit();
-            _execStreams?.Commit();
-            _igmpAddresses?.Commit();
-
             exec.Channels = _execChannels?.Items.ToList() ?? exec.Channels;
-            exec.Streams = _execStreams?.Items.ToList() ?? exec.Streams;
-
-            if (exec is Dimmer220ConfigDto dimmer)
-            {
-                dimmer.DeviceName = txtDimmerName?.Text ?? dimmer.DeviceName;
-                dimmer.DeviceBlock = (int)(udDimmerBlock?.Value ?? dimmer.DeviceBlock);
-                dimmer.BaseChannel = ((int)(udDimmerStartChannel?.Value ?? 1)).ToString();
-                dimmer.TargetTemperature = (int)(udDimmerTargetTemperature?.Value ?? dimmer.TargetTemperature);
-                dimmer.ArtnetNet2Enabled = chkArtnetNet2Enabled?.IsChecked ?? dimmer.ArtnetNet2Enabled;
-                dimmer.ArtnetNet10Enabled = chkArtnetNet10Enabled?.IsChecked ?? dimmer.ArtnetNet10Enabled;
-                dimmer.ArtnetNet2Address = txtArtnetNet2Address?.Text ?? dimmer.ArtnetNet2Address;
-                dimmer.ArtnetNet2Netmask = txtArtnetNet2Netmask?.Text ?? dimmer.ArtnetNet2Netmask;
-                dimmer.ArtnetNet10Address = txtArtnetNet10Address?.Text ?? dimmer.ArtnetNet10Address;
-                dimmer.ArtnetNet10Netmask = txtArtnetNet10Netmask?.Text ?? dimmer.ArtnetNet10Netmask;
-                dimmer.StatusTransport = (int)(udDimmerStatusTransport?.Value ?? dimmer.StatusTransport);
-                dimmer.StatusMulticastAddress = txtDimmerStatusMulticast?.Text ?? dimmer.StatusMulticastAddress;
-                dimmer.IgmpAddresses = _igmpAddresses?.Items.ToList() ?? dimmer.IgmpAddresses;
-            }
         }
 
         Close(true);
