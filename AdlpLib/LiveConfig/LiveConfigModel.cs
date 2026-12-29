@@ -23,10 +23,19 @@ namespace AdlpLib.LiveConfig
         /// <summary>Гейт (INDIGATE — пиксельгейт)</summary>
         public const string Gate = "INDIGATE";
 
+        /// <summary>Диммер DIM220 (исполнительный блок EXEC/DC/DIM).</summary>
+        public const string Dimmer220 = "DIM220";
+
         /// <summary>
         /// Тип по строке типа устройства
         /// </summary>
-        public static bool IsExec(string DeviceType) => string.Equals(DeviceType, Exec, StringComparison.OrdinalIgnoreCase);
+        public static bool IsExec(string DeviceType) =>
+            string.Equals(DeviceType, Exec, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(DeviceType, Dimmer220, StringComparison.OrdinalIgnoreCase); 
+
+        /// <summary>Проверяет, является ли устройство диммером DIM220.</summary>
+        public static bool IsDim220(string DeviceType) =>
+            string.Equals(DeviceType, Dimmer220, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// Управляющее устройство: PU24 или цветной ПУ (идентификатор «PU»)
@@ -151,25 +160,79 @@ namespace AdlpLib.LiveConfig
     }
 
     /// <summary>
-    /// Конфигурация исполнительного устройства
+    /// Адрес multicast-подписки DIM220.
+    /// </summary>
+    public class LiveIgmpAddressCfg
+    {
+        /// <summary>Номер слота IGMP (1..32).</summary>
+        public int Index { get; set; }
+
+        /// <summary>IPv4 multicast-адрес или 0.0.0.0 для пустого слота.</summary>
+        public string Address { get; set; } = "0.0.0.0";
+    }
+
+    /// <summary>
+    /// Конфигурация исполнительного устройства.
+    /// Для DIM220 дополнительно содержит параметры диммера, Art-Net и IGMP.
     /// </summary>
     public class LiveExecConfig
     {
-        /// <summary>Номер блока ADLD (из него вычисляется базовый канал)</summary>
+        /// <summary>Номер блока из статуса устройства.</summary>
         public int Block { get; set; } = 1;
 
-        /// <summary>Потоки управления</summary>
+        /// <summary>Явно заданный базовый канал. 0 — вычислять из Block.</summary>
+        public int StartChannel { get; set; }
+
+        /// <summary>Параметр DeviceBlock DIM220, независимый от базового канала.</summary>
+        public int DeviceBlock { get; set; } = 1;
+
+        /// <summary>Имя DIM220 (DeviceName).</summary>
+        public string DeviceName { get; set; } = "";
+
+        /// <summary>Целевая температура DIM220, °C (0..60).</summary>
+        public int TargetTemperature { get; set; } = 45;
+
+        /// <summary>Включён Art-Net 2.x.</summary>
+        public bool ArtnetNet2Enabled { get; set; }
+
+        /// <summary>Включён Art-Net 10.x.</summary>
+        public bool ArtnetNet10Enabled { get; set; }
+
+        /// <summary>IPv4-адрес Art-Net 2.x.</summary>
+        public string ArtnetNet2Address { get; set; } = "0.0.0.0";
+
+        /// <summary>Маска Art-Net 2.x.</summary>
+        public string ArtnetNet2Netmask { get; set; } = "0.0.0.0";
+
+        /// <summary>IPv4-адрес Art-Net 10.x.</summary>
+        public string ArtnetNet10Address { get; set; } = "0.0.0.0";
+
+        /// <summary>Маска Art-Net 10.x.</summary>
+        public string ArtnetNet10Netmask { get; set; } = "0.0.0.0";
+
+        /// <summary>Транспорт STATUS: 0 — broadcast, 1 — multicast.</summary>
+        public int StatusTransport { get; set; }
+
+        /// <summary>Группа multicast-статусов DIM220; 0.0.0.0 — не задана.</summary>
+        public string StatusMulticastAddress { get; set; } = "0.0.0.0";
+
+        /// <summary>Слоты IGMP DIM220 (1..32).</summary>
+        public List<LiveIgmpAddressCfg> IgmpAddresses { get; set; } = new List<LiveIgmpAddressCfg>();
+
+        /// <summary>Потоки управления.</summary>
         public List<LiveStreamCfg> Streams { get; set; } = new List<LiveStreamCfg>();
 
-        /// <summary>Каналы</summary>
+        /// <summary>Каналы.</summary>
         public List<LiveChannelCfg> Channels { get; set; } = new List<LiveChannelCfg>();
 
         /// <summary>
-        /// Базовый канал устройства (1 + (Block-1)*24)
+        /// Базовый канал устройства: явный DeviceStartChannel или 1 + (Block-1)*24.
         /// </summary>
         public int GetBaseChannel()
         {
-            return 1 + (Block - 1) * LiveConfigDefaults.ChannelsPerBlock;
+            return StartChannel >= 1
+                ? StartChannel
+                : 1 + (Block - 1) * LiveConfigDefaults.ChannelsPerBlock;
         }
     }
 
