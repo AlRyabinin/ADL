@@ -64,6 +64,10 @@ public static class AdlpDatabaseInitializer
 
                     await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
 
+                    // Device type IDs are part of the SID/UUID identity algorithm.
+                    // Seed specification types before the application starts serving requests.
+                    await TaypeDeviceCatalogSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
+
                     // The catalog seed runs under the same server-wide lock as migrations.
                     await DeviceParameterCatalogSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
                     await MacAddressRangeSeeder.SeedAsync(db, cancellationToken).ConfigureAwait(false);
