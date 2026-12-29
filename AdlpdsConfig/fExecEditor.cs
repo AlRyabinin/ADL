@@ -91,6 +91,25 @@ internal sealed class fExecEditor : Window
     // Сохраняем прочитанные параметры DIM220 без отображения и редактирования в UI.
     private LiveExecConfig? _loadedDimmerConfig;
 
+    private static readonly IReadOnlyList<StringComboItem> StreamProtocolItems = new[]
+    {
+        new StringComboItem("device", "Устройство"),
+        new StringComboItem("нет", "Нет"),
+        new StringComboItem("dmx", "DMX"),
+        new StringComboItem("artnet", "Art-Net"),
+        new StringComboItem("sACN", "sACN")
+    };
+
+    private static readonly IReadOnlyList<ComboItem> DimmerCurveItems = new[]
+    {
+        new ComboItem(0, "0 — Линейная"),
+        new ComboItem(1, "1 — S-образная"),
+        new ComboItem(2, "2 — Люминесцентная"),
+        new ComboItem(3, "3 — Филаментная"),
+        new ComboItem(4, "4 — NonDim"),
+        new ComboItem(5, "5 — Park")
+    };
+
     private readonly NumericUpDown udBlock = new() { Minimum = 1, Maximum = 999, Value = 1, FormatString = "0", Width = 120 };
     private readonly TextBlock lBaseChannel = new() { Text = "Блок 1: базовый канал 1", VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock lStatus = new() { Margin = new Thickness(12, 6) };
@@ -788,19 +807,36 @@ internal sealed class fExecEditor : Window
 
     private void SetChannels(IEnumerable<LiveChannelCfg> items)
     {
+        var controlItems = IsDimmer220
+            ? new[]
+            {
+                new StringComboItem("adlp", "DC"),
+                new StringComboItem("dmx", "DMX")
+            }
+            : new[]
+            {
+                new StringComboItem("adlp", "ADLP"),
+                new StringComboItem("dmx", "DMX")
+            };
+
         Channels = new EditableGrid<LiveChannelCfg>(items, createItem: null, allowRemove: false);
         Channels.AddText("№", "Local", readOnly: true)
             .AddText("Глобальный №", "GlobalIndex")
             .AddText("Имя", "Name")
-            .AddText("Управление", "Control")
+            .AddCombo("Управление", "Control", controlItems)
             .AddCheck("16 бит", "Wide")
-            .AddText("Протокол", "Protocol")
+            .AddCombo("Протокол", "Protocol", StreamProtocolItems)
             .AddText("Universe", "Universe")
             .AddText("SubNet", "Patch")
             .AddText("Преднакал", "Preheat")
-            .AddText("Лимит", "Limit")
-            .AddText("Кривая", "Curve")
-            .AddText("Задержка, мс", "SwitchDelay");
+            .AddText("Лимит", "Limit");
+
+        if(IsDimmer220)
+            Channels.AddCombo("Кривая", "Curve", DimmerCurveItems);
+        else
+            Channels.AddText("Кривая", "Curve");
+
+        Channels.AddText("Задержка, мс", "SwitchDelay");
         _channelsHost.Content = Channels;
     }
 
@@ -811,7 +847,10 @@ internal sealed class fExecEditor : Window
             items,
             IsDimmer220 ? null : () => new LiveStreamCfg { Index = grid!.Next(x => x.Index), Protocol = "нет" },
             allowRemove: !IsDimmer220);
-        grid.AddText("№", "Index").AddText("Протокол", "Protocol").AddText("Вселенная", "Universe").AddText("Адрес", "Address");
+        grid.AddText("№", "Index")
+            .AddCombo("Протокол", "Protocol", StreamProtocolItems)
+            .AddText("Вселенная", "Universe")
+            .AddText("Адрес", "Address");
         _streamsHost.Content = grid;
     }
 
