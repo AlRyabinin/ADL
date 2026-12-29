@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Unicode;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using AdlpdsConfig.Controls;
