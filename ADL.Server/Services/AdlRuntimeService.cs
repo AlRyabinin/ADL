@@ -66,6 +66,9 @@ public sealed class DeviceSnapshot
     /// <summary>Номер блока.</summary>
     public int Block { get; init; }
 
+    /// <summary>Возможности устройства из STATUS (для DIM220 ожидается 0x0007: EXEC|DC|DIM).</summary>
+    public BlockCapability Capability { get; init; }
+
     /// <summary>Количество каналов.</summary>
     public int Channels { get; init; }
 
@@ -431,6 +434,7 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                     Uuid = d.Uuid,
                     SystemId = d.SystemId,
                     Block = d.Block,
+                    Capability = d.Capability,
                     Channels = d.Channels,
                     LastActivity = d.LastActivity,
                     InactiveFor = Math.Max(0, now - d.LastActivity),
