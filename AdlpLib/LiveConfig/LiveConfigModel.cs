@@ -31,11 +31,22 @@ namespace AdlpLib.LiveConfig
         /// </summary>
         public static bool IsExec(string DeviceType) =>
             string.Equals(DeviceType, Exec, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(DeviceType, Dimmer220, StringComparison.OrdinalIgnoreCase); 
+            IsDim220(DeviceType); 
 
-        /// <summary>Проверяет, является ли устройство диммером DIM220.</summary>
-        public static bool IsDim220(string DeviceType) =>
-            string.Equals(DeviceType, Dimmer220, StringComparison.OrdinalIgnoreCase);
+        /// <summary>
+        /// Проверяет DIM220 по нормализованному обозначению.
+        /// Поддерживает варианты DIM220, DIMMER220 и DIMMER 220.
+        /// </summary>
+        public static bool IsDim220(string DeviceType)
+        {
+            var normalized = new string(
+                (DeviceType ?? string.Empty)
+                    .Where(char.IsLetterOrDigit)
+                    .ToArray())
+                .ToUpperInvariant();
+
+            return normalized is Dimmer220 or "DIMMER220";
+        }
 
         /// <summary>
         /// Управляющее устройство: PU24 или цветной ПУ (идентификатор «PU»)
