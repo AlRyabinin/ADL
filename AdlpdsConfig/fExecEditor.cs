@@ -324,7 +324,8 @@ internal sealed class fExecEditor : Window
 
     private async Task<bool> ValidateCommonSettingsAsync()
     {
-        if(!System.Text.RegularExpressions.Regex.IsMatch(tbSid.Text ?? "", "^[0-9A-Fa-f]{8}$"))
+        if(!string.IsNullOrWhiteSpace(tbSid.Text) &&
+           !System.Text.RegularExpressions.Regex.IsMatch(tbSid.Text.Trim(), "^[0-9A-Fa-f]{8}$"))
         {
             await Info("SID должен состоять из 8 шестнадцатеричных символов (0-9, A-F).");
             tbSid.Focus();
@@ -341,7 +342,12 @@ internal sealed class fExecEditor : Window
             return false;
         }
 
-        if(!IsValidIpv4(tbIp.Text))
+        bool hasNetworkSettings =
+            !string.IsNullOrWhiteSpace(tbIp.Text) ||
+            !string.IsNullOrWhiteSpace(tbMask.Text) ||
+            !string.IsNullOrWhiteSpace(tbGateway.Text);
+
+        if(hasNetworkSettings && !IsValidIpv4(tbIp.Text))
         {
             await Info("Некорректный IP-адрес. Ожидается формат A.B.C.D.");
             tbIp.Focus();
@@ -349,7 +355,7 @@ internal sealed class fExecEditor : Window
             return false;
         }
 
-        if(!IsValidNetmask(tbMask.Text))
+        if(hasNetworkSettings && !IsValidNetmask(tbMask.Text))
         {
             await Info("Некорректная маска подсети. Единицы должны идти подряд, например 255.255.255.0.");
             tbMask.Focus();
@@ -578,12 +584,30 @@ internal sealed class fExecEditor : Window
                 {
                     try
                     {
-                        Svc.SetSystemId(Device!, tbSid.Text!.Trim().ToUpperInvariant());
-                        if(!string.IsNullOrWhiteSpace(tbUuid.Text))
-                            Svc.SetUuid(Device!, tbUuid.Text.Trim());
-                        Svc.SetNet(Device!, tbIp.Text!.Trim(), tbMask.Text!.Trim(), tbGateway.Text!.Trim());
+                        bool commonSettingsSent = false;
 
-                        SetBusy(false, "Конфигурация и общие настройки отправлены на устройство");
+                        if(!string.IsNullOrWhiteSpace(tbSid.Text))
+                        {
+                            Svc.SetSystemId(Device!, tbSid.Text.Trim().ToUpperInvariant());
+                            commonSettingsSent = true;
+                        }
+
+                        if(!string.IsNullOrWhiteSpace(tbUuid.Text))
+                        {
+                            Svc.SetUuid(Device!, tbUuid.Text.Trim());
+                            commonSettingsSent = true;
+                        }
+
+                        if(!string.IsNullOrWhiteSpace(tbIp.Text) &&
+                           !string.IsNullOrWhiteSpace(tbMask.Text))
+                        {
+                            Svc.SetNet(Device!, tbIp.Text.Trim(), tbMask.Text.Trim(), tbGateway.Text!.Trim());
+                            commonSettingsSent = true;
+                        }
+
+                        SetBusy(false, commonSettingsSent
+                            ? "Конфигурация записана; общие настройки отправлены"
+                            : "Конфигурация записана");
                     }
                     catch(Exception ex)
                     {
