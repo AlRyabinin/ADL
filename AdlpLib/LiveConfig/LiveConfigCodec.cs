@@ -357,7 +357,11 @@ foreach (var F in Fields)
             if (Config == null || Fields == null)
                 return;
 
+            // DeviceStartChannel у DIM220 не определяет DeviceBlock и не должен
+            // переписывать номер блока, полученный из STATUS.
+            int statusBlock = Config.Block;
             ApplyExecResponse(Config, Fields);
+            Config.Block = statusBlock;
 
             var igmp = Enumerable.Range(1, 32)
                 .Select(index => new LiveIgmpAddressCfg { Index = index })
@@ -474,7 +478,7 @@ foreach (var F in Fields)
             fields.Add(new ParamDataField(DeviceId(ParamCode.DeviceStatusTransport), new ParamDataValue(Convert.ToByte(Config.StatusTransport))));
             fields.Add(new ParamDataField(DeviceId(ParamCode.DeviceStatusMulticastAddress), new ParamDataValue(Dim220IpToU32(Config.StatusMulticastAddress))));
 
-            foreach (var channel in Config.Channels.OrderBy(item => item.Local))
+            foreach (var channel in (Config.Channels ?? new List<LiveChannelCfg>()).OrderBy(item => item.Local))
             {
                 if (channel.Local < 1 || channel.Local > 24)
                     throw new ArgumentOutOfRangeException(nameof(Config.Channels), $"Недопустимый номер канала DIM220: {channel.Local}.");
@@ -508,7 +512,7 @@ foreach (var F in Fields)
                 fields.Add(new ParamDataField(StreamId(1, ParamCode.StreamStart), new ParamDataValue(Convert.ToUInt16(stream.Address))));
             }
 
-            foreach (var address in Config.IgmpAddresses.OrderBy(item => item.Index))
+            foreach (var address in (Config.IgmpAddresses ?? new List<LiveIgmpAddressCfg>()).OrderBy(item => item.Index))
             {
                 if (address.Index < 1 || address.Index > 32)
                     throw new ArgumentOutOfRangeException(nameof(Config.IgmpAddresses), $"Недопустимый индекс IGMP: {address.Index}.");
