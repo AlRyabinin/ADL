@@ -104,7 +104,8 @@ public partial class DeviceConfigDialog
                     Device.Channels > 0
                         ? Device.Channels
                         : LiveConfigDefaults.ChannelsPerBlock,
-                    2);
+                    2,
+                    useDim220Profile: normalizedType == "DIM220");
 
                 _exec = result.Config;
                 _error = result.Error;
