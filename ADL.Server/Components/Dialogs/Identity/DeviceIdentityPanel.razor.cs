@@ -262,7 +262,7 @@ public partial class DeviceIdentityPanel
             "PU24" => "PUBW",
             "PU24C" => "PU",
             "IKB24" => "IKB",
-            "INDIGATE" => "NETGATE",
+            "INDIGATE" => "INDIGATE",
             "DC96" => "DIMCABINET",
             "PU" => "PU",
             "PU6" => "PU6",
@@ -272,6 +272,9 @@ public partial class DeviceIdentityPanel
             "DIM220" => "DIM220",
             "DIMCABINET" => "DIMCABINET",
             "NETGATE" => "NETGATE",
+            "NETGATE8" => "NETGATE8",
+            "MOBIGATE" => "MOBIGATE",
+            "PICTGATE" => "PICTGATE",
             _ => null
         };
     }
