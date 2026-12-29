@@ -1,12 +1,11 @@
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
 using AdlpLib.Configuration.Application;
 
 namespace AdlpDBConfigurator;
 
 /// <summary>
-/// Главное окно конфигуратора: выбор типа СУБД, ввод параметров подключения,
+/// Главное окно конфигуратора: ввод параметров подключения к MySQL,
 /// проверка подключения и сохранение конфигурации.
 /// </summary>
 public sealed partial class MainWindow : Window
@@ -19,12 +18,8 @@ public sealed partial class MainWindow : Window
         if(Design.IsDesignMode)
             return;
 
-        _dbTypeCombo.ItemsSource = Enum.GetValues<DatabaseType>();
-        _dbTypeCombo.SelectionChanged += (_, _) => ApplyTypeVisibility();
-
         _openFolderText.Text = $"Папка конфигурации: {AppConfigService.ConfigDirectory}";
         _openFolderLink.Click += (_, _) => OpenConfigFolder();
-        _browseBtn.Click += async (_, _) => await BrowseSqliteFileAsync();
         _testBtn.Click += (_, _) => TestConnection();
         _cancelBtn.Click += (_, _) => Close();
         _saveBtn.Click += async (_, _) => await SaveAsync();
@@ -41,13 +36,6 @@ public sealed partial class MainWindow : Window
     {
         _config = AppConfigService.Load();
 
-        _dbTypeCombo.SelectedItem = _config.DatabaseType;
-        if(_dbTypeCombo.SelectedIndex < 0)
-            _dbTypeCombo.SelectedIndex = 0;
-
-        // SQLite
-        _sqlitePathBox.Text = _config.Sqlite.DatabasePath;
-
         // MySQL
         _serverBox.Text = _config.MySql.Server;
         _portBox.Value = _config.MySql.Port;
@@ -57,54 +45,6 @@ public sealed partial class MainWindow : Window
         _integratedSecurityCheck.IsChecked = _config.MySql.IntegratedSecurity;
 
         ApplyTypeVisibility();
-    }
-
-    /// <summary>Показывает секцию настроек, соответствующую выбранному типу СУБД.</summary>
-    private void ApplyTypeVisibility()
-    {
-        var selected = _dbTypeCombo.SelectedItem is DatabaseType t ? t : DatabaseType.SQLite;
-
-        _sqliteGroup.IsVisible = selected == DatabaseType.SQLite;
-        _mySqlGroup.IsVisible = selected == DatabaseType.MySQL;
-    }
-
-    /// <summary>Диалог выбора файла БД SQLite; результат записывается в поле пути.</summary>
-    private async Task BrowseSqliteFileAsync()
-    {
-        IStorageFolder? startFolder = null;
-        string? dir = SafeDirOf(_sqlitePathBox.Text ?? string.Empty) ?? AppConfigService.ConfigDirectory;
-        if(!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
-            startFolder = await StorageProvider.TryGetFolderFromPathAsync(dir);
-
-        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = "Выберите файл базы данных SQLite",
-            SuggestedFileName = string.IsNullOrWhiteSpace(_sqlitePathBox.Text)
-                ? "data.db"
-                : Path.GetFileName(_sqlitePathBox.Text),
-            SuggestedStartLocation = startFolder,
-            ShowOverwritePrompt = false,
-            FileTypeChoices = new[]
-            {
-                new FilePickerFileType("SQLite DB") { Patterns = new[] { "*.db", "*.sqlite" } },
-                FilePickerFileTypes.All
-            }
-        });
-
-        string? path = file?.TryGetLocalPath();
-        if(!string.IsNullOrEmpty(path))
-            _sqlitePathBox.Text = path;
-    }
-
-    /// <summary>Пытается получить существующий каталог из указанного пути.</summary>
-    private static string? SafeDirOf(string path)
-    {
-        try
-        {
-            var dir = Path.GetDirectoryName(path);
-            return Directory.Exists(dir) ? dir : null;
-        }
-        catch { return null; }
     }
 
     /// <summary>Проверяет подключение с текущими параметрами и выводит результат в статусную строку.</summary>
@@ -142,11 +82,7 @@ public sealed partial class MainWindow : Window
     /// <summary>Формирует объект конфигурации по значениям, введённым пользователем.</summary>
     private AppConfig CollectFromUi() => new()
     {
-        DatabaseType = (DatabaseType)_dbTypeCombo.SelectedItem!,
-        Sqlite = new SqliteSettings
-        {
-            DatabasePath = (_sqlitePathBox.Text ?? string.Empty).Trim()
-        },
+        DatabaseType = DatabaseType.MySQL,
         MySql = new MySqlSettings
         {
             Server = (_serverBox.Text ?? string.Empty).Trim(),
