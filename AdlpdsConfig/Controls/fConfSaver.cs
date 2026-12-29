@@ -50,6 +50,7 @@ public sealed partial class fConfSaver : Window
     private List<LiveIgmpAddressCfg> IgmpAddresses = new();
     private string DimmerCoreVersion = string.Empty;
     private EditableGrid<LiveIgmpAddressCfg>? _gridIgmp;
+    private EditableGrid<LiveStreamCfg>? _gridStreams;
     private List<LiveControlGroupCfg> Groups = new();
     private List<LiveControlPictureCfg> Pictures = new();
     private List<LiveControlButtonCfg> Buttons = new();
@@ -639,14 +640,27 @@ public sealed partial class fConfSaver : Window
     {
         RebuildExtraTabs(tabs =>
         {
-            tabs.Add(("Потоки", ReadOnlyTab(Streams, g =>
-                g.AddText("№", "Index").AddText("Протокол", "Protocol")
-                 .AddText("Вселенная", "Universe").AddText("Адрес", "Address"))));
-
             if(LiveDeviceTypes.IsDim220(CurrentDevice.Name))
             {
+                _gridStreams = new EditableGrid<LiveStreamCfg>(
+                    Streams,
+                    createItem: null,
+                    allowRemove: false);
+                _gridStreams
+                    .AddText("№", "Index", readOnly: true)
+                    .AddText("Протокол", "Protocol")
+                    .AddText("Вселенная", "Universe")
+                    .AddText("Начальный адрес", "Address");
+                tabs.Add(("Потоки", _gridStreams));
                 tabs.Add(("DIM220", BuildDimmerParametersTab()));
                 tabs.Add(("IGMP", BuildIgmpTab()));
+            }
+            else
+            {
+                _gridStreams = null;
+                tabs.Add(("Потоки", ReadOnlyTab(Streams, g =>
+                    g.AddText("№", "Index").AddText("Протокол", "Protocol")
+                     .AddText("Вселенная", "Universe").AddText("Адрес", "Address"))));
             }
         });
     }
@@ -897,6 +911,7 @@ public sealed partial class fConfSaver : Window
         _gridExec?.Commit();
         _gridPu?.Commit();
         _gridIgmp?.Commit();
+        _gridStreams?.Commit();
 
         ResultConfig = BuildResult();
         Close(true);
@@ -954,7 +969,7 @@ public sealed partial class fConfSaver : Window
             ? ((int)(udDimmerStartChannel.Value ?? 1)).ToString()
             : BaseChannelValue.Text;
         exec.Channels = ExecChannels;
-        exec.Streams = Streams.ToList();
+        exec.Streams = _gridStreams?.Items.ToList() ?? Streams.ToList();
 
         if(exec is Dimmer220ConfigDto dimmer)
         {
@@ -970,7 +985,7 @@ public sealed partial class fConfSaver : Window
             dimmer.ArtnetNet10Netmask = tbArtnetNet10Netmask.Text ?? "0.0.0.0";
             dimmer.StatusTransport = (int)(udDimmerStatusTransport.Value ?? 0);
             dimmer.StatusMulticastAddress = tbDimmerStatusMulticast.Text ?? "0.0.0.0";
-            dimmer.IgmpAddresses = IgmpAddresses.ToList();
+            dimmer.IgmpAddresses = _gridIgmp?.Items.ToList() ?? IgmpAddresses.ToList();
         }
 
         return exec;
