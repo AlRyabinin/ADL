@@ -21,6 +21,7 @@
   <StackPanel Margin="16" Spacing="10">
     <ProgressBar IsVisible="{Binding IsBusy}" IsIndeterminate="True" Height="3" />
 
+    <StackPanel Spacing="10" IsEnabled="{Binding IsNotBusy}">
     <Grid ColumnDefinitions="100,*" RowDefinitions="Auto,Auto" RowSpacing="8">
       <TextBlock Text="Группы:" VerticalAlignment="Center" />
       <ComboBox Grid.Column="1"
@@ -64,5 +65,6 @@
         <Button Content="Обновить" Command="{Binding RefreshCommand}" />
       </WrapPanel>
     </Grid>
+    </StackPanel>
   </StackPanel>
 </infra:ViewWindow>
