@@ -28,6 +28,7 @@ public sealed class EditDeviceParametersForm : Window
     };
     private readonly DeviceIdentitySelector? _identitySelector;
     private readonly Func<DeviceConfigDtoBase, Task>? _saveAsync;
+    private Task _identityLoadTask = Task.CompletedTask;
     private readonly TabControl tablesTab = new();
 
     private EditableGrid<LiveChannelCfg>? _execChannels;
@@ -73,7 +74,7 @@ public sealed class EditDeviceParametersForm : Window
 
         LoadAllTabs();
         if(_identitySelector != null)
-            Opened += async (_, _) => await _identitySelector.LoadAsync(this);
+            Opened += (_, _) => _identityLoadTask = _identitySelector.LoadAsync(this);
     }
 
     private void BuildLayout()
@@ -268,8 +269,12 @@ public sealed class EditDeviceParametersForm : Window
     // --- Сохранение ---
     private async Task SaveAsync()
     {
-        if(_identitySelector != null &&
-           !await _identitySelector.ApplySelectionAsync(this))
+        if(_identitySelector != null)
+        {
+            await _identityLoadTask;
+            if(!await _identitySelector.ApplySelectionAsync(this))
+                return;
+        }
             return;
 
         // В WinForms проверка выполнялась при уходе фокуса с поля; здесь — при сохранении.
@@ -332,9 +337,9 @@ public sealed class EditDeviceParametersForm : Window
             {
                 await Dialogs.Message(
                     this,
-                    "Не удалось сохранить устройство:\\r\\n" +
+                    "Не удалось сохранить устройство:\r\n" +
                     ex.GetBaseException().Message +
-                    "\\r\\n\\r\\nОкно оставлено открытым. Исправьте данные и повторите сохранение.",
+                    "\r\n\r\nОкно оставлено открытым. Исправьте данные и повторите сохранение.",
                     "Ошибка сохранения");
                 return;
             }
