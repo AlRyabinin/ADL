@@ -503,6 +503,7 @@
                                             <MudSelect T="bool"
                                                        Value="@_gridLayoutEnabled"
                                                        ValueChanged="ChangeButtonLayoutMode"
+                                                       Disabled="@(!_canEditConfig)"
                                                        Dense="true"
                                                        Variant="Variant.Outlined"
                                                        Style="min-width:210px">
@@ -516,14 +517,14 @@
                                                        Color="Color.Primary"
                                                        StartIcon="@Icons.Material.Filled.Add"
                                                        OnClick="AddButton"
-                                                       Disabled="@(_control.Buttons.Count >= MaxButtons || (_gridLayoutEnabled && _control.Buttons.Count(button => button.Page == _canvasPage) >= ButtonGridCapacity))">
+                                                       Disabled="@(!_canEditConfig || _control.Buttons.Count >= MaxButtons || (_gridLayoutEnabled && _control.Buttons.Count(button => button.Page == _canvasPage) >= ButtonGridCapacity))">
                                                 Добавить
                                             </MudButton>
                                             <MudButton Variant="Variant.Outlined"
                                                        Color="Color.Error"
                                                        StartIcon="@Icons.Material.Filled.Delete"
                                                        OnClick="RemoveSelectedButton"
-                                                       Disabled="@(_selectedButton is null)">
+                                                       Disabled="@(!_canEditConfig || _selectedButton is null)">
                                                 Удалить
                                             </MudButton>
                                         </MudStack>
