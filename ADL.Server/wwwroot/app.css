@@ -161,3 +161,206 @@
         margin-top: 2px;
     }
 }
+
+
+/* Графический редактор кнопок цветного ПУ. */
+.adl-button-editor-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 310px;
+    align-items: start;
+    gap: 18px;
+    width: 100%;
+}
+
+.adl-button-canvas-column {
+    min-width: 0;
+    width: 100%;
+}
+
+.adl-button-canvas {
+    position: relative;
+    width: 100%;
+    max-width: 800px;
+    aspect-ratio: 800 / 490;
+    overflow: hidden;
+    border: 1px solid #888;
+    border-radius: 4px;
+    background: #fff;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.adl-button-canvas.is-grid {
+    background-image:
+        linear-gradient(to right, rgba(0, 0, 0, .16) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 0, 0, .16) 1px, transparent 1px);
+    background-size: 16.6666667% 100%, 100% 25%;
+}
+
+.adl-button-canvas-item {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 15%;
+    height: 22.4489796%;
+    box-sizing: border-box;
+    border: 2px solid #808080;
+    border-radius: 5px;
+    padding: 3px;
+    background: #d3d3d3;
+    color: #000;
+    cursor: grab;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    text-align: center;
+    z-index: 1;
+}
+
+.adl-button-canvas-item:active {
+    cursor: grabbing;
+}
+
+.adl-button-canvas-item.is-selected {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 1px;
+    z-index: 3;
+}
+
+.adl-button-canvas-icon {
+    display: block;
+    width: 42%;
+    height: 56%;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+}
+
+.adl-button-canvas-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    max-width: 100%;
+    color: #000;
+    font-size: clamp(8px, 1.1vw, 12px);
+    line-height: 1.15;
+    font-weight: 500;
+    pointer-events: none;
+}
+
+.adl-button-canvas-label small {
+    font-size: .9em;
+    line-height: 1.1;
+}
+
+.adl-button-canvas-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    padding-top: 7px;
+    color: var(--mud-palette-text-secondary);
+    font-size: .75rem;
+}
+
+.adl-button-properties {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.adl-button-icon-option,
+.adl-button-color-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 34px;
+}
+
+.adl-button-icon-option img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+}
+
+.adl-button-icon-empty {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 4px;
+}
+
+.adl-button-color-option > span {
+    display: inline-block;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    border: 1px solid rgba(0, 0, 0, .25);
+    border-radius: 4px;
+}
+
+.adl-button-selected-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 110px;
+    border: 3px solid #808080;
+    border-radius: 6px;
+    background: #d3d3d3;
+    color: #000;
+    font-size: .85rem;
+}
+
+.adl-button-selected-preview img {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+}
+
+.adl-button-selected-preview small {
+    font-size: .75rem;
+}
+
+@media (max-width: 1100px) {
+    .adl-button-editor-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .adl-button-properties {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+
+    .adl-button-properties > .mud-typography,
+    .adl-button-properties > .mud-alert,
+    .adl-button-properties > .mud-paper {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 650px) {
+    .adl-button-properties {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .adl-button-properties > * {
+        grid-column: 1;
+    }
+
+    .adl-button-canvas-legend {
+        font-size: .68rem;
+    }
+}
