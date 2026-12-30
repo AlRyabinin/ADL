@@ -525,9 +525,54 @@
                                     </MudTd>
 
                                     <MudTd>
-                                        <MudNumericField T="int"
-                                                         @bind-Value="button.Icon"
-                                                         Margin="Margin.Dense" />
+                                        <MudSelect T="int"
+                                                   @bind-Value="button.Icon"
+                                                   Dense="true"
+                                                   Margin="Margin.Dense"
+                                                   Variant="Variant.Outlined">
+                                            <MudSelectItem Value="0">
+                                                <div style="display:flex;align-items:center;gap:8px">
+                                                    <span style="width:32px;text-align:center">—</span>
+                                                    <span>Без изображения</span>
+                                                </div>
+                                            </MudSelectItem>
+                                            <MudSelectItem Value="1">
+                                                <div style="display:flex;align-items:center;gap:8px">
+                                                    <img src="/button-icons/01_switch_power.svg" alt="" style="width:32px;height:32px;object-fit:contain" />
+                                                    <span>Переключатель</span>
+                                                </div>
+                                            </MudSelectItem>
+                                            <MudSelectItem Value="2">
+                                                <div style="display:flex;align-items:center;gap:8px">
+                                                    <img src="/button-icons/02_sun.svg" alt="" style="width:32px;height:32px;object-fit:contain" />
+                                                    <span>Солнце</span>
+                                                </div>
+                                            </MudSelectItem>
+                                            <MudSelectItem Value="3">
+                                                <div style="display:flex;align-items:center;gap:8px">
+                                                    <img src="/button-icons/03_bulb.svg" alt="" style="width:32px;height:32px;object-fit:contain" />
+                                                    <span>Лампочка</span>
+                                                </div>
+                                            </MudSelectItem>
+                                            <MudSelectItem Value="4">
+                                                <div style="display:flex;align-items:center;gap:8px">
+                                                    <img src="/button-icons/04_spotlight.svg" alt="" style="width:32px;height:32px;object-fit:contain" />
+                                                    <span>Прожектор</span>
+                                                </div>
+                                            </MudSelectItem>
+                                            <MudSelectItem Value="5">
+                                                <div style="display:flex;align-items:center;gap:8px">
+                                                    <img src="/button-icons/05_balls.svg" alt="" style="width:32px;height:32px;object-fit:contain" />
+                                                    <span>Шары</span>
+                                                </div>
+                                            </MudSelectItem>
+                                            <MudSelectItem Value="6">
+                                                <div style="display:flex;align-items:center;gap:8px">
+                                                    <img src="/button-icons/06_chandelier.svg" alt="" style="width:32px;height:32px;object-fit:contain" />
+                                                    <span>Люстра</span>
+                                                </div>
+                                            </MudSelectItem>
+                                        </MudSelect>
                                     </MudTd>
 
                                     <MudTd>
