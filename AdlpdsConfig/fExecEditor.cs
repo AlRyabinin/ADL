@@ -444,13 +444,24 @@ internal sealed class fExecEditor : Window
 
     private string? ConfigTypeOrNull()
     {
-        string deviceName = Device?.Name ?? _offlineDevice?.Name ?? string.Empty;
-        if(string.IsNullOrWhiteSpace(deviceName))
+        if(_offlineDevice != null)
+        {
+            try
+            {
+                return DeviceConfigRepository.ConfigTypeOf(_offlineDevice);
+            }
+            catch(NotSupportedException)
+            {
+                return null;
+            }
+        }
+
+        if(Device == null || string.IsNullOrWhiteSpace(Device.Name))
             return null;
 
         try
         {
-            return DeviceConfigRepository.GetConfigTypeFromDeviceName(deviceName);
+            return DeviceConfigRepository.GetConfigTypeFromDeviceName(Device.Name);
         }
         catch(NotSupportedException)
         {
