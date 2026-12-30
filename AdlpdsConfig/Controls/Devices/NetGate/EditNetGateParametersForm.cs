@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Layout;
 using AdlpLib.Configuration.Application;
+using AdlpLib.Models.Devices;
 using AdlpLib.Models.Devices.NetGate;
 using AdlpLib.Persistence.Entities;
 using AdlpdsConfig.Utils;
@@ -13,7 +14,8 @@ namespace AdlpdsConfig.Controls.Devices.NetGate;
 /// <summary>Форма редактирования параметров устройства NetGate.</summary>
 public sealed class EditNetGateParametersForm : Window
 {
-    private readonly DeviceConfigRepository _repository;
+    private readonly DeviceIdentitySelector _identitySelector;
+    private readonly Func<DeviceConfigDtoBase, Task>? _saveAsync;
 
     /// <summary>Строка таблицы конвейеров (вместо CellFormatting с «псевдо-колонками» источников).</summary>
     private sealed class ConveyorView
@@ -43,8 +45,13 @@ public sealed class EditNetGateParametersForm : Window
     private readonly TextBox IpTextBox = new();
     private readonly TextBox MaskTextBox = new();
     private readonly TextBox GatewayTextBox = new();
-    private readonly ComboBox _cbSid = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
-    private readonly Button _btnManageSid = new() { Content = "Управление SID" };
+    private readonly NumericUpDown _udBlock = new()
+    {
+        Minimum = 1,
+        Maximum = 999,
+        FormatString = "0",
+        Width = 120
+    };
     private readonly TabControl tablesTab = new();
     private readonly DataGrid ConveyorsGrid = new();
     private readonly ComboBox _cbConveyorCount = new() { ItemsSource = new[] { "4", "8" }, MinWidth = 80 };
@@ -57,17 +64,15 @@ public sealed class EditNetGateParametersForm : Window
     /// <summary>Редактируемое устройство.</summary>
     public NetGateConfigDto CurrentDevice { get; set; }
 
-    private sealed class SidComboItem
+    public EditNetGateParametersForm(
+        NetGateConfigDto device,
+        IReadOnlyList<ListSidEntity> sidRecords,
+        DeviceConfigRepository repository,
+        Func<DeviceConfigDtoBase, Task>? saveAsync = null)
     {
-        public string? Key { get; set; }
-        public string Caption { get; set; } = string.Empty;
-        public override string ToString() => Caption;
-    }
-
-    public EditNetGateParametersForm(NetGateConfigDto device, IReadOnlyList<ListSidEntity> sidRecords, DeviceConfigRepository repository)
-    {
-        _repository = repository;
         CurrentDevice = device ?? throw new ArgumentNullException(nameof(device));
+        _identitySelector = new DeviceIdentitySelector(device, repository);
+        _saveAsync = saveAsync;
 
         Title = "Параметры NetGate";
         Width = 960;
@@ -82,6 +87,7 @@ public sealed class EditNetGateParametersForm : Window
         IpTextBox.Text = device.Ip ?? string.Empty;
         MaskTextBox.Text = device.Mask ?? string.Empty;
         GatewayTextBox.Text = device.Gateway ?? string.Empty;
+        _udBlock.Value = Math.Max(_udBlock.Minimum, Math.Min(_udBlock.Maximum, device.Block));
 
         BuildLayout();
 
@@ -90,8 +96,8 @@ public sealed class EditNetGateParametersForm : Window
         InputMasks.AttachIpv4(MaskTextBox);
         InputMasks.AttachIpv4(GatewayTextBox);
 
-        LoadSidRecords(sidRecords ?? Array.Empty<ListSidEntity>(), device.PkListSid);
         LoadAllTabs();
+        Opened += async (_, _) => await _identitySelector.LoadAsync(this);
     }
 
     private void BuildLayout()
@@ -111,8 +117,8 @@ public sealed class EditNetGateParametersForm : Window
         Row("IP:", IpTextBox);
         Row("Маска:", MaskTextBox);
         Row("Шлюз:", GatewayTextBox);
-        Row("Список SID:", _cbSid, _btnManageSid);
-        _btnManageSid.Click += async (_, _) => await ManageSidAsync();
+        Row("Блок:", _udBlock);
+        Row("SID / UUID:", _identitySelector.View);
 
         var save = new Button { Content = "Сохранить", MinWidth = 100, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = true };
         var cancel = new Button { Content = "Отмена", MinWidth = 100, HorizontalContentAlignment = HorizontalAlignment.Center, IsCancel = true };
@@ -131,29 +137,6 @@ public sealed class EditNetGateParametersForm : Window
         root.Children.Add(buttons);
         root.Children.Add(tablesTab);
         Content = root;
-    }
-
-    private void LoadSidRecords(IReadOnlyList<ListSidEntity> records, string? selectedKey)
-    {
-        var items = new List<SidComboItem> { new() { Key = null, Caption = "— Не назначен —" } };
-
-        items.AddRange(records.Select(x => new SidComboItem
-        {
-            Key = x.PkListSid,
-            Caption = $"{x.NameObjSid} ({x.PkListSid})"
-        }));
-
-        // Не теряем ранее сохранённый ключ, даже если вызывающий код
-        // пока не передал полный список listSID.
-        if(!string.IsNullOrWhiteSpace(selectedKey) &&
-           !items.Any(x => string.Equals(x.Key, selectedKey, StringComparison.OrdinalIgnoreCase)))
-        {
-            items.Add(new SidComboItem { Key = selectedKey, Caption = $"Не найден в listSID ({selectedKey})" });
-        }
-
-        _cbSid.ItemsSource = items;
-        int selectedIndex = items.FindIndex(x => string.Equals(x.Key, selectedKey, StringComparison.OrdinalIgnoreCase));
-        _cbSid.SelectedIndex = selectedIndex >= 0 ? selectedIndex : 0;
     }
 
     private void AddTab(string title, Control content) =>
@@ -355,7 +338,9 @@ public sealed class EditNetGateParametersForm : Window
             return;
         }
 
-        // 5. SID необязателен. Пустой выбор означает NULL в Devices.PKlistSID.
+        // 5. SID и UUID обязательны и должны соответствовать типу устройства.
+        if(!await _identitySelector.ApplySelectionAsync(this))
+            return;
 
         // 6. Конвейеры: ровно 4 или 8, каждый полностью заполнен
         if(_conveyors.Count != 4 && _conveyors.Count != 8)
@@ -395,22 +380,29 @@ public sealed class EditNetGateParametersForm : Window
         CurrentDevice.Ip = IpTextBox.Text!.Trim();
         CurrentDevice.Mask = MaskTextBox.Text!.Trim();
         CurrentDevice.Gateway = (GatewayTextBox.Text ?? "").Trim();
-        CurrentDevice.PkListSid = (_cbSid.SelectedItem as SidComboItem)?.Key;
+        CurrentDevice.Block = (int)(_udBlock.Value ?? 1);
 
         CurrentDevice.ConveyorCount = _conveyors.Count;
         CurrentDevice.Conveyors = _conveyors.ToList();
         CurrentDevice.Channels = _channels.Items.ToList();
         CurrentDevice.Pictures = _pictures.Items.ToList();
 
+        if(_saveAsync != null)
+        {
+            try
+            {
+                await _saveAsync(CurrentDevice);
+            }
+            catch(Exception ex)
+            {
+                await Warn(
+                    "Не удалось сохранить устройство:\r\n" +
+                    ex.GetBaseException().Message +
+                    "\r\n\r\nОкно оставлено открытым. Исправьте данные и повторите сохранение.");
+                return;
+            }
+        }
+
         Close(true);
-    }
-
-    private async Task ManageSidAsync()
-    {
-        var form = new ListSidManagerForm(_repository);
-        await form.ShowDialog(this);
-
-        var records = await _repository.GetListSidsAsync();
-        LoadSidRecords(records, form.CreatedPkListSid ?? CurrentDevice.PkListSid);
     }
 }
