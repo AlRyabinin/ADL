@@ -16,6 +16,7 @@ public sealed class EditNetGateParametersForm : Window
 {
     private readonly DeviceIdentitySelector _identitySelector;
     private readonly Func<DeviceConfigDtoBase, Task>? _saveAsync;
+    private Task _identityLoadTask = Task.CompletedTask;
 
     /// <summary>Строка таблицы конвейеров (вместо CellFormatting с «псевдо-колонками» источников).</summary>
     private sealed class ConveyorView
@@ -97,7 +98,7 @@ public sealed class EditNetGateParametersForm : Window
         InputMasks.AttachIpv4(GatewayTextBox);
 
         LoadAllTabs();
-        Opened += async (_, _) => await _identitySelector.LoadAsync(this);
+        Opened += (_, _) => _identityLoadTask = _identitySelector.LoadAsync(this);
     }
 
     private void BuildLayout()
@@ -339,6 +340,7 @@ public sealed class EditNetGateParametersForm : Window
         }
 
         // 5. SID и UUID обязательны и должны соответствовать типу устройства.
+        await _identityLoadTask;
         if(!await _identitySelector.ApplySelectionAsync(this))
             return;
 
