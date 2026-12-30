@@ -603,6 +603,10 @@ public partial class DeviceConfigDialog
     private async Task BeginButtonDrag(LiveControlButtonCfg button, PointerEventArgs args)
     {
         _selectedButton = button;
+
+        if(!_canEditConfig)
+            return;
+
         _draggingButton = button;
         _dragStartX = button.PosX;
         _dragStartY = button.PosY;
