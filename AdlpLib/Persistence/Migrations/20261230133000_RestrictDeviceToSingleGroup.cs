@@ -20,11 +20,11 @@ public sealed class RestrictDeviceToSingleGroup : Migration
         // DeviceGroupDevices раньше допускала несколько групп для одного DeviceId.
         // Перед созданием уникального индекса оставляем одну детерминированную связь.
         migrationBuilder.Sql(@"
-            DELETE duplicate
-              FROM DeviceGroupDevices duplicate
-              INNER JOIN DeviceGroupDevices retained
-                ON retained.DeviceId = duplicate.DeviceId
-               AND retained.GroupId < duplicate.GroupId;");
+            DELETE extraLink
+              FROM DeviceGroupDevices AS extraLink
+              INNER JOIN DeviceGroupDevices AS keeper
+                ON keeper.DeviceId = extraLink.DeviceId
+               AND keeper.GroupId < extraLink.GroupId;");
 
         migrationBuilder.DropIndex(
             name: "IX_DeviceGroupDevices_DeviceId",
