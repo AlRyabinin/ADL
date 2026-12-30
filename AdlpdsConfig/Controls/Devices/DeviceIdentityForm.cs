@@ -173,8 +173,7 @@ public sealed class DeviceIdentityForm : Window
             _loadingSelection = false;
             SetBusy(false, "Не удалось загрузить справочники.");
             await Dialogs.Message(this,
-                "Не удалось загрузить список SID:
-" + ex.GetBaseException().Message,
+                "Не удалось загрузить список SID:\r\n" + ex.GetBaseException().Message,
                 "Ошибка");
         }
     }
@@ -195,8 +194,7 @@ public sealed class DeviceIdentityForm : Window
             {
                 if(version == _uuidLoadVersion)
                     await Dialogs.Message(this,
-                        "Не удалось загрузить список UUID:
-" + ex.GetBaseException().Message,
+                        "Не удалось загрузить список UUID:\r\n" + ex.GetBaseException().Message,
                         "Ошибка");
             }
         }
@@ -308,11 +306,8 @@ public sealed class DeviceIdentityForm : Window
         {
             SetBusy(false, "Сохранение не выполнено. Исправьте данные и повторите.");
             await Dialogs.Message(this,
-                "Не удалось сохранить устройство:
-" + ex.GetBaseException().Message +
-                "
-
-Окно оставлено открытым. Вы можете изменить SID/UUID и повторить сохранение.",
+                "Не удалось сохранить устройство:\r\n" + ex.GetBaseException().Message +
+                "\r\n\r\nОкно оставлено открытым. Вы можете изменить SID/UUID и повторить сохранение.",
                 "Ошибка сохранения");
             _cbUuid.Focus();
         }
