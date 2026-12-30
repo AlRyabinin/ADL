@@ -120,14 +120,13 @@ public sealed partial class NetworkSettingsViewModel : InputDialogViewModelBase
             var options = new DbContextOptionsBuilder<AdlpDbContext>();
             string connectionString = AppConfigService.BuildConnectionString(config);
 
-            if(config.DatabaseType == DatabaseType.MySQL)
-            {
-                options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 4, 0)));
-            }
-            else
-            {
-                options.UseSqlite(connectionString);
-            }
+            if(config.DatabaseType != DatabaseType.MySQL)
+                throw new NotSupportedException(
+                    $"Неподдерживаемый тип БД: {config.DatabaseType}. AdlpdsConfig использует только MySQL.");
+
+            options.UseMySql(
+                connectionString,
+                new MySqlServerVersion(new Version(8, 4, 0)));
 
             await using var db = new AdlpDbContext(options.Options);
             var rows = await db.MacAddressRanges
