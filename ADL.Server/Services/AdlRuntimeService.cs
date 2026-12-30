@@ -124,7 +124,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        // Защита от повторного вызова StartAsync при ошибочной повторной регистрации службы.
         lock(_sync)
         {
             if(_started)
@@ -157,8 +156,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
 
         if(savedSettings.DiscoveryMode == DeviceDiscoveryMode.L2)
         {
-            // В чистом L2-режиме UDP-сокет привязывается ко всем адресам:
-            // выбор конкретного IPv4 не требуется.
             ipText = IPAddress.Any.ToString();
             _logger.LogInformation(
                 "L2-only discovery is enabled; ADL UDP transport is bound to all interfaces.");
@@ -319,7 +316,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                 0,
                 255);
 
-            // Сначала освобождаем старые UDP-сокеты, затем запускаем выбранный интерфейс.
             StopRuntime();
 
             var acceptUdpStatusPackets = settings.DiscoveryMode != DeviceDiscoveryMode.L2;
@@ -329,7 +325,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
                 var requestedError = LastError ??
                     $"Не удалось запустить протокол ADL на интерфейсе {ip}.";
 
-                // При неудачном переключении возвращаем прежний рабочий интерфейс.
                 if(wasRunning && IPAddress.TryParse(previousIp, out var previousAddress))
                 {
                     if(StartRuntime(previousAddress, block, previousAcceptUdpStatusPackets))
@@ -556,8 +551,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         if(device is null || live is null)
             return (null, "Устройство или сетевое ядро больше недоступно.");
 
-        // The caller may know the normalized device type more reliably than STATUS.Name.
-        // Keep the runtime-side check as a fallback for calls without an explicit type.
         bool isDim220 = useDim220Profile ||
             LiveDeviceTypes.IsDim220(device.Name ?? string.Empty);
         var config = new LiveExecConfig
@@ -701,7 +694,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
 
             if(result.Item1 && isDim220)
             {
-                // DIM220 сохраняет каналы/поток через saveConfigs примерно через 1 секунду.
                 await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
             }
 
@@ -822,8 +814,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         if(device?.Endpoint is null || live is null)
             return (null, "Устройство или сетевое ядро больше недоступно.");
 
-        // UUID читается отдельным GET_PARAM — некоторые прошивки не возвращают
-        // его корректно в общей выборке вместе с остальными параметрами.
         var items = new[]
         {
             new GetParamItem(
@@ -934,7 +924,6 @@ public sealed class AdlRuntimeService : IHostedService, IDisposable
         if(readResult.Parameters is null)
             return readResult;
 
-        // SID и UUID читаются отдельными GET_PARAM, как в старом WinForms-клиенте.
         var sid = await ReadDeviceSidAsync(
             live,
             device.Endpoint,

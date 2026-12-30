@@ -20,8 +20,6 @@ public static class TaypeDeviceCatalogSeeder
 
     private sealed record DeviceTypeSeed(int Id, string Name, string TypeCodeUnit);
 
-    // Stable IDs preserve existing UUIDs. IDs 1-6 were previously inserted by InitialCreate;
-    // all eleven rows are now populated here, after every migration has completed.
     private static readonly IReadOnlyList<DeviceTypeSeed> DeviceTypes =
     [
         new(1, "IKB24", "00"),
@@ -63,8 +61,6 @@ public static class TaypeDeviceCatalogSeeder
                     $"В taypeDevices несколько записей с Name '{seed.Name}'.");
             }
 
-            // Preserve the PK of an existing installation. It is used when UUIDs
-            // are generated from the device serial number and device type ID.
             if(matchingRows.Count == 1)
                 continue;
 
