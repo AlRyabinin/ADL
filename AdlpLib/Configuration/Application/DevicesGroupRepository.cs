@@ -434,9 +434,7 @@ namespace AdlpLib.Configuration.Application
                   FROM DeviceGroupDevices dgd
                   INNER JOIN Devices d ON d.Id = dgd.DeviceId
                  WHERE dgd.GroupId = @g
-                 ORDER BY CASE WHEN d.Block <= 0 THEN 1 ELSE 0 END,
-                          d.Block,
-                          dgd.Position,
+                 ORDER BY dgd.Position,
                           d.Name;";
 
             AddParam(cmd, "@g", groupId);
