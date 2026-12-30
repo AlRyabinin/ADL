@@ -44,7 +44,8 @@ public sealed class EditDeviceParametersForm : Window
     public EditDeviceParametersForm(
         DeviceConfigDtoBase newDevice,
         DeviceConfigRepository? repository = null,
-        Func<DeviceConfigDtoBase, Task>? saveAsync = null)
+        Func<DeviceConfigDtoBase, Task>? saveAsync = null,
+        bool blockAssignedByGroup = false)
     {
         CurrentDevice = newDevice;
         _identitySelector = repository != null
@@ -65,6 +66,7 @@ public sealed class EditDeviceParametersForm : Window
         IpTextBox.Text = newDevice.Ip ?? "";
         MaskTextBox.Text = newDevice.Mask ?? "";
         BlockNumeric.Value = Math.Max(BlockNumeric.Minimum, Math.Min(BlockNumeric.Maximum, newDevice.Block));
+        BlockNumeric.IsEnabled = !blockAssignedByGroup;
 
         BuildLayout();
 
