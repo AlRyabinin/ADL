@@ -3,8 +3,10 @@ window.adlButtonEditor = {
         if (element && typeof element.setPointerCapture === "function") {
             try {
                 element.setPointerCapture(pointerId);
+                return true;
             } catch {
-                // Pointer may have been released before capture; dragging remains usable inside the canvas.
+                // Pointer may have been released before capture; use the fallback coordinate path.
+                return false;
             }
         }
     },
@@ -21,7 +23,9 @@ window.adlButtonEditor = {
 
         return {
             x: (clientX - bounds.left) * logicalWidth / bounds.width,
-            y: (clientY - bounds.top) * logicalHeight / bounds.height
+            y: (clientY - bounds.top) * logicalHeight / bounds.height,
+            scaleX: logicalWidth / bounds.width,
+            scaleY: logicalHeight / bounds.height
         };
     }
 };
