@@ -183,6 +183,7 @@ internal sealed class fExecEditor : Window
             source is Dimmer220ConfigDto)
     {
         _offlineEditMode = true;
+        udBlock.IsEnabled = false;
         _offlineDevice = source ?? throw new ArgumentNullException(nameof(source));
         _offlineInitialConfig = initialConfig ?? throw new ArgumentNullException(nameof(initialConfig));
         _offlineSaveAsync = saveAsync;
@@ -948,7 +949,9 @@ internal sealed class fExecEditor : Window
         int block = (int)(udBlock.Value ?? 1);
         int baseCh = IsDimmer220
             ? Math.Max(1, _loadedDimmerConfig?.StartChannel ?? 1)
-            : 1 + (block - 1) * LiveConfigDefaults.ChannelsPerBlock;
+            : _offlineEditMode && Channels != null && Channels.Items.Count > 0
+                ? Channels.Items.OrderBy(x => x.Local).First().GlobalIndex
+                : 1 + (block - 1) * LiveConfigDefaults.ChannelsPerBlock;
         lBaseChannel.Text = IsDimmer220
             ? $"Базовый канал: {baseCh}"
             : $"Блок {block}: базовый канал {baseCh}";
@@ -1008,7 +1011,11 @@ internal sealed class fExecEditor : Window
         Channels.Commit();
         Streams.Commit();
 
-        var cfg = new LiveExecConfig { Block = (int)(udBlock.Value ?? 1) };
+        var cfg = new LiveExecConfig
+        {
+            Block = (int)(udBlock.Value ?? 1),
+            StartChannel = _offlineEditMode ? _offlineInitialConfig?.StartChannel ?? 0 : 0
+        };
         cfg.Channels.AddRange(Channels.Items.Select(CloneChannel));
         cfg.Streams.AddRange(Streams.Items.Select(CloneStream));
 
