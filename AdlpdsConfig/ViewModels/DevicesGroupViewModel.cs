@@ -602,11 +602,6 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             return;
         }
 
-        // Редактор ограничивает блок значением от 1. Перед добавлением помечаем
-        // новое устройство как ещё не распределённое, чтобы оно встало в конец группы.
-        newDevice.Block = 0;
-        newDevice.Id = await _devicesRepository.SaveAsync(newDevice);
-
         SetBusy(true);
         try
         {
@@ -623,7 +618,7 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                 groupDto.DeviceIds.Add(deviceId);
 
             await _groupRepository.SaveAsync(groupDto);
-            await ReorderGroupDevicesAsync(selectedGroup.Id);
+            await ReorderGroupDevicesAsync(selectedGroup.Id, new[] { deviceId });
             SetBusy(false);
             await ReloadAsync(selectedGroup.Id);
             await Msg("Устройство успешно добавлено и прикреплено к группе.", "Успех");
@@ -716,6 +711,7 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             int imported = 0;
             int failed = 0;
             int cancelled = 0;
+            var appendedDeviceIds = new List<long>();
 
             foreach(var file in files)
             {
@@ -747,14 +743,10 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                     if(deviceId <= 0)
                         throw new InvalidOperationException("Устройство не было сохранено в БД после назначения SID/UUID.");
 
-                    // Импортируемые устройства добавляются в конец текущего состава группы.
-                    // Блок будет назначен общим пересчётом после сохранения связей.
-                    editedDevice.Block = 0;
-                    deviceId = editedDevice.Id = await _devicesRepository.SaveAsync(editedDevice);
-
                     if(!groupDto.DeviceIds.Contains(deviceId))
                         groupDto.DeviceIds.Add(deviceId);
 
+                    appendedDeviceIds.Add(deviceId);
                     imported++;
                 }
                 catch(Exception ex)
@@ -766,7 +758,7 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             }
 
             await _groupRepository.SaveAsync(groupDto);
-            await ReorderGroupDevicesAsync(targetGroupId);
+            await ReorderGroupDevicesAsync(targetGroupId, appendedDeviceIds);
             SetBusy(false);
             await ReloadAsync(targetGroupId);
 
@@ -801,9 +793,27 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
     /// Исполнительные устройства и ПУ имеют независимые диапазоны каналов,
     /// каждый из которых начинается с 1.
     /// </summary>
-    private async Task ReorderGroupDevicesAsync(long groupId)
+    private async Task ReorderGroupDevicesAsync(
+        long groupId,
+        IReadOnlyCollection<long>? appendDeviceIds = null)
     {
         var devices = await _groupRepository.GetDevicesAsync(groupId);
+
+        // Новые элементы должны идти после ранее добавленных, независимо от временного
+        // Block, который мог выставить редактор при сохранении конфигурации.
+        if(appendDeviceIds is { Count: > 0 })
+        {
+            var devicesById = devices.ToDictionary(device => device.Id);
+            var appendIds = appendDeviceIds.Distinct().ToList();
+            var appendSet = appendIds.ToHashSet();
+            var appendedDevices = appendIds
+                .Where(devicesById.ContainsKey)
+                .Select(id => devicesById[id])
+                .ToList();
+
+            devices.RemoveAll(device => appendSet.Contains(device.Id));
+            devices.AddRange(appendedDevices);
+        }
 
         int block = 1;
         int nextExecutiveChannel = 1;
@@ -1026,7 +1036,7 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             }
 
             await _groupRepository.SaveAsync(groupDto);
-            await ReorderGroupDevicesAsync(groupId);
+            await ReorderGroupDevicesAsync(groupId, groupDto.DeviceIds);
             SetBusy(false);
             await ReloadAsync(groupId);
             string loadMessage = $"Группа успешно загружена. Добавлено устройств: {imported}.";
