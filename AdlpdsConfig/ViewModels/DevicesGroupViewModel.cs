@@ -28,15 +28,6 @@ namespace AdlpdsConfig.ViewModels;
 /// </summary>
 internal sealed partial class DevicesGroupViewModel : ViewModelBase
 {
-    private static readonly Dictionary<string, int> DeviceTypeOrder =
-        new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["IKB"] = 1,
-            ["DIM220"] = 2,
-            ["Dimmer cabinet"] = 3,
-            ["NetGate"] = 4
-        };
-
     private readonly AdlpdsService _service;
     private readonly DevicesGroupRepository _groupRepository;
     private readonly DeviceConfigRepository _devicesRepository;
@@ -614,7 +605,7 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                 groupDto.DeviceIds.Add(deviceId);
 
             await _groupRepository.SaveAsync(groupDto);
-            await ReorderAllDevicesAsync();
+            await ReorderGroupDevicesAsync(selectedGroup.Id);
             SetBusy(false);
             await ReloadAsync(selectedGroup.Id);
             await Msg("Устройство успешно добавлено и прикреплено к группе.", "Успех");
@@ -657,7 +648,7 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                 await _groupRepository.SaveAsync(groupDto);
 
             await _devicesRepository.DeleteAsync(device.Device.Id);
-            await ReorderAllDevicesAsync();
+            await ReorderGroupDevicesAsync(selectedGroup.Id);
             SetBusy(false);
             await ReloadAsync(selectedGroup.Id);
         }
@@ -752,7 +743,7 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             }
 
             await _groupRepository.SaveAsync(groupDto);
-            await ReorderAllDevicesAsync();
+            await ReorderGroupDevicesAsync(targetGroupId);
             SetBusy(false);
             await ReloadAsync(targetGroupId);
 
@@ -782,87 +773,83 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Пересчитывает глобальные индексы каналов в порядке уже назначенных блоков.
-    /// Номер Block задаётся в редакторе устройства и здесь не изменяется.
+    /// Перенумеровывает устройства только внутри группы в порядке их расположения в группе.
+    /// Каждое устройство получает отдельный последовательный блок, а каналы нумеруются
+    /// непрерывно от 1 с учётом фактического числа каналов каждого устройства.
     /// </summary>
-    private async Task ReorderAllDevicesAsync()
+    private async Task ReorderGroupDevicesAsync(long groupId)
     {
-        var headers = await _devicesRepository.GetAllHeadersAsync();
-        if(headers.Count == 0)
-            return;
+        var devices = await _groupRepository.GetDevicesAsync(groupId);
 
-        var sorted = headers
-            .OrderBy(h => h.Block <= 0 ? int.MaxValue : h.Block)
-            .ThenBy(h => DeviceTypeOrder.TryGetValue(h.DeviceType ?? "", out int order)
-                ? order
-                : int.MaxValue)
-            .ThenBy(h => h.DeviceType, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(h => h.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        int block = 1;
+        int nextGlobalChannel = 1;
 
-        int baseChannel = 1;
-
-        foreach(var header in sorted)
+        foreach(var device in devices)
         {
-            var dto = await _devicesRepository.LoadAsync(header.Id);
-            if(dto == null)
-                continue;
-
-            int channelCount = 0;
-
-            switch(dto)
-            {
-                case ExecConfigDto exec:
-                    channelCount = exec.Channels?.Count ?? 0;
-                    if(channelCount == 0)
-                        channelCount = LiveConfigDefaults.ChannelsPerBlock;
-
-                    if(exec.Channels != null)
-                    {
-                        foreach(var channel in exec.Channels)
-                        {
-                            channel.GlobalIndex = baseChannel + channel.Local - 1;
-                            channel.Name = $"Канал {channel.GlobalIndex}";
-                        }
-                    }
-
-                    exec.BaseChannel = baseChannel.ToString();
-                    break;
-
-                case PuConfigDtoBase pu:
-                    channelCount = pu.Channels?.Count ?? 0;
-                    if(channelCount == 0)
-                        channelCount = LiveConfigDefaults.ChannelsPerBlock;
-
-                    if(pu.Channels != null)
-                    {
-                        foreach(var channel in pu.Channels)
-                        {
-                            channel.Index = baseChannel + channel.Local - 1;
-                            channel.Name = $"Канал {channel.Index}";
-                        }
-                    }
-                    break;
-
-                case NetGateConfigDto gate:
-                    channelCount = gate.Channels?.Count ?? 0;
-                    if(channelCount == 0)
-                        channelCount = LiveConfigDefaults.GateChannels;
-
-                    if(gate.Channels != null)
-                    {
-                        foreach(var channel in gate.Channels)
-                        {
-                            channel.Index = baseChannel + channel.Local - 1;
-                            channel.Name = $"Линия {channel.Index}";
-                        }
-                    }
-                    break;
-            }
-
-            await _devicesRepository.SaveAsync(dto);
-            baseChannel += channelCount;
+            device.Block = block++;
+            nextGlobalChannel = AssignGlobalChannelIndices(device, nextGlobalChannel);
+            await _devicesRepository.SaveAsync(device);
         }
+    }
+
+    /// <summary>Количество каналов, реально сохранённых в конфигурации устройства.</summary>
+    private static int GetConfiguredChannelCount(DeviceConfigDtoBase device) =>
+        device switch
+        {
+            ExecConfigDto exec => exec.Channels?.Count ?? 0,
+            PuConfigDtoBase pu => pu.Channels?.Count ?? 0,
+            NetGateConfigDto gate => gate.Channels?.Count ?? 0,
+            _ => 0
+        };
+
+    /// <summary>
+    /// Назначает каналам устройства последовательные глобальные индексы.
+    /// Local используется только для порядка каналов внутри устройства, но не как смещение.
+    /// Возвращает первый свободный глобальный индекс для следующего устройства.
+    /// </summary>
+    private static int AssignGlobalChannelIndices(
+        DeviceConfigDtoBase device,
+        int firstGlobalChannel)
+    {
+        int nextGlobalChannel = firstGlobalChannel;
+
+        switch(device)
+        {
+            case ExecConfigDto exec:
+                exec.BaseChannel = firstGlobalChannel.ToString(
+                    System.Globalization.CultureInfo.InvariantCulture);
+
+                foreach(var channel in exec.Channels?.OrderBy(x => x.Local)
+                             ?? Enumerable.Empty<LiveChannelCfg>())
+                {
+                    channel.GlobalIndex = nextGlobalChannel;
+                    channel.Name = $"Канал {nextGlobalChannel}";
+                    nextGlobalChannel++;
+                }
+                break;
+
+            case PuConfigDtoBase pu:
+                foreach(var channel in pu.Channels?.OrderBy(x => x.Local)
+                             ?? Enumerable.Empty<LiveControlChannelCfg>())
+                {
+                    channel.Index = nextGlobalChannel;
+                    channel.Name = $"Канал {nextGlobalChannel}";
+                    nextGlobalChannel++;
+                }
+                break;
+
+            case NetGateConfigDto gate:
+                foreach(var channel in gate.Channels?.OrderBy(x => x.Local)
+                             ?? Enumerable.Empty<NetGateChannelCfg>())
+                {
+                    channel.Index = nextGlobalChannel;
+                    channel.Name = $"Линия {nextGlobalChannel}";
+                    nextGlobalChannel++;
+                }
+                break;
+        }
+
+        return nextGlobalChannel;
     }
 
     [RelayCommand]
@@ -887,7 +874,7 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             if(!await EditDeviceDialogAsync(device))
                 return;
 
-            await ReorderAllDevicesAsync();
+            await ReorderGroupDevicesAsync(selectedGroup.Id);
             SetBusy(false);
             await ReloadAsync(selectedGroup.Id);
             await Msg("Изменения сохранены.", "Успех");
@@ -912,11 +899,17 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
         SetBusy(true);
         try
         {
-            await ReorderAllDevicesAsync();
+            if(!selectedGroupId.HasValue)
+            {
+                await Msg("Сначала выберите группу для пересчёта каналов.", "Проверка");
+                return;
+            }
+
+            await ReorderGroupDevicesAsync(selectedGroupId.Value);
             SetBusy(false);
             await ReloadAsync(selectedGroupId);
             await Msg(
-                "Пересчёт глобальных индексов каналов завершён. Назначенные номера блоков сохранены.",
+                "Пересчёт завершён: каждому устройству группы назначен отдельный блок, глобальные каналы идут подряд от 1.",
                 "Успех");
         }
         catch(Exception ex)
@@ -1002,7 +995,7 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             }
 
             await _groupRepository.SaveAsync(groupDto);
-            await ReorderAllDevicesAsync();
+            await ReorderGroupDevicesAsync(groupId);
             SetBusy(false);
             await ReloadAsync(groupId);
             string loadMessage = $"Группа успешно загружена. Добавлено устройств: {imported}.";
