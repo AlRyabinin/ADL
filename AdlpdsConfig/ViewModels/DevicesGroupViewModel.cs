@@ -1002,6 +1002,7 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             }
 
             await _groupRepository.SaveAsync(groupDto);
+            await ReorderAllDevicesAsync();
             SetBusy(false);
             await ReloadAsync(groupId);
             string loadMessage = $"Группа успешно загружена. Добавлено устройств: {imported}.";
