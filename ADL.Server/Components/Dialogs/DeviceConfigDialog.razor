@@ -740,6 +740,8 @@
                                 <MudNumericField T="int"
                                                  Label="Число страниц"
                                                  @bind-Value="_control.PageCount"
+                                                 Min="1"
+                                                 Max="@MaxButtonPages"
                                                  Variant="Variant.Outlined" />
                             </MudItem>
 
