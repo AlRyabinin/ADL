@@ -42,6 +42,7 @@ internal sealed class fPuEditor : Window
     private DeviceConfigDtoBase? _offlineDevice;
     private readonly DeviceIdentitySelector? _identitySelector;
     private readonly Func<DeviceConfigDtoBase, LiveControlConfig, Task>? _offlineSaveAsync;
+    private Task _identityLoadTask = Task.CompletedTask;
 
     /// <summary>Конфигурация, принятая пользователем в режиме редактирования из группы.</summary>
     public LiveControlConfig? ResultConfig { get; private set; }
@@ -371,8 +372,12 @@ internal sealed class fPuEditor : Window
             return;
         }
 
-        if(_identitySelector != null &&
-           !await _identitySelector.ApplySelectionAsync(this))
+        if(_identitySelector != null)
+        {
+            await _identityLoadTask;
+            if(!await _identitySelector.ApplySelectionAsync(this))
+                return;
+        }
             return;
 
         var resultConfig = BuildConfig();
@@ -388,9 +393,9 @@ internal sealed class fPuEditor : Window
             {
                 ResultConfig = null;
                 await Info(
-                    "Не удалось сохранить устройство:\\n" +
+                    "Не удалось сохранить устройство:\n" +
                     ex.GetBaseException().Message +
-                    "\\n\\nОкно редактора оставлено открытым. Исправьте SID/UUID или параметры и повторите сохранение.");
+                    "\n\nОкно редактора оставлено открытым. Исправьте SID/UUID или параметры и повторите сохранение.");
                 return;
             }
         }
@@ -1204,7 +1209,7 @@ internal sealed class fPuEditor : Window
         UpdatePresetButton();
 
         if(_identitySelector != null)
-            _ = _identitySelector.LoadAsync(this);
+            _identityLoadTask = _identitySelector.LoadAsync(this);
 
         // При открытии редактора сначала показываем пресет/значения по умолчанию,
         // затем автоматически запрашиваем актуальную конфигурацию у устройства.
