@@ -845,6 +845,8 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
     /// <summary>
     /// Назначает каналам устройства последовательные глобальные индексы.
     /// Local используется только для порядка каналов внутри устройства, но не как смещение.
+    /// Пользовательские имена каналов не изменяются: они должны сохраняться в БД,
+    /// JSON и передаваться на устройство отдельно от глобальной нумерации.
     /// Возвращает первый свободный глобальный индекс для следующего устройства.
     /// </summary>
     private static int AssignGlobalChannelIndices(
@@ -862,9 +864,7 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                 foreach(var channel in exec.Channels?.OrderBy(x => x.Local)
                              ?? Enumerable.Empty<LiveChannelCfg>())
                 {
-                    channel.GlobalIndex = nextGlobalChannel;
-                    channel.Name = $"Канал {nextGlobalChannel}";
-                    nextGlobalChannel++;
+                    channel.GlobalIndex = nextGlobalChannel++;
                 }
                 break;
 
@@ -872,9 +872,7 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                 foreach(var channel in pu.Channels?.OrderBy(x => x.Local)
                              ?? Enumerable.Empty<LiveControlChannelCfg>())
                 {
-                    channel.Index = nextGlobalChannel;
-                    channel.Name = $"Канал {nextGlobalChannel}";
-                    nextGlobalChannel++;
+                    channel.Index = nextGlobalChannel++;
                 }
                 break;
 
@@ -882,9 +880,7 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                 foreach(var channel in gate.Channels?.OrderBy(x => x.Local)
                              ?? Enumerable.Empty<NetGateChannelCfg>())
                 {
-                    channel.Index = nextGlobalChannel;
-                    channel.Name = $"Линия {nextGlobalChannel}";
-                    nextGlobalChannel++;
+                    channel.Index = nextGlobalChannel++;
                 }
                 break;
         }
