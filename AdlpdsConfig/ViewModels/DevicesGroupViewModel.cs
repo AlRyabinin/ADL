@@ -338,9 +338,6 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
     /// </summary>
     private async Task<bool> EditDeviceDialogAsync(DeviceConfigDtoBase device)
     {
-        bool edited;
-        bool savedInsideEditor = false;
-
         switch(device)
         {
             case ExecConfigDto exec:
@@ -360,50 +357,63 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                         editedExec.Id = await _devicesRepository.SaveAsync(editedExec);
                     });
 
-                if(!await Dialogs.ShowLegacyAsync(editor) || editor.ResultConfig == null)
-                    return false;
-
-                savedInsideEditor = true;
-                edited = true;
-                break;
+                return await Dialogs.ShowLegacyAsync(editor) &&
+                       editor.ResultConfig != null &&
+                       exec.Id > 0;
             }
 
             case PuConfigDtoBase pu:
             {
                 var initial = ToLiveControlConfig(pu);
-                var editor = new fPuEditor(_service, initial, pu is PuColorConfigDto);
-                if(!await Dialogs.ShowLegacyAsync(editor) || editor.ResultConfig == null)
-                    return false;
+                var editor = new fPuEditor(
+                    _service,
+                    initial,
+                    pu is PuColorConfigDto,
+                    pu,
+                    _devicesRepository,
+                    async (editedDevice, config) =>
+                    {
+                        if(editedDevice is not PuConfigDtoBase editedPu)
+                            throw new InvalidOperationException("Тип редактора не соответствует типу устройства.");
 
-                ApplyControlConfig(pu, editor.ResultConfig);
-                edited = true;
-                break;
+                        ApplyControlConfig(editedPu, config);
+                        editedPu.Id = await _devicesRepository.SaveAsync(editedPu);
+                    });
+
+                return await Dialogs.ShowLegacyAsync(editor) &&
+                       editor.ResultConfig != null &&
+                       pu.Id > 0;
             }
 
             case NetGateConfigDto netGate:
             {
                 var sidRecords = await _devicesRepository.GetListSidsAsync();
-                edited = await Dialogs.ShowLegacyAsync(
-                    new EditNetGateParametersForm(netGate, sidRecords, _devicesRepository));
-                break;
+                var editor = new EditNetGateParametersForm(
+                    netGate,
+                    sidRecords,
+                    _devicesRepository,
+                    async editedDevice =>
+                    {
+                        editedDevice.Id = await _devicesRepository.SaveAsync(editedDevice);
+                    });
+
+                return await Dialogs.ShowLegacyAsync(editor) && netGate.Id > 0;
             }
 
             default:
-                edited = await Dialogs.ShowLegacyAsync(new EditDeviceParametersForm(device));
-                break;
+            {
+                var editor = new EditDeviceParametersForm(
+                    device,
+                    _devicesRepository,
+                    async editedDevice =>
+                    {
+                        editedDevice.Id = await _devicesRepository.SaveAsync(editedDevice);
+                    });
+
+                return await Dialogs.ShowLegacyAsync(editor) && device.Id > 0;
+            }
         }
-
-        if(!edited)
-            return false;
-
-        // Для IKB/DIM SID/UUID и сохранение выполняются непосредственно
-        // в штатном редакторе fExecEditor. Для остальных типов используется
-        // общий завершающий диалог идентификаторов.
-        return savedInsideEditor || await AssignIdentityAndSaveAsync(device);
     }
-
-    private Task<bool> AssignIdentityAndSaveAsync(DeviceConfigDtoBase device) =>
-        Dialogs.ShowLegacyAsync(new DeviceIdentityForm(device, _devicesRepository));
 
     private static LiveExecConfig ToLiveExecConfig(ExecConfigDto source)
     {
@@ -772,8 +782,8 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Пересчитывает Block у всех конфигураций: сначала по порядку типов,
-    /// внутри типа — по имени. Каналы получают последовательные глобальные индексы.
+    /// Пересчитывает глобальные индексы каналов в порядке уже назначенных блоков.
+    /// Номер Block задаётся в редакторе устройства и здесь не изменяется.
     /// </summary>
     private async Task ReorderAllDevicesAsync()
     {
@@ -782,7 +792,8 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             return;
 
         var sorted = headers
-            .OrderBy(h => DeviceTypeOrder.TryGetValue(h.DeviceType ?? "", out int order)
+            .OrderBy(h => h.Block <= 0 ? int.MaxValue : h.Block)
+            .ThenBy(h => DeviceTypeOrder.TryGetValue(h.DeviceType ?? "", out int order)
                 ? order
                 : int.MaxValue)
             .ThenBy(h => h.DeviceType, StringComparer.OrdinalIgnoreCase)
@@ -790,18 +801,13 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             .ToList();
 
         int baseChannel = 1;
-        int block = 1;
 
         foreach(var header in sorted)
         {
             var dto = await _devicesRepository.LoadAsync(header.Id);
             if(dto == null)
-            {
-                block++;
                 continue;
-            }
 
-            dto.Block = block;
             int channelCount = 0;
 
             switch(dto)
@@ -856,7 +862,6 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
 
             await _devicesRepository.SaveAsync(dto);
             baseChannel += channelCount;
-            block++;
         }
     }
 
@@ -910,7 +915,9 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             await ReorderAllDevicesAsync();
             SetBusy(false);
             await ReloadAsync(selectedGroupId);
-            await Msg("Сортировка завершена. Поле Block обновлено.", "Успех");
+            await Msg(
+                "Пересчёт глобальных индексов каналов завершён. Назначенные номера блоков сохранены.",
+                "Успех");
         }
         catch(Exception ex)
         {
@@ -977,7 +984,7 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             foreach(var device in package.Devices)
             {
                 device.Id = 0;
-                if(!await AssignIdentityAndSaveAsync(device))
+                if(!await EditDeviceDialogAsync(device))
                 {
                     cancelled++;
                     continue;
