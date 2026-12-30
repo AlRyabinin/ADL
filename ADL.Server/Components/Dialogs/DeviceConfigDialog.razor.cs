@@ -474,11 +474,21 @@ public partial class DeviceConfigDialog
 
     private Task ChangeSelectedButtonPage(int page)
     {
-        if(_selectedButton is null)
+        if(_selectedButton is null || _control is null)
             return Task.CompletedTask;
 
-        _selectedButton.Page = Math.Clamp(page, 1, MaxButtonPages);
-        _control!.PageCount = Math.Max(_control.PageCount, _selectedButton.Page);
+        int targetPage = Math.Clamp(page, 1, MaxButtonPages);
+        if(_gridLayoutEnabled &&
+           _selectedButton.Page != targetPage &&
+           _control.Buttons.Count(button => button.Page == targetPage) >= ButtonGridCapacity)
+        {
+            _error = "На целевой странице уже заняты все 24 ячейки сетки.";
+            return Task.CompletedTask;
+        }
+
+        _selectedButton.Page = targetPage;
+        _control.PageCount = Math.Max(_control.PageCount, _selectedButton.Page);
+        _error = null;
         _canvasPage = _selectedButton.Page;
 
         if(_gridLayoutEnabled)
