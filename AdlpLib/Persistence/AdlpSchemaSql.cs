@@ -1,55 +1,224 @@
+using System;
+using System.Collections.Generic;
+
 namespace AdlpLib.Persistence;
 
-/// <summary>MySQL DDL for the ADL schema.</summary>
+/// <summary>Provider-specific DDL preserving the current ADL schema.</summary>
 internal static class AdlpSchemaSql
 {
-    public static IReadOnlyList<string> ForProvider(string provider)
+    public static IReadOnlyList<string> ForProvider(string provider) => provider switch
     {
-        if(!string.Equals(
-               provider,
-               "Microting.EntityFrameworkCore.MySql",
-               StringComparison.Ordinal))
-        {
-            throw new NotSupportedException(
-                $"Provider '{provider}' is not supported. ADL uses MySQL only.");
-        }
+        "Microsoft.EntityFrameworkCore.Sqlite" => Sqlite,
+        "Microting.EntityFrameworkCore.MySql" => MySql,
+        _ => throw new NotSupportedException($"Provider '{provider}' is not supported.")
+    };
 
-        return MySql;
-    }
+    private static readonly string[] Sqlite =
+    {
+        @"CREATE TABLE IF NOT EXISTS Devices (
+            Id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            Name        TEXT NOT NULL DEFAULT '',
+            ConfigType  TEXT NOT NULL,
+            DeviceType  TEXT NOT NULL DEFAULT '',
+            SID         INTEGER NULL,
+            Mac         TEXT NOT NULL DEFAULT '',
+            Ip          TEXT NOT NULL DEFAULT '',
+            Mask        TEXT NOT NULL DEFAULT '',
+            Gateway     TEXT NOT NULL DEFAULT '',
+            Block       INTEGER NOT NULL DEFAULT 0,
+            CreatedAt   TEXT NULL,
+            CreatedBy   TEXT NULL,
+            UpdatedAt   TEXT NULL,
+            UpdatedBy   TEXT NULL
+        );",
+        @"CREATE TABLE IF NOT EXISTS PuDevices (
+            DeviceId INTEGER PRIMARY KEY,
+            Priority INTEGER NOT NULL DEFAULT 5,
+            PictureSwitchTime INTEGER NOT NULL DEFAULT 0,
+            PageCount INTEGER NOT NULL DEFAULT 1,
+            SwapX INTEGER NOT NULL DEFAULT 0,
+            SwapY INTEGER NOT NULL DEFAULT 0,
+            Brightness INTEGER NOT NULL DEFAULT 100,
+            BrightnessSleep INTEGER NOT NULL DEFAULT 100,
+            SleepTimeout INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY (DeviceId) REFERENCES Devices(Id) ON DELETE CASCADE);",
+        @"CREATE TABLE IF NOT EXISTS PuChannels (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            Local INTEGER NOT NULL,
+            Name TEXT NOT NULL DEFAULT '',
+            AdlpIndex INTEGER NOT NULL DEFAULT 0,
+            Type INTEGER NOT NULL DEFAULT 1);",
+        @"CREATE TABLE IF NOT EXISTS PuDeviceChannels (
+            DeviceId INTEGER NOT NULL,
+            ChannelId INTEGER NOT NULL,
+            Position INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (DeviceId, ChannelId),
+            FOREIGN KEY (DeviceId) REFERENCES Devices(Id) ON DELETE CASCADE,
+            FOREIGN KEY (ChannelId) REFERENCES PuChannels(Id) ON DELETE CASCADE);",
+        @"CREATE TABLE IF NOT EXISTS PuGroups (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            Local INTEGER NOT NULL,
+            AdlpIndex INTEGER NOT NULL DEFAULT 0);",
+        @"CREATE TABLE IF NOT EXISTS PuDeviceGroups (
+            DeviceId INTEGER NOT NULL,
+            GroupId INTEGER NOT NULL,
+            Position INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (DeviceId, GroupId),
+            FOREIGN KEY (DeviceId) REFERENCES Devices(Id) ON DELETE CASCADE,
+            FOREIGN KEY (GroupId) REFERENCES PuGroups(Id) ON DELETE CASCADE);",
+        @"CREATE TABLE IF NOT EXISTS PuGroupChannels (
+            GroupId INTEGER NOT NULL,
+            ChannelAdlpIndex INTEGER NOT NULL,
+            Slot INTEGER NOT NULL,
+            PRIMARY KEY (GroupId, Slot),
+            FOREIGN KEY (GroupId) REFERENCES PuGroups(Id) ON DELETE CASCADE);",
+        @"CREATE TABLE IF NOT EXISTS PuPictures (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            Local INTEGER NOT NULL,
+            Name TEXT NOT NULL DEFAULT '');",
+        @"CREATE TABLE IF NOT EXISTS PuDevicePictures (
+            DeviceId INTEGER NOT NULL,
+            PictureId INTEGER NOT NULL,
+            Position INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (DeviceId, PictureId),
+            FOREIGN KEY (DeviceId) REFERENCES Devices(Id) ON DELETE CASCADE,
+            FOREIGN KEY (PictureId) REFERENCES PuPictures(Id) ON DELETE CASCADE);",
+        @"CREATE TABLE IF NOT EXISTS PuButtons (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            Local INTEGER NOT NULL,
+            Page INTEGER NOT NULL DEFAULT 1,
+            LocalChannel INTEGER NOT NULL DEFAULT 0,
+            PosX INTEGER NOT NULL DEFAULT 0,
+            PosY INTEGER NOT NULL DEFAULT 0,
+            Icon INTEGER NOT NULL DEFAULT 0,
+            Color INTEGER NOT NULL DEFAULT 0);",
+        @"CREATE TABLE IF NOT EXISTS PuDeviceButtons (
+            DeviceId INTEGER NOT NULL,
+            ButtonId INTEGER NOT NULL,
+            Position INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (DeviceId, ButtonId),
+            FOREIGN KEY (DeviceId) REFERENCES Devices(Id) ON DELETE CASCADE,
+            FOREIGN KEY (ButtonId) REFERENCES PuButtons(Id) ON DELETE CASCADE);",
+        @"CREATE TABLE IF NOT EXISTS PuButtonChannels (
+            DeviceId INTEGER NOT NULL,
+            ButtonId INTEGER NOT NULL,
+            ChannelLocal INTEGER NOT NULL,
+            PRIMARY KEY (DeviceId, ButtonId),
+            FOREIGN KEY (DeviceId, ButtonId)
+                REFERENCES PuDeviceButtons(DeviceId, ButtonId) ON DELETE CASCADE);",
+        @"CREATE TABLE IF NOT EXISTS ExecDevices (
+            DeviceId INTEGER PRIMARY KEY,
+            BaseChannel TEXT NOT NULL DEFAULT '',
+            FOREIGN KEY (DeviceId) REFERENCES Devices(Id) ON DELETE CASCADE);",
+        @"CREATE TABLE IF NOT EXISTS ExecStreams (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            StreamIndex INTEGER NOT NULL,
+            Protocol TEXT NOT NULL DEFAULT 'нет',
+            Universe INTEGER NOT NULL DEFAULT 0,
+            Address INTEGER NOT NULL DEFAULT 1);",
+        @"CREATE TABLE IF NOT EXISTS ExecDeviceStreams (
+            DeviceId INTEGER NOT NULL,
+            StreamId INTEGER NOT NULL,
+            Position INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (DeviceId, StreamId),
+            FOREIGN KEY (DeviceId) REFERENCES Devices(Id) ON DELETE CASCADE,
+            FOREIGN KEY (StreamId) REFERENCES ExecStreams(Id) ON DELETE CASCADE);",
+        @"CREATE TABLE IF NOT EXISTS ExecChannels (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            Local INTEGER NOT NULL,
+            GlobalIndex INTEGER NOT NULL DEFAULT 0,
+            Name TEXT NOT NULL DEFAULT '',
+            Control TEXT NOT NULL DEFAULT 'adlp',
+            Wide INTEGER NOT NULL DEFAULT 0,
+            Patch INTEGER NOT NULL DEFAULT 0,
+            Preheat INTEGER NOT NULL DEFAULT 0,
+            LimitValue INTEGER NOT NULL DEFAULT 100,
+            Curve INTEGER NOT NULL DEFAULT 0,
+            SwitchDelay INTEGER NOT NULL DEFAULT 0);",
+        @"CREATE TABLE IF NOT EXISTS ExecDeviceChannels (
+            DeviceId INTEGER NOT NULL,
+            ChannelId INTEGER NOT NULL,
+            Position INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (DeviceId, ChannelId),
+            FOREIGN KEY (DeviceId) REFERENCES Devices(Id) ON DELETE CASCADE,
+            FOREIGN KEY (ChannelId) REFERENCES ExecChannels(Id) ON DELETE CASCADE);",
+        @"CREATE TABLE IF NOT EXISTS ExecChannelStreams (
+            DeviceId INTEGER NOT NULL,
+            ChannelId INTEGER NOT NULL,
+            StreamIndex INTEGER NOT NULL,
+            PRIMARY KEY (DeviceId, ChannelId),
+            FOREIGN KEY (DeviceId, ChannelId)
+                REFERENCES ExecDeviceChannels(DeviceId, ChannelId) ON DELETE CASCADE);",
+        @"CREATE TABLE IF NOT EXISTS _audit_context (
+            key   TEXT PRIMARY KEY,
+            value TEXT
+        );",
+        @"CREATE TABLE IF NOT EXISTS NetGateDevices (
+            DeviceId INTEGER PRIMARY KEY,
+            ConveyorCount INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY (DeviceId) REFERENCES Devices(Id) ON DELETE CASCADE);",
+        @"CREATE TABLE IF NOT EXISTS NetGateConveyors (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            DeviceId INTEGER NOT NULL,
+            Local INTEGER NOT NULL,
+            SourceAProtocol TEXT NOT NULL DEFAULT 'нет',
+            SourceAUniverse INTEGER NOT NULL DEFAULT 0,
+            SourceBProtocol TEXT NOT NULL DEFAULT 'нет',
+            SourceBUniverse INTEGER NOT NULL DEFAULT 0,
+            SourceCProtocol TEXT NOT NULL DEFAULT 'нет',
+            SourceCUniverse INTEGER NOT NULL DEFAULT 0,
+            DestinationProtocol TEXT NOT NULL DEFAULT 'нет',
+            DestinationUniverse INTEGER NOT NULL DEFAULT 0,
+            SourceSelect INTEGER NOT NULL DEFAULT 0,
+            SumType INTEGER NOT NULL DEFAULT 0,
+            Frequency INTEGER NOT NULL DEFAULT 0,
+            Recordable INTEGER NOT NULL DEFAULT 0,
+            Timeouted INTEGER NOT NULL DEFAULT 0,
+            RdmEnabled INTEGER NOT NULL DEFAULT 0,
+            SumBFrom INTEGER NOT NULL DEFAULT 0,
+            SumBTo INTEGER NOT NULL DEFAULT 255,
+            SumCFrom INTEGER NOT NULL DEFAULT 256,
+            SumCTo INTEGER NOT NULL DEFAULT 511,
+            FOREIGN KEY (DeviceId) REFERENCES Devices(Id) ON DELETE CASCADE);",
+        @"CREATE TABLE IF NOT EXISTS NetGateChannels (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            DeviceId INTEGER NOT NULL,
+            Local INTEGER NOT NULL,
+            Name TEXT NOT NULL DEFAULT '',
+            AdlpIndex INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY (DeviceId) REFERENCES Devices(Id) ON DELETE CASCADE);",
+        @"CREATE TABLE IF NOT EXISTS NetGatePictures (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            DeviceId INTEGER NOT NULL,
+            Local INTEGER NOT NULL,
+            Picture INTEGER NOT NULL DEFAULT 0,
+            FadeIn INTEGER NOT NULL DEFAULT 0,
+            FadeOut INTEGER NOT NULL DEFAULT 0,
+            Mux1 INTEGER NOT NULL DEFAULT 0,
+            Mux2 INTEGER NOT NULL DEFAULT 0,
+            Mux3 INTEGER NOT NULL DEFAULT 0,
+            Mux4 INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY (DeviceId) REFERENCES Devices(Id) ON DELETE CASCADE);",
+        @"CREATE TABLE IF NOT EXISTS DeviceGroups (
+                Id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                Name        TEXT NOT NULL DEFAULT '',
+                CreatedAt   TEXT NULL,
+                CreatedBy   TEXT NULL,
+                UpdatedAt   TEXT NULL,
+                UpdatedBy   TEXT NULL
+            );",
+        @"CREATE TABLE IF NOT EXISTS DeviceGroupDevices (
+                GroupId   INTEGER NOT NULL,
+                DeviceId  INTEGER NOT NULL,
+                Position  INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (GroupId, DeviceId),
+                FOREIGN KEY (GroupId)  REFERENCES DeviceGroups(Id) ON DELETE CASCADE,
+                FOREIGN KEY (DeviceId) REFERENCES Devices(Id)      ON DELETE CASCADE
+            );",
+    };
 
     private static readonly string[] MySql =
     {
-        @"CREATE TABLE IF NOT EXISTS DeviceParameterDescriptions (
-            Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-            Description TEXT NOT NULL,
-            Language VARCHAR(10) NOT NULL DEFAULT 'РУ'
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
-        @"CREATE TABLE IF NOT EXISTS DeviceParameters (
-            Id BIGINT AUTO_INCREMENT PRIMARY KEY,
-            ParameterIndex INT NOT NULL,
-            ObjectType VARCHAR(32) NOT NULL DEFAULT 'DEVICE',
-            DataType VARCHAR(32) NOT NULL,
-            JsonName VARCHAR(128) NOT NULL,
-            Name VARCHAR(255) NOT NULL,
-            ValueRange VARCHAR(512) NOT NULL DEFAULT '',
-            DescriptionId INT NOT NULL,
-            CanGet TINYINT(1) NULL,
-            CanSet TINYINT(1) NULL,
-            IsPresent_dc96 TINYINT(1) NOT NULL DEFAULT 0,
-            IsPresent_dim220 TINYINT(1) NOT NULL DEFAULT 0,
-            IsPresent_ikb TINYINT(1) NOT NULL DEFAULT 0,
-            IsPresent_pixelgate TINYINT(1) NOT NULL DEFAULT 0,
-            IsPresent_mobigate TINYINT(1) NOT NULL DEFAULT 0,
-            IsPresent_netgate TINYINT(1) NOT NULL DEFAULT 0,
-            IsPresent_netgate8 TINYINT(1) NOT NULL DEFAULT 0,
-            IsPresent_pictgate TINYINT(1) NOT NULL DEFAULT 0,
-            IsPresent_pu24 TINYINT(1) NOT NULL DEFAULT 0,
-            IsPresent_pu6 TINYINT(1) NOT NULL DEFAULT 0,
-            UNIQUE KEY IX_DeviceParameters_ObjectType_Index (ObjectType, ParameterIndex),
-            KEY IX_DeviceParameters_DescriptionId (DescriptionId),
-            CONSTRAINT FK_DP_DPD_DescriptionId
-                FOREIGN KEY (DescriptionId) REFERENCES DeviceParameterDescriptions(Id) ON DELETE RESTRICT
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
         @"CREATE TABLE IF NOT EXISTS _audit_context (
             `key` VARCHAR(255) NOT NULL PRIMARY KEY,
             `value` VARCHAR(255) NULL
@@ -287,7 +456,6 @@ internal static class AdlpSchemaSql
                 DeviceId  INT NOT NULL,
                 Position  INT NOT NULL DEFAULT 0,
                 PRIMARY KEY (GroupId, DeviceId),
-                UNIQUE KEY UX_DeviceGroupDevices_DeviceId (DeviceId),
                 CONSTRAINT fk_dgd_group  FOREIGN KEY (GroupId)
                     REFERENCES DeviceGroups(Id) ON DELETE CASCADE,
                 CONSTRAINT fk_dgd_device FOREIGN KEY (DeviceId)
