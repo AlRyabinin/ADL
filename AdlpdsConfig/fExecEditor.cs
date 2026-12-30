@@ -620,30 +620,39 @@ internal sealed class fExecEditor : Window
         if(_repo == null || _offlineDevice == null)
             return;
 
-        string? sid = _offlineDevice.PkListSid?.Trim();
-        string? uuid = _offlineDevice.PkListUuid?.Trim();
-
-        if(string.IsNullOrWhiteSpace(uuid) && _offlineDevice.Uuid.HasValue)
-            uuid = _offlineDevice.Uuid.Value.ToString("D");
-
-        string? configType = ConfigTypeOrNull();
-        if(UuidSupported && !string.IsNullOrWhiteSpace(uuid) && configType != null)
+        try
         {
-            var registeredUuid = await _repo.FindListUuidAsync(uuid);
-            if(registeredUuid != null)
+            string? sid = _offlineDevice.PkListSid?.Trim();
+            string? uuid = _offlineDevice.PkListUuid?.Trim();
+
+            if(string.IsNullOrWhiteSpace(uuid) && _offlineDevice.Uuid.HasValue)
+                uuid = _offlineDevice.Uuid.Value.ToString("D");
+
+            string? configType = ConfigTypeOrNull();
+            if(UuidSupported && !string.IsNullOrWhiteSpace(uuid) && configType != null)
             {
-                int typeId = await _repo.GetTaypeDeviceIdAsync(configType);
-                if(registeredUuid.FkTypeDevices == typeId)
-                    sid = registeredUuid.FkListSid.Trim();
+                var registeredUuid = await _repo.FindListUuidAsync(uuid);
+                if(registeredUuid != null)
+                {
+                    int typeId = await _repo.GetTaypeDeviceIdAsync(configType);
+                    if(registeredUuid.FkTypeDevices == typeId)
+                        sid = registeredUuid.FkListSid.Trim();
+                }
             }
+
+            if(_closed)
+                return;
+
+            await LoadSidsAsync(sid);
+            if(UuidSupported && !_closed)
+                await LoadUuidsAsync(uuid);
         }
-
-        if(_closed)
-            return;
-
-        await LoadSidsAsync(sid);
-        if(UuidSupported && !_closed)
-            await LoadUuidsAsync(uuid);
+        catch(Exception ex)
+        {
+            if(!_closed)
+                await Info("Не удалось загрузить идентификаторы SID/UUID:\n" +
+                           ex.GetBaseException().Message);
+        }
     }
 
     private void SidSelectionChanged()
@@ -918,7 +927,7 @@ internal sealed class fExecEditor : Window
         UpdatePresetButton();
 
         if(_offlineEditMode && _repo != null)
-            _ = LoadOfflineIdentityAsync();
+            _initialSidLoad = LoadOfflineIdentityAsync();
         else
             ReadCommonSettings();
     }
@@ -1022,6 +1031,9 @@ internal sealed class fExecEditor : Window
             return;
         }
 
+        if(_repo != null)
+            await _initialSidLoad;
+
         if(!await ValidateCommonSettingsAsync())
             return;
 
@@ -1039,13 +1051,14 @@ internal sealed class fExecEditor : Window
             _offlineDevice.Gateway = tbGateway.Text?.Trim() ?? string.Empty;
         }
 
-        ResultConfig = BuildConfig();
+        var resultConfig = BuildConfig();
+        ResultConfig = resultConfig;
 
         if(_offlineSaveAsync != null && _offlineDevice != null)
         {
             try
             {
-                await _offlineSaveAsync(_offlineDevice, ResultConfig);
+                await _offlineSaveAsync(_offlineDevice, resultConfig);
             }
             catch(Exception ex)
             {
