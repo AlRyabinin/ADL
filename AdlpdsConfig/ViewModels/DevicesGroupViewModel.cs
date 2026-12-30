@@ -386,7 +386,8 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                     async editedDevice =>
                     {
                         editedDevice.Id = await _devicesRepository.SaveAsync(editedDevice);
-                    });
+                    },
+                    blockAssignedByGroup: true);
 
                 return await Dialogs.ShowLegacyAsync(editor) && netGate.Id > 0;
             }
@@ -399,7 +400,8 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                     async editedDevice =>
                     {
                         editedDevice.Id = await _devicesRepository.SaveAsync(editedDevice);
-                    });
+                    },
+                    blockAssignedByGroup: true);
 
                 return await Dialogs.ShowLegacyAsync(editor) && device.Id > 0;
             }
