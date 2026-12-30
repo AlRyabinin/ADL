@@ -80,7 +80,11 @@ public sealed class DeviceIdentityForm : Window
         var fields = new Grid
         {
             ColumnDefinitions = new ColumnDefinitions("110,*,Auto"),
-            RowDefinitions = new RowDefinitions("Auto,Auto"),
+            RowDefinitions = new RowDefinitions
+            {
+                new RowDefinition(GridLength.Auto),
+                new RowDefinition(GridLength.Auto)
+            },
             ColumnSpacing = 8,
             RowSpacing = 12,
             Margin = new Thickness(16)
