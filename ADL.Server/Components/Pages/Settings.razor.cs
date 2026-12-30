@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Configuration;
 using ADL.Server.Authorization;
-using Microsoft.Data.Sqlite;
 using MudBlazor;
 using MySqlConnector;
 using System.Text.Json;
@@ -9,15 +8,13 @@ namespace ADL.Server.Components.Pages
 {
     public partial class Settings
     {
-        private string _provider = "SQLite";
+        private const string DatabaseProvider = "MySQL";
 
         private string _server = "127.0.0.1";
         private uint _port = 3306;
         private string _database = "";
         private string _user = "";
         private string _password = "";
-
-        private string _sqlitePath = "";
 
         private bool _showPassword;
         private bool _testing;
@@ -28,34 +25,18 @@ namespace ADL.Server.Components.Pages
 
         protected override void OnInitialized()
         {
-            _provider = Configuration["Database:Provider"] ?? "SQLite";
+            var connectionString = Configuration.GetConnectionString("Adl");
 
-            if(string.Equals(_provider, "MySQL", StringComparison.OrdinalIgnoreCase))
-            {
-                var connectionString = Configuration.GetConnectionString("Adl");
+            if(string.IsNullOrWhiteSpace(connectionString))
+                return;
 
-                if(!string.IsNullOrWhiteSpace(connectionString))
-                {
-                    var csb = new MySqlConnectionStringBuilder(connectionString);
+            var csb = new MySqlConnectionStringBuilder(connectionString);
 
-                    _server = csb.Server;
-                    _port = csb.Port;
-                    _database = csb.Database;
-                    _user = csb.UserID;
-                    _password = csb.Password;
-                }
-            }
-            else
-            {
-                var connectionString = Configuration.GetConnectionString("Adl");
-                _sqlitePath = DataPaths.SqliteDatabaseFilePath;
-
-                if(!string.IsNullOrWhiteSpace(connectionString))
-                {
-                    var csb = new SqliteConnectionStringBuilder(connectionString);
-                    _sqlitePath = csb.DataSource;
-                }
-            }
+            _server = csb.Server;
+            _port = csb.Port;
+            _database = csb.Database;
+            _user = csb.UserID;
+            _password = csb.Password;
         }
 
         private async Task TestConnection()
@@ -63,36 +44,26 @@ namespace ADL.Server.Components.Pages
             _testing = true;
             _message = "";
 
-            if(!await PermissionGate.IsAllowedAsync(AdlPermissions.DatabaseSettingsManage))
-            {
-                _message = "Недостаточно прав для проверки подключения.";
-                _messageSeverity = Severity.Error;
-                return;
-            }
-
             try
             {
-                if(_provider == "MySQL")
+                if(!await PermissionGate.IsAllowedAsync(AdlPermissions.DatabaseSettingsManage))
                 {
-                    var csb = BuildMySqlConnectionString();
-
-                    await using var connection = new MySqlConnection(csb.ConnectionString);
-                    await connection.OpenAsync();
+                    _message = "Недостаточно прав для проверки подключения.";
+                    _messageSeverity = Severity.Error;
+                    return;
                 }
-                else
-                {
-                    var csb = BuildSqliteConnectionString();
 
-                    await using var connection = new SqliteConnection(csb.ConnectionString);
-                    await connection.OpenAsync();
-                }
+                var csb = BuildMySqlConnectionString();
+
+                await using var connection = new MySqlConnection(csb.ConnectionString);
+                await connection.OpenAsync();
 
                 _message = "Подключение к базе данных успешно установлено.";
                 _messageSeverity = Severity.Success;
             }
             catch(Exception ex)
             {
-                _message = $"Ошибка подключения: {ex.Message}";
+                _message = $"Ошибка подключения: {ex.GetBaseException().Message}";
                 _messageSeverity = Severity.Error;
             }
             finally
@@ -106,31 +77,22 @@ namespace ADL.Server.Components.Pages
             _saving = true;
             _message = "";
 
-            if(!await PermissionGate.IsAllowedAsync(AdlPermissions.DatabaseSettingsManage))
-            {
-                _message = "Недостаточно прав для изменения настроек БД.";
-                _messageSeverity = Severity.Error;
-                return;
-            }
-
             try
             {
-                string connectionString;
+                if(!await PermissionGate.IsAllowedAsync(AdlPermissions.DatabaseSettingsManage))
+                {
+                    _message = "Недостаточно прав для изменения настроек БД.";
+                    _messageSeverity = Severity.Error;
+                    return;
+                }
 
-                if(_provider == "MySQL")
-                {
-                    connectionString = BuildMySqlConnectionString().ConnectionString;
-                }
-                else
-                {
-                    connectionString = BuildSqliteConnectionString().ConnectionString;
-                }
+                var connectionString = BuildMySqlConnectionString().ConnectionString;
 
                 var settings = new
                 {
                     Database = new
                     {
-                        Provider = _provider,
+                        Provider = DatabaseProvider,
                         ApplyMigrationsOnStartup = Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup")
                     },
                     ConnectionStrings = new
@@ -140,7 +102,6 @@ namespace ADL.Server.Components.Pages
                 };
 
                 var path = DataPaths.DatabaseSettingsFilePath;
-
                 var json = JsonSerializer.Serialize(
                     settings,
                     new JsonSerializerOptions { WriteIndented = true });
@@ -154,7 +115,7 @@ namespace ADL.Server.Components.Pages
             }
             catch(Exception ex)
             {
-                _message = $"Ошибка сохранения: {ex.Message}";
+                _message = $"Ошибка сохранения: {ex.GetBaseException().Message}";
                 _messageSeverity = Severity.Error;
             }
             finally
@@ -173,25 +134,6 @@ namespace ADL.Server.Components.Pages
                 UserID = _user,
                 Password = _password,
                 GuidFormat = MySqlGuidFormat.None
-            };
-        }
-
-        private SqliteConnectionStringBuilder BuildSqliteConnectionString()
-        {
-            var path = _sqlitePath.Trim();
-
-            if(!Path.IsPathRooted(path))
-                path = DataPaths.ResolvePath(path);
-
-            var directory = Path.GetDirectoryName(path);
-
-            if(!string.IsNullOrEmpty(directory))
-                Directory.CreateDirectory(directory);
-
-            return new SqliteConnectionStringBuilder
-            {
-                DataSource = path,
-                ForeignKeys = true
             };
         }
     }
