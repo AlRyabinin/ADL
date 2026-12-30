@@ -24,6 +24,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <AvaloniaResource Include="../assets/button-icons/raster/*.png"
+                      Link="Assets/ButtonIcons/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../AdlpLib/AdlpLib.csproj" />
   </ItemGroup>
 
