@@ -836,6 +836,9 @@ public sealed class AdlpDbContext : DbContext
         {
             entity.ToTable("DeviceGroupDevices");
             entity.HasKey(e => new { e.GroupId, e.DeviceId });
+            entity.HasIndex(e => e.DeviceId)
+                .IsUnique()
+                .HasDatabaseName("UX_DeviceGroupDevices_DeviceId");
             entity.Property(e => e.Position).HasDefaultValue(0);
             entity.HasOne<DeviceGroupEntity>().WithMany().HasForeignKey(e => e.GroupId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<DeviceEntity>().WithMany().HasForeignKey(e => e.DeviceId).OnDelete(DeleteBehavior.Cascade);
