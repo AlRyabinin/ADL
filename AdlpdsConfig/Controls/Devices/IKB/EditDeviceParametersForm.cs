@@ -79,7 +79,7 @@ public sealed class EditDeviceParametersForm : Window
     private void BuildLayout()
     {
         var fields = new Grid { ColumnDefinitions = new ColumnDefinitions("90,*"), RowSpacing = 6, Margin = new Thickness(12, 12, 12, 6) };
-        void Row(string label, TextBox tb)
+        void Row(string label, Control tb)
         {
             fields.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
