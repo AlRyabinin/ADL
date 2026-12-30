@@ -139,7 +139,28 @@ public sealed class DeviceIdentityForm : Window
     {
         try
         {
-            SetBusy(true, "Загрузка справочника SID…");
+            SetBusy(true, "Загрузка справочников SID/UUID…");
+
+            // Если UUID уже зарегистрирован, его SID является главным источником связи.
+            // Это повторяет поведение обычного редактора и исправляет устаревший/пустой SID.
+            if(!string.IsNullOrWhiteSpace(selectedUuid))
+            {
+                var registeredUuid = await _repository.FindListUuidAsync(selectedUuid.Trim());
+                if(registeredUuid != null)
+                {
+                    int typeId = await _repository.GetTaypeDeviceIdAsync(_configType);
+                    if(registeredUuid.FkTypeDevices == typeId)
+                    {
+                        string uuidSid = registeredUuid.FkListSid.Trim();
+                        if(!string.Equals(selectedSid, uuidSid, StringComparison.OrdinalIgnoreCase))
+                        {
+                            selectedSid = uuidSid;
+                            _status.Text = $"SID выбран из зарегистрированной записи UUID: {uuidSid}.";
+                        }
+                    }
+                }
+            }
+
             var records = await _repository.GetListSidsAsync();
 
             var items = new List<SidItem>
