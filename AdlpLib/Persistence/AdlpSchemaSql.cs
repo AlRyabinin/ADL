@@ -287,6 +287,7 @@ internal static class AdlpSchemaSql
                 DeviceId  INT NOT NULL,
                 Position  INT NOT NULL DEFAULT 0,
                 PRIMARY KEY (GroupId, DeviceId),
+                UNIQUE KEY UX_DeviceGroupDevices_DeviceId (DeviceId),
                 CONSTRAINT fk_dgd_group  FOREIGN KEY (GroupId)
                     REFERENCES DeviceGroups(Id) ON DELETE CASCADE,
                 CONSTRAINT fk_dgd_device FOREIGN KEY (DeviceId)
