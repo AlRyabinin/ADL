@@ -126,7 +126,7 @@ public sealed class DeviceIdentitySelector
             _loading = false;
             SetBusy(false, "Не удалось загрузить справочники SID/UUID.");
             await Dialogs.Message(
-                _owner,
+                owner,
                 "Не удалось загрузить справочники SID/UUID:\r\n" + ex.GetBaseException().Message,
                 "Ошибка");
         }
@@ -272,9 +272,10 @@ public sealed class DeviceIdentitySelector
             }
             catch(Exception ex)
             {
-                if(version == _uuidLoadVersion && _owner != null)
+                var owner = _owner;
+                if(version == _uuidLoadVersion && owner != null)
                     await Dialogs.Message(
-                        _owner,
+                        owner,
                         "Не удалось загрузить список UUID:\r\n" + ex.GetBaseException().Message,
                         "Ошибка");
             }
@@ -316,30 +317,32 @@ public sealed class DeviceIdentitySelector
 
     private async Task ManageSidAsync()
     {
-        if(_owner == null)
+        var owner = _owner;
+        if(owner == null)
             return;
 
         var form = new ListSidManagerForm(_repository);
-        await form.ShowDialog(_owner);
+        await form.ShowDialog(owner);
         await ReloadAfterManagerAsync(form.CreatedPkListSid ?? SelectedSid, SelectedUuid);
     }
 
     private async Task ManageUuidAsync()
     {
-        if(_owner == null)
+        var owner = _owner;
+        if(owner == null)
             return;
 
         string? sid = SelectedSid;
         if(string.IsNullOrWhiteSpace(sid))
         {
-            await Dialogs.Message(_owner, "Сначала выберите SID.", "Проверка данных");
+            await Dialogs.Message(owner, "Сначала выберите SID.", "Проверка данных");
             _sid.Focus();
             return;
         }
 
         string caption = (_sid.SelectedItem as SidItem)?.Caption ?? sid;
         var form = new ListUuidManagerForm(_repository, sid, _configType, caption);
-        await form.ShowDialog(_owner);
+        await form.ShowDialog(owner);
         await LoadUuidsAsync(form.CreatedPkListUuid ?? SelectedUuid);
     }
 
@@ -371,9 +374,10 @@ public sealed class DeviceIdentitySelector
         catch(Exception ex)
         {
             _loading = false;
-            if(_owner != null)
+            var owner = _owner;
+            if(owner != null)
                 await Dialogs.Message(
-                    _owner,
+                    owner,
                     "Не удалось обновить справочник SID:\r\n" + ex.GetBaseException().Message,
                     "Ошибка");
         }
