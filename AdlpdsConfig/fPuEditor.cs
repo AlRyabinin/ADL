@@ -378,7 +378,6 @@ internal sealed class fPuEditor : Window
             if(!await _identitySelector.ApplySelectionAsync(this))
                 return;
         }
-            return;
 
         var resultConfig = BuildConfig();
         ResultConfig = resultConfig;
