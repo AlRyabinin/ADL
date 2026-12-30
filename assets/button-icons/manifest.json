@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "viewBox": "0 0 512 512",
+  "icons": [
+    { "index": 0, "id": "none", "name": "Без изображения", "file": null },
+    { "index": 1, "id": "switch-power", "name": "Переключатель", "file": "01_switch_power.svg" },
+    { "index": 2, "id": "sun", "name": "Солнце", "file": "02_sun.svg" },
+    { "index": 3, "id": "bulb", "name": "Лампочка", "file": "03_bulb.svg" },
+    { "index": 4, "id": "spotlight", "name": "Прожектор", "file": "04_spotlight.svg" },
+    { "index": 5, "id": "balls", "name": "Шары", "file": "05_balls.svg" },
+    { "index": 6, "id": "chandelier", "name": "Люстра", "file": "06_chandelier.svg" }
+  ]
+}
