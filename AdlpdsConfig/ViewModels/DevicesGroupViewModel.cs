@@ -602,6 +602,11 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             return;
         }
 
+        // Редактор ограничивает блок значением от 1. Перед добавлением помечаем
+        // новое устройство как ещё не распределённое, чтобы оно встало в конец группы.
+        newDevice.Block = 0;
+        newDevice.Id = await _devicesRepository.SaveAsync(newDevice);
+
         SetBusy(true);
         try
         {
@@ -741,6 +746,11 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                     long deviceId = editedDevice.Id;
                     if(deviceId <= 0)
                         throw new InvalidOperationException("Устройство не было сохранено в БД после назначения SID/UUID.");
+
+                    // Импортируемые устройства добавляются в конец текущего состава группы.
+                    // Блок будет назначен общим пересчётом после сохранения связей.
+                    editedDevice.Block = 0;
+                    deviceId = editedDevice.Id = await _devicesRepository.SaveAsync(editedDevice);
 
                     if(!groupDto.DeviceIds.Contains(deviceId))
                         groupDto.DeviceIds.Add(deviceId);
