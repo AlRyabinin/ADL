@@ -217,6 +217,7 @@ internal sealed class fPuEditor : Window
         : this(svc, null, Guid.Empty, null, isColorPanel, offlineDevice, repository, saveAsync)
     {
         _offlineEditMode = true;
+        udBlock.IsEnabled = false;
         _offlineInitialConfig = initialConfig ?? throw new ArgumentNullException(nameof(initialConfig));
         Title = isColorPanel
             ? "Редактор конфигурации — цветной ПУ"
@@ -1219,7 +1220,9 @@ internal sealed class fPuEditor : Window
     private void UpdateBaseChannel()
     {
         int block = (int)(udBlock.Value ?? 1);
-        int baseCh = 1 + (block - 1) * LiveConfigDefaults.ChannelsPerBlock;
+        int baseCh = _offlineEditMode && Channels != null && Channels.Items.Count > 0
+            ? Channels.Items.OrderBy(x => x.Local).First().Index
+            : 1 + (block - 1) * LiveConfigDefaults.ChannelsPerBlock;
         lBaseChannel.Text = $"Блок {block}: базовый канал {baseCh}";
     }
 
