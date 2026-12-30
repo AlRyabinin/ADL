@@ -495,9 +495,9 @@
                                                        Dense="true"
                                                        Variant="Variant.Outlined"
                                                        Style="min-width:90px">
-                                                @for(int page = 1; page <= MaxButtonPages; page++)
+                                                @for(int pageNumber = 1; pageNumber <= MaxButtonPages; pageNumber++)
                                                 {
-                                                    <MudSelectItem Value="@page">@page</MudSelectItem>
+                                                    <MudSelectItem Value="@pageNumber">@pageNumber</MudSelectItem>
                                                 }
                                             </MudSelect>
                                             <MudSelect T="bool"
@@ -610,9 +610,9 @@
                                                            ValueChanged="ChangeSelectedButtonPage"
                                                            Variant="Variant.Outlined"
                                                            Dense="true">
-                                                    @for(int page = 1; page <= MaxButtonPages; page++)
+                                                    @for(int pageNumber = 1; pageNumber <= MaxButtonPages; pageNumber++)
                                                     {
-                                                        <MudSelectItem Value="@page">Страница @page</MudSelectItem>
+                                                        <MudSelectItem Value="@pageNumber">Страница @pageNumber</MudSelectItem>
                                                     }
                                                 </MudSelect>
 
