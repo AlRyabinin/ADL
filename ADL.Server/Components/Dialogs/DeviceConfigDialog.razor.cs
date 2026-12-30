@@ -678,10 +678,13 @@ public partial class DeviceConfigDialog
             int targetCell = GetGridCellIndexAtButtonPosition(button.PosX, button.PosY);
             var targetPosition = GetButtonGridPosition(targetCell);
 
-            var targetButton = _control?.Buttons?.FirstOrDefault(candidate =>
-                candidate != button &&
-                candidate.Page == button.Page &&
-                GetGridCellIndexFromCoordinates(candidate.PosX, candidate.PosY) == targetCell);
+            var targetButton = _control?.Buttons?
+                .Where(candidate => candidate.Page == button.Page)
+                .OrderBy(candidate => candidate.Local)
+                .Take(ButtonGridCapacity)
+                .FirstOrDefault(candidate =>
+                    candidate != button &&
+                    GetGridCellIndexFromCoordinates(candidate.PosX, candidate.PosY) == targetCell);
 
             if(targetButton is not null && sourceCell >= 0)
             {
