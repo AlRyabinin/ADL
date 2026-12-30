@@ -490,7 +490,7 @@
                                         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
                                             <MudText Typo="Typo.subtitle2">Страница</MudText>
                                             <MudSelect T="int"
-                                                       Value="_canvasPage"
+                                                       Value="@_canvasPage"
                                                        ValueChanged="ChangeCanvasPage"
                                                        Dense="true"
                                                        Variant="Variant.Outlined"
@@ -501,13 +501,13 @@
                                                 }
                                             </MudSelect>
                                             <MudSelect T="bool"
-                                                       Value="_gridLayoutEnabled"
+                                                       Value="@_gridLayoutEnabled"
                                                        ValueChanged="ChangeButtonLayoutMode"
                                                        Dense="true"
                                                        Variant="Variant.Outlined"
                                                        Style="min-width:210px">
-                                                <MudSelectItem Value="false">Свободное перемещение</MudSelectItem>
-                                                <MudSelectItem Value="true">Сетка 6 × 4</MudSelectItem>
+                                                <MudSelectItem Value="@false">Свободное перемещение</MudSelectItem>
+                                                <MudSelectItem Value="@true">Сетка 6 × 4</MudSelectItem>
                                             </MudSelect>
                                         </MudStack>
 
@@ -604,7 +604,7 @@
 
                                                 <MudSelect T="int"
                                                            Label="Страница"
-                                                           Value="_selectedButton.Page"
+                                                           Value="@_selectedButton.Page"
                                                            ValueChanged="ChangeSelectedButtonPage"
                                                            Variant="Variant.Outlined"
                                                            Dense="true">
@@ -616,7 +616,7 @@
 
                                                 <MudSelect T="int"
                                                            Label="Канал"
-                                                           Value="_selectedButton.LocalChannel"
+                                                           Value="@_selectedButton.LocalChannel"
                                                            ValueChanged="ChangeSelectedButtonChannel"
                                                            Variant="Variant.Outlined"
                                                            Dense="true">
@@ -640,7 +640,7 @@
                                                                          @bind-Value="_selectedButton.PosX"
                                                                          Min="0"
                                                                          Max="680"
-                                                                         Disabled="_gridLayoutEnabled"
+                                                                         Disabled="@_gridLayoutEnabled"
                                                                          Variant="Variant.Outlined"
                                                                          Dense="true" />
                                                     </MudItem>
@@ -650,7 +650,7 @@
                                                                          @bind-Value="_selectedButton.PosY"
                                                                          Min="0"
                                                                          Max="380"
-                                                                         Disabled="_gridLayoutEnabled"
+                                                                         Disabled="@_gridLayoutEnabled"
                                                                          Variant="Variant.Outlined"
                                                                          Dense="true" />
                                                     </MudItem>
@@ -658,7 +658,7 @@
 
                                                 <MudSelect T="int"
                                                            Label="Иконка"
-                                                           Value="_selectedButton.Icon"
+                                                           Value="@_selectedButton.Icon"
                                                            ValueChanged="ChangeSelectedButtonIcon"
                                                            Variant="Variant.Outlined"
                                                            Dense="true">
@@ -683,7 +683,7 @@
 
                                                 <MudSelect T="int"
                                                            Label="Цвет рамки"
-                                                           Value="_selectedButton.Color"
+                                                           Value="@_selectedButton.Color"
                                                            ValueChanged="ChangeSelectedButtonColor"
                                                            Variant="Variant.Outlined"
                                                            Dense="true">
