@@ -165,6 +165,7 @@ public partial class DeviceConfigDialog
                     Device.Port);
 
                 _control = result.Config;
+                InitializeButtonEditorState();
                 _error = result.Error;
             }
             else if(normalizedType == "NETGATE")
@@ -228,18 +229,24 @@ public partial class DeviceConfigDialog
         }
     }
 
-    /// <summary>Количество страниц редактора с учётом уже сохранённых кнопок.</summary>
-    private int GetButtonEditorPageCount()
+    /// <summary>Подготавливает состояние графического редактора после чтения или импорта ПУ.</summary>
+    private void InitializeButtonEditorState()
     {
         if(_control is null)
-            return 1;
+            return;
 
-        int configuredPages = _control.Buttons?
-            .Select(button => button.Page)
-            .DefaultIfEmpty(1)
-            .Max() ?? 1;
+        _control.Buttons ??= new List<LiveControlButtonCfg>();
+        _control.Channels ??= new List<LiveControlChannelCfg>();
 
-        return Math.Clamp(Math.Max(_control.PageCount, configuredPages), 1, MaxButtonPages);
+        _canvasPage = Math.Clamp(
+            _control.Buttons.Select(button => button.Page).DefaultIfEmpty(1).Min(),
+            1,
+            MaxButtonPages);
+
+        _selectedButton = null;
+        _draggingButton = null;
+        _gridLayoutEnabled = false;
+        _freeButtonPositions.Clear();
     }
 
     /// <summary>Возвращает кнопки выбранной страницы в порядке локальных номеров.</summary>
@@ -432,7 +439,7 @@ public partial class DeviceConfigDialog
 
     private Task ChangeCanvasPage(int page)
     {
-        _canvasPage = Math.Clamp(page, 1, GetButtonEditorPageCount());
+        _canvasPage = Math.Clamp(page, 1, MaxButtonPages);
         _selectedButton = null;
         return Task.CompletedTask;
     }
@@ -543,6 +550,7 @@ public partial class DeviceConfigDialog
         };
 
         _control.Buttons.Add(button);
+        _control.PageCount = Math.Max(_control.PageCount, _canvasPage);
         if(_gridLayoutEnabled)
             _freeButtonPositions[button.Local] = (x, y);
 
@@ -890,13 +898,7 @@ public partial class DeviceConfigDialog
                     };
 
                     UpdateControlBlock();
-                    _canvasPage = Math.Clamp(
-                        _control.Buttons.Select(button => button.Page).DefaultIfEmpty(1).Min(),
-                        1,
-                        MaxButtonPages);
-                    _selectedButton = null;
-                    _gridLayoutEnabled = false;
-                    _freeButtonPositions.Clear();
+                    InitializeButtonEditorState();
                     break;
                 }
 
