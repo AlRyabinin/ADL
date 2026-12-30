@@ -26,26 +26,31 @@ public sealed class RestrictDeviceToSingleGroup : Migration
                 ON keeper.DeviceId = extraLink.DeviceId
                AND keeper.GroupId < extraLink.GroupId;");
 
-        migrationBuilder.DropIndex(
-            name: "IX_DeviceGroupDevices_DeviceId",
-            table: "DeviceGroupDevices");
-
+        // Сначала создаём новый индекс: старый пока нужен внешнему ключу
+        // DeviceGroupDevices.DeviceId -> Devices.Id.
         migrationBuilder.CreateIndex(
             name: "UX_DeviceGroupDevices_DeviceId",
             table: "DeviceGroupDevices",
             column: "DeviceId",
             unique: true);
+
+        // Уникальный индекс уже покрывает внешний ключ, поэтому старый индекс
+        // можно удалить без нарушения требований MySQL.
+        migrationBuilder.DropIndex(
+            name: "IX_DeviceGroupDevices_DeviceId",
+            table: "DeviceGroupDevices");
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.DropIndex(
-            name: "UX_DeviceGroupDevices_DeviceId",
-            table: "DeviceGroupDevices");
-
+        // При откате сначала восстанавливаем индекс, который может требоваться FK.
         migrationBuilder.CreateIndex(
             name: "IX_DeviceGroupDevices_DeviceId",
             table: "DeviceGroupDevices",
             column: "DeviceId");
+
+        migrationBuilder.DropIndex(
+            name: "UX_DeviceGroupDevices_DeviceId",
+            table: "DeviceGroupDevices");
     }
 }
