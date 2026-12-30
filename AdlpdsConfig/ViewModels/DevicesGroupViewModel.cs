@@ -932,6 +932,7 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
 
             long? existingGroupId = await _groupRepository.FindGroupIdByNameAsync(package.GroupName);
             long groupId;
+            DevicesGroupDto? groupDto = null;
 
             if(existingGroupId != null)
             {
@@ -941,21 +942,19 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                     return;
 
                 groupId = existingGroupId.Value;
-                var existingGroup = await _groupRepository.LoadAsync(groupId);
-                if(existingGroup != null)
-                {
-                    existingGroup.DeviceIds.Clear();
-                    await _groupRepository.SaveAsync(existingGroup);
-                }
+                groupDto = await _groupRepository.LoadAsync(groupId)
+                           ?? throw new InvalidOperationException("Существующая группа не найдена.");
+                // Изменение списка пока только в памяти. Старый состав останется в БД,
+                // если пользователь отменит импорт или исправление SID/UUID завершится ошибкой.
+                groupDto.DeviceIds.Clear();
             }
             else
             {
                 groupId = await _groupRepository.SaveAsync(
                     new DevicesGroupDto { Name = package.GroupName });
+                groupDto = new DevicesGroupDto { Id = groupId, Name = package.GroupName };
             }
 
-            var groupDto = await _groupRepository.LoadAsync(groupId)
-                           ?? new DevicesGroupDto { Id = groupId, Name = package.GroupName };
             groupDto.DeviceIds ??= new List<long>();
 
             int imported = 0;
