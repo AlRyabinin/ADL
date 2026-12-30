@@ -8,7 +8,10 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 using AdlpdsConfig.Controls;
+using AdlpdsConfig.Controls.Devices;
 using AdlpdsConfig.Service;
+using AdlpLib.Configuration.Application;
+using AdlpLib.Models.Devices;
 using AdlpdsConfig.Utils;
 using AdlpLib.Core;
 using AdlpLib.LiveConfig;
@@ -36,6 +39,9 @@ internal sealed class fPuEditor : Window
     private readonly bool IsColor;
     private bool _offlineEditMode;
     private LiveControlConfig? _offlineInitialConfig;
+    private DeviceConfigDtoBase? _offlineDevice;
+    private readonly DeviceIdentitySelector? _identitySelector;
+    private readonly Func<DeviceConfigDtoBase, LiveControlConfig, Task>? _offlineSaveAsync;
 
     /// <summary>Конфигурация, принятая пользователем в режиме редактирования из группы.</summary>
     public LiveControlConfig? ResultConfig { get; private set; }
@@ -162,7 +168,10 @@ internal sealed class fPuEditor : Window
         Device? device,
         Guid dbKey,
         IDeviceConfigStore? store,
-        bool? isColorPanel = null)
+        bool? isColorPanel = null,
+        DeviceConfigDtoBase? offlineDevice = null,
+        DeviceConfigRepository? repository = null,
+        Func<DeviceConfigDtoBase, LiveControlConfig, Task>? saveAsync = null)
     {
         Svc = svc;
         Device = device;
@@ -170,6 +179,11 @@ internal sealed class fPuEditor : Window
         Store = store;
         HasDevice = device != null;
         IsColor = isColorPanel ?? LiveDeviceTypes.IsColorPanel(device?.Name ?? "");
+        _offlineDevice = offlineDevice;
+        _identitySelector = offlineDevice != null && repository != null
+            ? new DeviceIdentitySelector(offlineDevice, repository)
+            : null;
+        _offlineSaveAsync = saveAsync;
 
         Title = HasDevice
             ? $"Редактор управляющего устройства — {Device!.Name} ({Device.Endpoint})"
@@ -192,8 +206,14 @@ internal sealed class fPuEditor : Window
     /// Открывает тот же редактор ПУ без привязки к онлайн-устройству.
     /// Значения загружаются из сохранённой конфигурации, результат возвращается вызывающему коду.
     /// </summary>
-    public fPuEditor(AdlpdsService svc, LiveControlConfig initialConfig, bool isColorPanel)
-        : this(svc, null, Guid.Empty, null, isColorPanel)
+    public fPuEditor(
+        AdlpdsService svc,
+        LiveControlConfig initialConfig,
+        bool isColorPanel,
+        DeviceConfigDtoBase? offlineDevice = null,
+        DeviceConfigRepository? repository = null,
+        Func<DeviceConfigDtoBase, LiveControlConfig, Task>? saveAsync = null)
+        : this(svc, null, Guid.Empty, null, isColorPanel, offlineDevice, repository, saveAsync)
     {
         _offlineEditMode = true;
         _offlineInitialConfig = initialConfig ?? throw new ArgumentNullException(nameof(initialConfig));
@@ -259,6 +279,15 @@ internal sealed class fPuEditor : Window
             Content = BuildSettingsTab()
         });
 
+        if(_identitySelector != null)
+        {
+            tabs.Items.Add(new TabItem
+            {
+                Header = "SID / UUID",
+                Content = _identitySelector.View
+            });
+        }
+
         var bottom = new DockPanel { Margin = new Thickness(12) };
         DockPanel.SetDock(bClose, Dock.Right);
         bottom.Children.Add(bClose);
@@ -289,18 +318,7 @@ internal sealed class fPuEditor : Window
         miLoadPreset.Click += async (_, _) => await LoadPresetAsync();
         miSavePreset.Click += async (_, _) => await SavePresetAsync();
 
-        bClose.Click += (_, _) =>
-        {
-            if(_offlineEditMode)
-            {
-                ResultConfig = BuildConfig();
-                Close(true);
-            }
-            else
-            {
-                Close();
-            }
-        };
+        bClose.Click += async (_, _) => await CloseEditorAsync();
 
         miRead.IsEnabled = HasDevice;
         miWrite.IsEnabled = HasDevice;
@@ -343,6 +361,41 @@ internal sealed class fPuEditor : Window
         udSleepTimeout = AddRow("Время до сна, с", 0, 120, 0);
 
         return new ScrollViewer { Content = table };
+    }
+
+    private async Task CloseEditorAsync()
+    {
+        if(!_offlineEditMode)
+        {
+            Close();
+            return;
+        }
+
+        if(_identitySelector != null &&
+           !await _identitySelector.ApplySelectionAsync(this))
+            return;
+
+        var resultConfig = BuildConfig();
+        ResultConfig = resultConfig;
+
+        if(_offlineSaveAsync != null && _offlineDevice != null)
+        {
+            try
+            {
+                await _offlineSaveAsync(_offlineDevice, resultConfig);
+            }
+            catch(Exception ex)
+            {
+                ResultConfig = null;
+                await Info(
+                    "Не удалось сохранить устройство:\\n" +
+                    ex.GetBaseException().Message +
+                    "\\n\\nОкно редактора оставлено открытым. Исправьте SID/UUID или параметры и повторите сохранение.");
+                return;
+            }
+        }
+
+        Close(true);
     }
 
     private Task Info(string text) => Dialogs.Message(this, text, Title ?? "");
@@ -1149,6 +1202,9 @@ internal sealed class fPuEditor : Window
             }
         }
         UpdatePresetButton();
+
+        if(_identitySelector != null)
+            _ = _identitySelector.LoadAsync(this);
 
         // При открытии редактора сначала показываем пресет/значения по умолчанию,
         // затем автоматически запрашиваем актуальную конфигурацию у устройства.
