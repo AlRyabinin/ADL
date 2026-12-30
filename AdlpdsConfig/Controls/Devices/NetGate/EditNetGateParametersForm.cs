@@ -69,7 +69,8 @@ public sealed class EditNetGateParametersForm : Window
         NetGateConfigDto device,
         IReadOnlyList<ListSidEntity> sidRecords,
         DeviceConfigRepository repository,
-        Func<DeviceConfigDtoBase, Task>? saveAsync = null)
+        Func<DeviceConfigDtoBase, Task>? saveAsync = null,
+        bool blockAssignedByGroup = false)
     {
         CurrentDevice = device ?? throw new ArgumentNullException(nameof(device));
         _identitySelector = new DeviceIdentitySelector(device, repository);
@@ -89,6 +90,7 @@ public sealed class EditNetGateParametersForm : Window
         MaskTextBox.Text = device.Mask ?? string.Empty;
         GatewayTextBox.Text = device.Gateway ?? string.Empty;
         _udBlock.Value = Math.Max(_udBlock.Minimum, Math.Min(_udBlock.Maximum, device.Block));
+        _udBlock.IsEnabled = !blockAssignedByGroup;
 
         BuildLayout();
 
