@@ -15,20 +15,15 @@ namespace AdlpLib.Persistence.Migrations
             migrationBuilder.AlterDatabase()
                 .Annotation("MySql:CharSet", "utf8mb4");
 
-            migrationBuilder.CreateTable(
-                name: "_audit_context",
-                columns: table => new
-                {
-                    key = table.Column<string>(type: "varchar(255)", maxLength: 255, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    value = table.Column<string>(type: "varchar(255)", maxLength: 255, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4")
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK__audit_context", x => x.key);
-                })
-                .Annotation("MySql:CharSet", "utf8mb4");
+            // _audit_context can already exist in databases created by the previous
+            // schema initializer. Keep it idempotent so an existing installation
+            // can adopt EF migrations without deleting its audit context.
+            migrationBuilder.Sql(@"
+                CREATE TABLE IF NOT EXISTS `_audit_context` (
+                    `key` VARCHAR(255) NOT NULL,
+                    `value` VARCHAR(255) NOT NULL,
+                    PRIMARY KEY (`key`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
             migrationBuilder.CreateTable(
                 name: "DeviceGroups",
@@ -909,8 +904,8 @@ namespace AdlpLib.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "_audit_context");
+            // _audit_context may predate EF migrations. Do not delete this table
+            // during rollback because it can contain data from an existing installation.
 
             migrationBuilder.DropTable(
                 name: "DeviceGroupDevices");
