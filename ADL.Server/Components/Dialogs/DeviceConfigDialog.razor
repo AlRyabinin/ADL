@@ -480,111 +480,242 @@
                     @if(LiveDeviceTypes.IsColorPanel(Device.Type))
                     {
                         <MudTabPanel Text="Кнопки">
+                            @if(_control is not null)
+                            {
+                                <MudStack Spacing="3">
+                                    <MudStack Row="true"
+                                              AlignItems="AlignItems.Center"
+                                              Justify="Justify.SpaceBetween"
+                                              Wrap="Wrap.Wrap">
+                                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                                            <MudText Typo="Typo.subtitle2">Страница</MudText>
+                                            <MudSelect T="int"
+                                                       Value="_canvasPage"
+                                                       ValueChanged="ChangeCanvasPage"
+                                                       Dense="true"
+                                                       Variant="Variant.Outlined"
+                                                       Style="min-width:90px">
+                                                @for(int page = 1; page <= MaxButtonPages; page++)
+                                                {
+                                                    <MudSelectItem Value="@page">@page</MudSelectItem>
+                                                }
+                                            </MudSelect>
+                                            <MudSelect T="bool"
+                                                       Value="_gridLayoutEnabled"
+                                                       ValueChanged="ChangeButtonLayoutMode"
+                                                       Dense="true"
+                                                       Variant="Variant.Outlined"
+                                                       Style="min-width:210px">
+                                                <MudSelectItem Value="false">Свободное перемещение</MudSelectItem>
+                                                <MudSelectItem Value="true">Сетка 6 × 4</MudSelectItem>
+                                            </MudSelect>
+                                        </MudStack>
 
-                            <MudTable Items="_control.Buttons"
-                                      Dense="true"
-                                      Hover="true"
-                                      Bordered="true">
+                                        <MudStack Row="true" Spacing="2">
+                                            <MudButton Variant="Variant.Outlined"
+                                                       Color="Color.Primary"
+                                                       StartIcon="@Icons.Material.Filled.Add"
+                                                       OnClick="AddButton"
+                                                       Disabled="@(_control.Buttons.Count >= MaxButtons || (_gridLayoutEnabled && _control.Buttons.Count(button => button.Page == _canvasPage) >= ButtonGridCapacity))">
+                                                Добавить
+                                            </MudButton>
+                                            <MudButton Variant="Variant.Outlined"
+                                                       Color="Color.Error"
+                                                       StartIcon="@Icons.Material.Filled.Delete"
+                                                       OnClick="RemoveSelectedButton"
+                                                       Disabled="@(_selectedButton is null)">
+                                                Удалить
+                                            </MudButton>
+                                        </MudStack>
+                                    </MudStack>
 
-                                <HeaderContent>
-                                    <MudTh>Лок.</MudTh>
-                                    <MudTh>Страница</MudTh>
-                                    <MudTh>Канал</MudTh>
-                                    <MudTh>X</MudTh>
-                                    <MudTh>Y</MudTh>
-                                    <MudTh>Иконка</MudTh>
-                                    <MudTh>Цвет</MudTh>
-                                </HeaderContent>
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                        Перетаскивайте кнопки мышью. Координаты задаются от левого верхнего угла экрана 800 × 490.
+                                        @if(_gridLayoutEnabled)
+                                        {
+                                            <span> В режиме сетки кнопки привязываются к ячейкам; при переносе на занятую ячейку кнопки меняются местами.</span>
+                                        }
+                                    </MudText>
 
-                                <RowTemplate Context="button">
+                                    @if(_gridLayoutEnabled && _control.Buttons.Count(button => button.Page == _canvasPage) > ButtonGridCapacity)
+                                    {
+                                        <MudAlert Severity="Severity.Warning" Dense="true">
+                                            На странице больше 24 кнопок. В сетке отображаются первые 24 кнопки по локальному номеру.
+                                        </MudAlert>
+                                    }
 
-                                    <MudTd>@button.Local</MudTd>
+                                    <div class="adl-button-editor-layout">
+                                        <div class="adl-button-canvas-column">
+                                            <div class="adl-button-canvas"
+                                                 @ref="_buttonCanvasElement"
+                                                 class="@(_gridLayoutEnabled ? "adl-button-canvas is-grid" : "adl-button-canvas")"
+                                                 @onpointermove="HandleButtonPointerMove"
+                                                 @onpointerup="HandleButtonPointerUp"
+                                                 @onpointercancel="HandleButtonPointerCancel">
+                                                @foreach(var button in GetVisibleButtons())
+                                                {
+                                                    var iconPath = GetButtonIconPath(button.Icon);
+                                                    var isSelected = _selectedButton?.Local == button.Local;
 
-                                    <MudTd>
-                                        <MudNumericField T="int"
-                                                         @bind-Value="button.Page"
-                                                         Margin="Margin.Dense" />
-                                    </MudTd>
+                                                    <div class="adl-button-canvas-item @(isSelected ? "is-selected" : string.Empty)"
+                                                         style="@GetButtonVisualStyle(button)"
+                                                         role="button"
+                                                         tabindex="0"
+                                                         aria-label="@GetButtonPreviewLabel(button)"
+                                                         @onpointerdown="args => BeginButtonDrag(button, args)"
+                                                         @onpointerdown:preventDefault="true"
+                                                         @onclick="() => SelectButton(button)">
+                                                        @if(iconPath is not null)
+                                                        {
+                                                            <img class="adl-button-canvas-icon"
+                                                                 src="@iconPath"
+                                                                 alt="@GetButtonIconName(button.Icon)"
+                                                                 draggable="false" />
+                                                        }
+                                                        <span class="adl-button-canvas-label">
+                                                            Кнопка @button.Local
+                                                            <small>Канал: @GetButtonAdlIndex(button)</small>
+                                                        </span>
+                                                    </div>
+                                                }
+                                            </div>
+                                            <div class="adl-button-canvas-legend">
+                                                <span>Размер холста: 800 × 490</span>
+                                                <span>Размер кнопки: 120 × 110</span>
+                                                <span>Всего кнопок: @_control.Buttons.Count / @MaxButtons</span>
+                                            </div>
+                                        </div>
 
-                                    <MudTd>
-                                        <MudNumericField T="int"
-                                                         @bind-Value="button.LocalChannel"
-                                                         Margin="Margin.Dense" />
-                                    </MudTd>
+                                        <div class="adl-button-properties">
+                                            <MudText Typo="Typo.subtitle1" Class="mb-1">
+                                                Настройка кнопки
+                                            </MudText>
 
-                                    <MudTd>
-                                        <MudNumericField T="int"
-                                                         @bind-Value="button.PosX"
-                                                         Margin="Margin.Dense" />
-                                    </MudTd>
+                                            @if(_selectedButton is null)
+                                            {
+                                                <MudAlert Severity="Severity.Info" Dense="true">
+                                                    Выберите кнопку на макете или добавьте новую.
+                                                </MudAlert>
+                                            }
+                                            else
+                                            {
+                                                <MudText Typo="Typo.subtitle2" Color="Color.Secondary">
+                                                    Кнопка №@_selectedButton.Local
+                                                </MudText>
 
-                                    <MudTd>
-                                        <MudNumericField T="int"
-                                                         @bind-Value="button.PosY"
-                                                         Margin="Margin.Dense" />
-                                    </MudTd>
+                                                <MudSelect T="int"
+                                                           Label="Страница"
+                                                           Value="_selectedButton.Page"
+                                                           ValueChanged="ChangeSelectedButtonPage"
+                                                           Variant="Variant.Outlined"
+                                                           Dense="true">
+                                                    @for(int page = 1; page <= MaxButtonPages; page++)
+                                                    {
+                                                        <MudSelectItem Value="@page">Страница @page</MudSelectItem>
+                                                    }
+                                                </MudSelect>
 
-                                    <MudTd>
-                                        <MudSelect T="int"
-                                                   @bind-Value="button.Icon"
-                                                   Dense="true"
-                                                   Margin="Margin.Dense"
-                                                   Variant="Variant.Outlined">
-                                            <MudSelectItem Value="0">
-                                                <div style="display:flex;align-items:center;gap:8px">
-                                                    <span style="width:32px;text-align:center">—</span>
-                                                    <span>Без изображения</span>
-                                                </div>
-                                            </MudSelectItem>
-                                            <MudSelectItem Value="1">
-                                                <div style="display:flex;align-items:center;gap:8px">
-                                                    <img src="/button-icons/01_switch_power.svg" alt="" style="width:32px;height:32px;object-fit:contain" />
-                                                    <span>Переключатель</span>
-                                                </div>
-                                            </MudSelectItem>
-                                            <MudSelectItem Value="2">
-                                                <div style="display:flex;align-items:center;gap:8px">
-                                                    <img src="/button-icons/02_sun.svg" alt="" style="width:32px;height:32px;object-fit:contain" />
-                                                    <span>Солнце</span>
-                                                </div>
-                                            </MudSelectItem>
-                                            <MudSelectItem Value="3">
-                                                <div style="display:flex;align-items:center;gap:8px">
-                                                    <img src="/button-icons/03_bulb.svg" alt="" style="width:32px;height:32px;object-fit:contain" />
-                                                    <span>Лампочка</span>
-                                                </div>
-                                            </MudSelectItem>
-                                            <MudSelectItem Value="4">
-                                                <div style="display:flex;align-items:center;gap:8px">
-                                                    <img src="/button-icons/04_spotlight.svg" alt="" style="width:32px;height:32px;object-fit:contain" />
-                                                    <span>Прожектор</span>
-                                                </div>
-                                            </MudSelectItem>
-                                            <MudSelectItem Value="5">
-                                                <div style="display:flex;align-items:center;gap:8px">
-                                                    <img src="/button-icons/05_balls.svg" alt="" style="width:32px;height:32px;object-fit:contain" />
-                                                    <span>Шары</span>
-                                                </div>
-                                            </MudSelectItem>
-                                            <MudSelectItem Value="6">
-                                                <div style="display:flex;align-items:center;gap:8px">
-                                                    <img src="/button-icons/06_chandelier.svg" alt="" style="width:32px;height:32px;object-fit:contain" />
-                                                    <span>Люстра</span>
-                                                </div>
-                                            </MudSelectItem>
-                                        </MudSelect>
-                                    </MudTd>
+                                                <MudSelect T="int"
+                                                           Label="Канал"
+                                                           Value="_selectedButton.LocalChannel"
+                                                           ValueChanged="ChangeSelectedButtonChannel"
+                                                           Variant="Variant.Outlined"
+                                                           Dense="true">
+                                                    <MudSelectItem Value="0">Не назначен</MudSelectItem>
+                                                    @foreach(var channel in _control.Channels.OrderBy(channel => channel.Local))
+                                                    {
+                                                        <MudSelectItem Value="@channel.Local">
+                                                            Канал @channel.Local — ADLDC @channel.Index
+                                                            @if(!string.IsNullOrWhiteSpace(channel.Name))
+                                                            {
+                                                                <span> · @channel.Name</span>
+                                                            }
+                                                        </MudSelectItem>
+                                                    }
+                                                </MudSelect>
 
-                                    <MudTd>
-                                        <MudNumericField T="int"
-                                                         @bind-Value="button.Color"
-                                                         Margin="Margin.Dense" />
-                                    </MudTd>
+                                                <MudGrid Spacing="2">
+                                                    <MudItem xs="6">
+                                                        <MudNumericField T="int"
+                                                                         Label="X"
+                                                                         @bind-Value="_selectedButton.PosX"
+                                                                         Min="0"
+                                                                         Max="680"
+                                                                         Disabled="_gridLayoutEnabled"
+                                                                         Variant="Variant.Outlined"
+                                                                         Dense="true" />
+                                                    </MudItem>
+                                                    <MudItem xs="6">
+                                                        <MudNumericField T="int"
+                                                                         Label="Y"
+                                                                         @bind-Value="_selectedButton.PosY"
+                                                                         Min="0"
+                                                                         Max="380"
+                                                                         Disabled="_gridLayoutEnabled"
+                                                                         Variant="Variant.Outlined"
+                                                                         Dense="true" />
+                                                    </MudItem>
+                                                </MudGrid>
 
-                                </RowTemplate>
+                                                <MudSelect T="int"
+                                                           Label="Иконка"
+                                                           Value="_selectedButton.Icon"
+                                                           ValueChanged="ChangeSelectedButtonIcon"
+                                                           Variant="Variant.Outlined"
+                                                           Dense="true">
+                                                    <MudSelectItem Value="0">
+                                                        <div class="adl-button-icon-option">
+                                                            <span class="adl-button-icon-empty">—</span>
+                                                            <span>Без изображения</span>
+                                                        </div>
+                                                    </MudSelectItem>
+                                                    @foreach(var icon in ButtonIconDefinitions)
+                                                    {
+                                                        <MudSelectItem Value="@icon.Index">
+                                                            <div class="adl-button-icon-option">
+                                                                <img src="@($"/button-icons/{icon.FileName}")"
+                                                                     alt=""
+                                                                     draggable="false" />
+                                                                <span>@icon.Name</span>
+                                                            </div>
+                                                        </MudSelectItem>
+                                                    }
+                                                </MudSelect>
 
-                            </MudTable>
+                                                <MudSelect T="int"
+                                                           Label="Цвет рамки"
+                                                           Value="_selectedButton.Color"
+                                                           ValueChanged="ChangeSelectedButtonColor"
+                                                           Variant="Variant.Outlined"
+                                                           Dense="true">
+                                                    @for(int color = 0; color < ButtonBorderColors.Length; color++)
+                                                    {
+                                                        <MudSelectItem Value="@color">
+                                                            <div class="adl-button-color-option">
+                                                                <span style="@($"background-color:{ButtonBorderColors[color]}")"></span>
+                                                                @GetButtonColorName(color)
+                                                            </div>
+                                                        </MudSelectItem>
+                                                    }
+                                                </MudSelect>
 
+                                                <MudPaper Outlined="true" Class="pa-2">
+                                                    <MudText Typo="Typo.caption" Color="Color.Secondary">Предпросмотр</MudText>
+                                                    <div class="adl-button-selected-preview"
+                                                         style="@($"border-color:{GetButtonBorderColor(_selectedButton.Color)}")">
+                                                        @if(GetButtonIconPath(_selectedButton.Icon) is { } selectedIconPath)
+                                                        {
+                                                            <img src="@selectedIconPath" alt="" draggable="false" />
+                                                        }
+                                                        <span>Кнопка @_selectedButton.Local</span>
+                                                        <small>Канал: @GetButtonAdlIndex(_selectedButton)</small>
+                                                    </div>
+                                                </MudPaper>
+                                            }
+                                        </div>
+                                    </div>
+                                </MudStack>
+                            }
                         </MudTabPanel>
                     }
 
