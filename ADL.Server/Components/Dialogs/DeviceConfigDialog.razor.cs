@@ -101,6 +101,10 @@ public partial class DeviceConfigDialog
 
     private sealed class CanvasPoint
     {
+        public CanvasPoint()
+        {
+        }
+
         public double X { get; set; }
         public double Y { get; set; }
     }
@@ -265,11 +269,13 @@ public partial class DeviceConfigDialog
     }
 
     /// <summary>Возвращает путь к SVG-иконке для веб-предпросмотра.</summary>
-    private static string? GetButtonIconPath(int icon) =>
-        ButtonIconDefinitions.FirstOrDefault(item => item.Index == icon) is var item &&
-        item.Index != 0
-            ? $"/button-icons/{item.FileName}"
-            : null;
+    private static string? GetButtonIconPath(int icon)
+    {
+        var item = ButtonIconDefinitions.FirstOrDefault(option => option.Index == icon);
+        return item.Index == 0
+            ? null
+            : $"/button-icons/{item.FileName}";
+    }
 
     private static string GetButtonIconName(int icon)
     {
