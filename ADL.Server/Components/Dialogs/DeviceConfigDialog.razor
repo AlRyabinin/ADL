@@ -556,7 +556,8 @@
                                                     var iconPath = GetButtonIconPath(button.Icon);
                                                     var isSelected = _selectedButton?.Local == button.Local;
 
-                                                    <div class="adl-button-canvas-item @(isSelected ? "is-selected" : string.Empty)"
+                                                    <div @key="button.Local"
+                                                         class="adl-button-canvas-item @(isSelected ? "is-selected" : string.Empty)"
                                                          style="@GetButtonVisualStyle(button)"
                                                          role="button"
                                                          tabindex="0"
