@@ -6,7 +6,6 @@ using ADL.Server.Infrastructure;
 using AdlpLib.Persistence;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
 using System.Text.Json;
@@ -550,36 +549,31 @@ public sealed class ConsoleCommandService : BackgroundService
     /// </summary>
     private void ShowDatabaseSettings()
     {
-        var provider = _configuration["Database:Provider"] ?? "SQLite";
+        var provider = _configuration["Database:Provider"] ?? "MySQL";
+        if(!string.Equals(provider, "MySQL", StringComparison.OrdinalIgnoreCase))
+        {
+            Console.WriteLine($"Неподдерживаемый провайдер БД: {provider}. ADL.Server использует только MySQL.");
+            return;
+        }
+
         var connectionString = _configuration.GetConnectionString("Adl");
 
         Console.WriteLine();
         Console.WriteLine("ПОДКЛЮЧЕНИЕ К БАЗЕ ДАННЫХ");
-        Console.WriteLine($"Провайдер: {provider}");
+        Console.WriteLine("Провайдер: MySQL");
 
-        if(string.Equals(provider, "MySQL", StringComparison.OrdinalIgnoreCase))
+        if(string.IsNullOrWhiteSpace(connectionString))
         {
-            if(string.IsNullOrWhiteSpace(connectionString))
-            {
-                Console.WriteLine("Строка подключения не задана.");
-                return;
-            }
-
-            var csb = new MySqlConnectionStringBuilder(connectionString);
-            Console.WriteLine($"Сервер: {csb.Server}");
-            Console.WriteLine($"Порт: {csb.Port}");
-            Console.WriteLine($"База данных: {csb.Database}");
-            Console.WriteLine($"Пользователь: {csb.UserID}");
-            Console.WriteLine($"Пароль: {(string.IsNullOrEmpty(csb.Password) ? "<не задан>" : "********")}");
+            Console.WriteLine("Строка подключения не задана.");
+            return;
         }
-        else
-        {
-            if(string.IsNullOrWhiteSpace(connectionString))
-                connectionString = $"Data Source={_dataPaths.SqliteDatabaseFilePath};Foreign Keys=True";
 
-            var csb = new SqliteConnectionStringBuilder(connectionString);
-            Console.WriteLine($"Файл: {csb.DataSource}");
-        }
+        var csb = new MySqlConnectionStringBuilder(connectionString);
+        Console.WriteLine($"Сервер: {csb.Server}");
+        Console.WriteLine($"Порт: {csb.Port}");
+        Console.WriteLine($"База данных: {csb.Database}");
+        Console.WriteLine($"Пользователь: {csb.UserID}");
+        Console.WriteLine($"Пароль: {(string.IsNullOrEmpty(csb.Password) ? "<не задан>" : "********")}");
 
         Console.WriteLine("Для изменения: database edit");
     }
@@ -589,32 +583,22 @@ public sealed class ConsoleCommandService : BackgroundService
     /// </summary>
     private async Task TestDatabaseConnectionAsync(CancellationToken cancellationToken)
     {
-        var provider = _configuration["Database:Provider"] ?? "SQLite";
+        var provider = _configuration["Database:Provider"] ?? "MySQL";
+        if(!string.Equals(provider, "MySQL", StringComparison.OrdinalIgnoreCase))
+        {
+            Console.WriteLine($"Неподдерживаемый провайдер БД: {provider}. ADL.Server использует только MySQL.");
+            return;
+        }
+
         var connectionString = _configuration.GetConnectionString("Adl");
 
         try
         {
-            if(string.Equals(provider, "MySQL", StringComparison.OrdinalIgnoreCase))
-            {
-                if(string.IsNullOrWhiteSpace(connectionString))
-                    throw new InvalidOperationException("ConnectionStrings:Adl не задана.");
+            if(string.IsNullOrWhiteSpace(connectionString))
+                throw new InvalidOperationException("ConnectionStrings:Adl не задана.");
 
-                await using var connection = new MySqlConnection(connectionString);
-                await connection.OpenAsync(cancellationToken);
-            }
-            else
-            {
-                if(string.IsNullOrWhiteSpace(connectionString))
-                    connectionString = $"Data Source={_dataPaths.SqliteDatabaseFilePath};Foreign Keys=True";
-
-                var csb = new SqliteConnectionStringBuilder(connectionString);
-                var path = csb.DataSource;
-                if(!Path.IsPathRooted(path))
-                    csb.DataSource = _dataPaths.ResolvePath(path);
-
-                await using var connection = new SqliteConnection(csb.ConnectionString);
-                await connection.OpenAsync(cancellationToken);
-            }
+            await using var connection = new MySqlConnection(connectionString);
+            await connection.OpenAsync(cancellationToken);
 
             Console.WriteLine("Подключение успешно установлено.");
         }
@@ -631,76 +615,42 @@ public sealed class ConsoleCommandService : BackgroundService
     {
         Console.WriteLine();
         Console.WriteLine("ИЗМЕНЕНИЕ ПОДКЛЮЧЕНИЯ К БД");
-        Console.WriteLine("Провайдер: 1 — SQLite, 2 — MySQL");
+        Console.WriteLine("Провайдер: MySQL");
 
-        var providerChoice = ReadValue("Выберите провайдер [1]", "1");
-        var provider = providerChoice == "2" ? "MySQL" : "SQLite";
-        string connectionString;
+        var current = _configuration.GetConnectionString("Adl") ?? "";
+        var old = new MySqlConnectionStringBuilder(current);
 
-        if(provider == "MySQL")
+        var server = ReadValue("Сервер", old.Server == "localhost" ? "127.0.0.1" : old.Server);
+        var portText = ReadValue("Порт", old.Port.ToString());
+        if(!uint.TryParse(portText, out var port) || port is < 1 or > 65535)
         {
-            var current = _configuration.GetConnectionString("Adl") ?? "";
-            var old = new MySqlConnectionStringBuilder(current);
-
-            var server = ReadValue("Сервер", old.Server == "localhost" ? "127.0.0.1" : old.Server);
-            var portText = ReadValue("Порт", old.Port.ToString());
-            if(!uint.TryParse(portText, out var port) || port is < 1 or > 65535)
-            {
-                Console.WriteLine("Некорректный порт.");
-                return;
-            }
-
-            var database = ReadValue("Имя базы данных", old.Database);
-            var user = ReadValue("Пользователь", old.UserID);
-            var password = ReadSecret("Пароль (Enter — оставить текущий)");
-            if(password == null)
-                password = old.Password;
-
-            if(string.IsNullOrWhiteSpace(server) ||
-               string.IsNullOrWhiteSpace(database) ||
-               string.IsNullOrWhiteSpace(user))
-            {
-                Console.WriteLine("Сервер, база данных и пользователь обязательны.");
-                return;
-            }
-
-            connectionString = new MySqlConnectionStringBuilder
-            {
-                Server = server,
-                Port = port,
-                Database = database,
-                UserID = user,
-                Password = password,
-                GuidFormat = MySqlGuidFormat.None
-            }.ConnectionString;
+            Console.WriteLine("Некорректный порт.");
+            return;
         }
-        else
+
+        var database = ReadValue("Имя базы данных", old.Database);
+        var user = ReadValue("Пользователь", old.UserID);
+        var password = ReadSecret("Пароль (Enter — оставить текущий)");
+        if(password == null)
+            password = old.Password;
+
+        if(string.IsNullOrWhiteSpace(server) ||
+           string.IsNullOrWhiteSpace(database) ||
+           string.IsNullOrWhiteSpace(user))
         {
-            var current = _configuration.GetConnectionString("Adl");
-            var oldPath = string.IsNullOrWhiteSpace(current)
-                ? _dataPaths.SqliteDatabaseFilePath
-                : new SqliteConnectionStringBuilder(current).DataSource;
-
-            var path = ReadValue("Путь к файлу SQLite", oldPath);
-            if(string.IsNullOrWhiteSpace(path))
-            {
-                Console.WriteLine("Путь к файлу не задан.");
-                return;
-            }
-
-            if(!Path.IsPathRooted(path))
-                path = _dataPaths.ResolvePath(path);
-
-            var directory = Path.GetDirectoryName(path);
-            if(!string.IsNullOrWhiteSpace(directory))
-                Directory.CreateDirectory(directory);
-
-            connectionString = new SqliteConnectionStringBuilder
-            {
-                DataSource = path,
-                ForeignKeys = true
-            }.ConnectionString;
+            Console.WriteLine("Сервер, база данных и пользователь обязательны.");
+            return;
         }
+
+        var connectionString = new MySqlConnectionStringBuilder
+        {
+            Server = server,
+            Port = port,
+            Database = database,
+            UserID = user,
+            Password = password,
+            GuidFormat = MySqlGuidFormat.None
+        }.ConnectionString;
 
         Console.Write("Проверить новое подключение перед сохранением? [Y/n]: ");
         var answer = (Console.ReadLine() ?? "").Trim();
@@ -709,16 +659,8 @@ public sealed class ConsoleCommandService : BackgroundService
         {
             try
             {
-                if(provider == "MySQL")
-                {
-                    await using var connection = new MySqlConnection(connectionString);
-                    await connection.OpenAsync(cancellationToken);
-                }
-                else
-                {
-                    await using var connection = new SqliteConnection(connectionString);
-                    await connection.OpenAsync(cancellationToken);
-                }
+                await using var connection = new MySqlConnection(connectionString);
+                await connection.OpenAsync(cancellationToken);
                 Console.WriteLine("Проверка подключения успешна.");
             }
             catch(Exception ex)
@@ -737,7 +679,7 @@ public sealed class ConsoleCommandService : BackgroundService
         {
             Database = new
             {
-                Provider = provider,
+                Provider = "MySQL",
                 ApplyMigrationsOnStartup = _configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup")
             },
             ConnectionStrings = new { Adl = connectionString }
