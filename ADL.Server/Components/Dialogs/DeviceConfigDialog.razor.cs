@@ -94,6 +94,9 @@ public partial class DeviceConfigDialog
     private int _canvasPage = 1;
     private double _dragOffsetX;
     private double _dragOffsetY;
+    private double _canvasScaleX = 1;
+    private double _canvasScaleY = 1;
+    private bool _pointerCaptureActive;
     private int _dragStartX;
     private int _dragStartY;
     private bool _gridLayoutEnabled;
@@ -107,6 +110,8 @@ public partial class DeviceConfigDialog
 
         public double X { get; set; }
         public double Y { get; set; }
+        public double ScaleX { get; set; }
+        public double ScaleY { get; set; }
     }
 
     /// <summary>
@@ -605,16 +610,20 @@ public partial class DeviceConfigDialog
         _dragOffsetX = point.X - button.PosX;
         _dragOffsetY = point.Y - button.PosY;
 
+        _canvasScaleX = point.ScaleX > 0 ? point.ScaleX : 1;
+        _canvasScaleY = point.ScaleY > 0 ? point.ScaleY : 1;
+
         try
         {
-            await JS.InvokeVoidAsync(
+            _pointerCaptureActive = await JS.InvokeAsync<bool>(
                 "adlButtonEditor.capturePointer",
                 _buttonCanvasElement,
                 args.PointerId);
         }
         catch(JSException)
         {
-            // Если захват указателя недоступен, перемещение всё ещё работает внутри холста.
+            _pointerCaptureActive = false;
+            // При недоступном захвате используем резервное вычисление координат через JS.
         }
     }
 
@@ -623,13 +632,27 @@ public partial class DeviceConfigDialog
         if(_draggingButton is null)
             return;
 
-        var point = await JS.InvokeAsync<CanvasPoint>(
-            "adlButtonEditor.getCanvasPoint",
-            _buttonCanvasElement,
-            args.ClientX,
-            args.ClientY,
-            ButtonCanvasWidth,
-            ButtonCanvasHeight);
+        CanvasPoint point;
+        if(_pointerCaptureActive)
+        {
+            // После setPointerCapture target события — весь холст, поэтому координаты OffsetX/Y
+            // можно пересчитать в логические 800×490 без дополнительного JS round-trip.
+            point = new CanvasPoint
+            {
+                X = args.OffsetX * _canvasScaleX,
+                Y = args.OffsetY * _canvasScaleY
+            };
+        }
+        else
+        {
+            point = await JS.InvokeAsync<CanvasPoint>(
+                "adlButtonEditor.getCanvasPoint",
+                _buttonCanvasElement,
+                args.ClientX,
+                args.ClientY,
+                ButtonCanvasWidth,
+                ButtonCanvasHeight);
+        }
 
         _draggingButton.PosX = Math.Clamp(
             (int)Math.Round(point.X - _dragOffsetX),
@@ -672,6 +695,7 @@ public partial class DeviceConfigDialog
         }
 
         _draggingButton = null;
+        _pointerCaptureActive = false;
         return Task.CompletedTask;
     }
 
@@ -684,6 +708,7 @@ public partial class DeviceConfigDialog
         }
 
         _draggingButton = null;
+        _pointerCaptureActive = false;
         return Task.CompletedTask;
     }
 
