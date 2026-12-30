@@ -338,6 +338,8 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
     /// </summary>
     private async Task<bool> EditDeviceDialogAsync(DeviceConfigDtoBase device)
     {
+        bool edited;
+
         switch(device)
         {
             case ExecConfigDto exec:
@@ -348,7 +350,8 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                     return false;
 
                 ApplyExecConfig(exec, editor.ResultConfig);
-                return true;
+                edited = true;
+                break;
             }
 
             case PuConfigDtoBase pu:
@@ -359,20 +362,33 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                     return false;
 
                 ApplyControlConfig(pu, editor.ResultConfig);
-                return true;
+                edited = true;
+                break;
             }
 
             case NetGateConfigDto netGate:
             {
                 var sidRecords = await _devicesRepository.GetListSidsAsync();
-                return await Dialogs.ShowLegacyAsync(
+                edited = await Dialogs.ShowLegacyAsync(
                     new EditNetGateParametersForm(netGate, sidRecords, _devicesRepository));
+                break;
             }
 
             default:
-                return await Dialogs.ShowLegacyAsync(new EditDeviceParametersForm(device));
+                edited = await Dialogs.ShowLegacyAsync(new EditDeviceParametersForm(device));
+                break;
         }
+
+        if(!edited)
+            return false;
+
+        // Назначение SID/UUID и сохранение выполняются в отдельном завершающем окне.
+        // Оно остаётся открытым при ошибке БД, поэтому введённые данные не теряются.
+        return await AssignIdentityAndSaveAsync(device);
     }
+
+    private Task<bool> AssignIdentityAndSaveAsync(DeviceConfigDtoBase device) =>
+        Dialogs.ShowLegacyAsync(new DeviceIdentityForm(device, _devicesRepository));
 
     private static LiveExecConfig ToLiveExecConfig(ExecConfigDto source)
     {
@@ -551,11 +567,16 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
         if(!await EditDeviceDialogAsync(newDevice))
             return;
 
+        if(newDevice.Id <= 0)
+        {
+            await Msg("Устройство не было сохранено в БД.", "Ошибка");
+            return;
+        }
+
         SetBusy(true);
         try
         {
-            long deviceId = await _devicesRepository.SaveAsync(newDevice);
-            newDevice.Id = deviceId;
+            long deviceId = newDevice.Id;
 
             var groupDto = await _groupRepository.LoadAsync(selectedGroup.Id);
             if(groupDto == null)
@@ -675,6 +696,9 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                     }
 
                     NormalizeDevice(device, Path.GetFileNameWithoutExtension(file.Name));
+                    // Импорт всегда создаёт/обновляет запись по выбранной паре SID/UUID,
+                    // а не по идентификатору БД из исходного JSON.
+                    device.Id = 0;
 
                     // Для импорта используем тот же типовой редактор, что и для
                     // команды «Изменить» в группе и основного окна конфигуратора.
@@ -685,9 +709,9 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                     }
 
                     DeviceConfigDtoBase editedDevice = device;
-                    editedDevice.Id = 0;
-                    long deviceId = await _devicesRepository.SaveAsync(editedDevice);
-                    editedDevice.Id = deviceId;
+                    long deviceId = editedDevice.Id;
+                    if(deviceId <= 0)
+                        throw new InvalidOperationException("Устройство не было сохранено в БД после назначения SID/UUID.");
 
                     if(!groupDto.DeviceIds.Contains(deviceId))
                         groupDto.DeviceIds.Add(deviceId);
@@ -843,7 +867,6 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             if(!await EditDeviceDialogAsync(device))
                 return;
 
-            await _devicesRepository.SaveAsync(device);
             await ReorderAllDevicesAsync();
             SetBusy(false);
             await ReloadAsync(selectedGroup.Id);
@@ -935,20 +958,35 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
                            ?? new DevicesGroupDto { Id = groupId, Name = package.GroupName };
             groupDto.DeviceIds ??= new List<long>();
 
+            int imported = 0;
+            int cancelled = 0;
             foreach(var device in package.Devices)
             {
                 device.Id = 0;
-                long deviceId = await _devicesRepository.SaveAsync(device);
-                device.Id = deviceId;
+                if(!await AssignIdentityAndSaveAsync(device))
+                {
+                    cancelled++;
+                    continue;
+                }
+
+                long deviceId = device.Id;
+                if(deviceId <= 0)
+                    throw new InvalidOperationException(
+                        $"Устройство «{device.Name}» не было сохранено после назначения SID/UUID.");
 
                 if(!groupDto.DeviceIds.Contains(deviceId))
                     groupDto.DeviceIds.Add(deviceId);
+
+                imported++;
             }
 
             await _groupRepository.SaveAsync(groupDto);
             SetBusy(false);
             await ReloadAsync(groupId);
-            await Msg("Группа успешно загружена.", "Успех");
+            string loadMessage = $"Группа успешно загружена. Добавлено устройств: {imported}.";
+            if(cancelled > 0)
+                loadMessage += $" Отменено: {cancelled}.";
+            await Msg(loadMessage, "Загрузка завершена");
         }
         catch(Exception ex)
         {
