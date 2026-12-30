@@ -582,6 +582,14 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             return;
         }
 
+        // До открытия редактора показываем новому устройству ожидаемый первый глобальный канал.
+        // Окончательная перенумерация выполняется после добавления устройства в состав группы.
+        int nextGlobalChannel = 1;
+        foreach(var existingDevice in await _groupRepository.GetDevicesAsync(selectedGroup.Id))
+            nextGlobalChannel += GetConfiguredChannelCount(existingDevice);
+
+        AssignGlobalChannelIndices(newDevice, nextGlobalChannel);
+
         if(!await EditDeviceDialogAsync(newDevice))
             return;
 
