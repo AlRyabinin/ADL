@@ -7,6 +7,8 @@ using AdlpLib.Models.Devices.Exec;
 using AdlpLib.Models.Devices.NetGate;
 using AdlpLib.Models.Devices.PU;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using System.Globalization;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using MudBlazor;
@@ -56,6 +58,52 @@ public partial class DeviceConfigDialog
     private string? _importError;
     private string? _importInfo;
     private string? _dimmerActionInfo;
+
+    private const double ButtonCanvasWidth = 800;
+    private const double ButtonCanvasHeight = 490;
+    private const double ButtonVisualWidth = 120;
+    private const double ButtonVisualHeight = 110;
+    private const int ButtonGridColumns = 6;
+    private const int ButtonGridRows = 4;
+    private const int ButtonGridCapacity = ButtonGridColumns * ButtonGridRows;
+    private const int MaxButtonPages = 4;
+    private const int MaxButtons = 96;
+
+    private static readonly (int Index, string Name, string FileName)[] ButtonIconDefinitions =
+    {
+        (1, "Переключатель", "01_switch_power.svg"),
+        (2, "Солнце", "02_sun.svg"),
+        (3, "Лампочка", "03_bulb.svg"),
+        (4, "Прожектор", "04_spotlight.svg"),
+        (5, "Шары", "05_balls.svg"),
+        (6, "Люстра", "06_chandelier.svg")
+    };
+
+    private static readonly string[] ButtonBorderColors =
+    {
+        "#E60505", // Красный
+        "#D49F00", // Оранжевый
+        "#FF00EE", // Пурпурный
+        "#8000FF", // Фиолетовый
+        "#00D2E0"  // Голубой
+    };
+
+    private ElementReference _buttonCanvasElement;
+    private LiveControlButtonCfg? _selectedButton;
+    private LiveControlButtonCfg? _draggingButton;
+    private int _canvasPage = 1;
+    private double _dragOffsetX;
+    private double _dragOffsetY;
+    private int _dragStartX;
+    private int _dragStartY;
+    private bool _gridLayoutEnabled;
+    private readonly Dictionary<int, (int X, int Y)> _freeButtonPositions = new();
+
+    private sealed class CanvasPoint
+    {
+        public double X { get; set; }
+        public double Y { get; set; }
+    }
 
     /// <summary>
     /// Первоначальное чтение конфигурации и определение разрешений.
@@ -178,6 +226,433 @@ public partial class DeviceConfigDialog
         {
             _parametersLoading = false;
         }
+    }
+
+    /// <summary>Количество страниц редактора с учётом уже сохранённых кнопок.</summary>
+    private int GetButtonEditorPageCount()
+    {
+        if(_control is null)
+            return 1;
+
+        int configuredPages = _control.Buttons?
+            .Select(button => button.Page)
+            .DefaultIfEmpty(1)
+            .Max() ?? 1;
+
+        return Math.Clamp(Math.Max(_control.PageCount, configuredPages), 1, MaxButtonPages);
+    }
+
+    /// <summary>Возвращает кнопки выбранной страницы в порядке локальных номеров.</summary>
+    private IEnumerable<LiveControlButtonCfg> GetVisibleButtons()
+    {
+        if(_control?.Buttons is null)
+            return Enumerable.Empty<LiveControlButtonCfg>();
+
+        var buttons = _control.Buttons
+            .Where(button => button.Page == _canvasPage)
+            .OrderBy(button => button.Local);
+
+        return _gridLayoutEnabled
+            ? buttons.Take(ButtonGridCapacity)
+            : buttons;
+    }
+
+    /// <summary>Возвращает путь к SVG-иконке для веб-предпросмотра.</summary>
+    private static string? GetButtonIconPath(int icon) =>
+        ButtonIconDefinitions.FirstOrDefault(item => item.Index == icon) is var item &&
+        item.Index != 0
+            ? $"/button-icons/{item.FileName}"
+            : null;
+
+    private static string GetButtonIconName(int icon)
+    {
+        if(icon == 0)
+            return "Без изображения";
+
+        var item = ButtonIconDefinitions.FirstOrDefault(option => option.Index == icon);
+        return item.Index == 0 ? $"Неизвестная иконка ({icon})" : item.Name;
+    }
+
+    private static string GetButtonBorderColor(int color) =>
+        color >= 0 && color < ButtonBorderColors.Length
+            ? ButtonBorderColors[color]
+            : "#808080";
+
+    private static string GetButtonColorName(int color) => color switch
+    {
+        0 => "Красный",
+        1 => "Оранжевый",
+        2 => "Пурпурный",
+        3 => "Фиолетовый",
+        4 => "Голубой",
+        _ => $"Неизвестный цвет ({color})"
+    };
+
+    /// <summary>Формирует позиционирование кнопки на холсте с учётом его адаптивного размера.</summary>
+    private string GetButtonVisualStyle(LiveControlButtonCfg button)
+    {
+        double left = Math.Clamp(button.PosX, 0, (int)(ButtonCanvasWidth - ButtonVisualWidth)) / 8.0;
+        double top = Math.Clamp(button.PosY, 0, (int)(ButtonCanvasHeight - ButtonVisualHeight)) / 4.9;
+        string borderColor = GetButtonBorderColor(button.Color);
+
+        return FormattableString.Invariant(
+            $"left:{left:0.###}%;top:{top:0.###}%;border-color:{borderColor};");
+    }
+
+    private int GetButtonAdlIndex(LiveControlButtonCfg button) =>
+        _control?.Channels?
+            .FirstOrDefault(channel => channel.Local == button.LocalChannel)
+            ?.Index ?? 0;
+
+    private string GetButtonPreviewLabel(LiveControlButtonCfg button) =>
+        $"Кнопка {button.Local} | Канал: {GetButtonAdlIndex(button)}";
+
+    private static (int X, int Y) GetButtonGridPosition(int index)
+    {
+        int column = index % ButtonGridColumns;
+        int row = index / ButtonGridColumns;
+        double cellWidth = ButtonCanvasWidth / ButtonGridColumns;
+        double cellHeight = ButtonCanvasHeight / ButtonGridRows;
+
+        int x = (int)Math.Round(column * cellWidth + (cellWidth - ButtonVisualWidth) / 2);
+        int y = (int)Math.Round(row * cellHeight + (cellHeight - ButtonVisualHeight) / 2);
+        return (x, y);
+    }
+
+    private static int GetGridCellIndexFromCoordinates(int x, int y)
+    {
+        for(int index = 0; index < ButtonGridCapacity; index++)
+        {
+            var position = GetButtonGridPosition(index);
+            if(Math.Abs(x - position.X) <= 3 && Math.Abs(y - position.Y) <= 3)
+                return index;
+        }
+
+        return -1;
+    }
+
+    private static int GetGridCellIndexAtButtonPosition(int x, int y)
+    {
+        double cellWidth = ButtonCanvasWidth / ButtonGridColumns;
+        double cellHeight = ButtonCanvasHeight / ButtonGridRows;
+
+        int column = Math.Clamp(
+            (int)Math.Floor((x + ButtonVisualWidth / 2) / cellWidth),
+            0,
+            ButtonGridColumns - 1);
+
+        int row = Math.Clamp(
+            (int)Math.Floor((y + ButtonVisualHeight / 2) / cellHeight),
+            0,
+            ButtonGridRows - 1);
+
+        return row * ButtonGridColumns + column;
+    }
+
+    /// <summary>Восстанавливает или назначает положения кнопкам всех страниц при включении сетки.</summary>
+    private void EnsureGridPositionsForAllPages()
+    {
+        if(_control?.Buttons is null)
+            return;
+
+        foreach(var page in _control.Buttons.GroupBy(button => button.Page))
+        {
+            var occupied = new HashSet<int>();
+
+            foreach(var button in page.OrderBy(button => button.Local).Take(ButtonGridCapacity))
+            {
+                int currentCell = GetGridCellIndexFromCoordinates(button.PosX, button.PosY);
+                if(currentCell >= 0 && occupied.Add(currentCell))
+                    continue;
+
+                int freeCell = Enumerable.Range(0, ButtonGridCapacity)
+                    .FirstOrDefault(index => !occupied.Contains(index), -1);
+
+                if(freeCell < 0)
+                    continue;
+
+                var position = GetButtonGridPosition(freeCell);
+                button.PosX = position.X;
+                button.PosY = position.Y;
+                occupied.Add(freeCell);
+            }
+        }
+    }
+
+    private void ApplyGridPositionsForAllPages()
+    {
+        if(_control?.Buttons is null)
+            return;
+
+        foreach(var page in _control.Buttons.GroupBy(button => button.Page))
+        {
+            int index = 0;
+            foreach(var button in page.OrderBy(button => button.Local).Take(ButtonGridCapacity))
+            {
+                var position = GetButtonGridPosition(index++);
+                button.PosX = position.X;
+                button.PosY = position.Y;
+            }
+        }
+    }
+
+    private Task ChangeButtonLayoutMode(bool useGrid)
+    {
+        if(_control?.Buttons is null || _gridLayoutEnabled == useGrid)
+            return Task.CompletedTask;
+
+        if(useGrid)
+        {
+            _freeButtonPositions.Clear();
+            foreach(var button in _control.Buttons)
+                _freeButtonPositions[button.Local] = (button.PosX, button.PosY);
+
+            _gridLayoutEnabled = true;
+            EnsureGridPositionsForAllPages();
+            ApplyGridPositionsForAllPages();
+        }
+        else
+        {
+            _gridLayoutEnabled = false;
+            foreach(var button in _control.Buttons)
+            {
+                if(_freeButtonPositions.TryGetValue(button.Local, out var position))
+                {
+                    button.PosX = position.X;
+                    button.PosY = position.Y;
+                }
+            }
+
+            _freeButtonPositions.Clear();
+        }
+
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task ChangeCanvasPage(int page)
+    {
+        _canvasPage = Math.Clamp(page, 1, GetButtonEditorPageCount());
+        _selectedButton = null;
+        return Task.CompletedTask;
+    }
+
+    private Task ChangeSelectedButtonPage(int page)
+    {
+        if(_selectedButton is null)
+            return Task.CompletedTask;
+
+        _selectedButton.Page = Math.Clamp(page, 1, MaxButtonPages);
+        _control!.PageCount = Math.Max(_control.PageCount, _selectedButton.Page);
+        _canvasPage = _selectedButton.Page;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task ChangeSelectedButtonChannel(int localChannel)
+    {
+        if(_selectedButton is not null)
+            _selectedButton.LocalChannel = localChannel;
+
+        return Task.CompletedTask;
+    }
+
+    private Task ChangeSelectedButtonIcon(int icon)
+    {
+        if(_selectedButton is not null)
+            _selectedButton.Icon = icon;
+
+        return Task.CompletedTask;
+    }
+
+    private Task ChangeSelectedButtonColor(int color)
+    {
+        if(_selectedButton is not null)
+            _selectedButton.Color = color;
+
+        return Task.CompletedTask;
+    }
+
+    private void SelectButton(LiveControlButtonCfg button)
+    {
+        _selectedButton = button;
+    }
+
+    private void AddButton()
+    {
+        if(_control is null)
+            return;
+
+        _control.Buttons ??= new List<LiveControlButtonCfg>();
+
+        if(_control.Buttons.Count >= MaxButtons)
+        {
+            _error = $"Достигнут предел: {MaxButtons} кнопок.";
+            return;
+        }
+
+        int pageCount = _control.Buttons.Count(button => button.Page == _canvasPage);
+        if(_gridLayoutEnabled && pageCount >= ButtonGridCapacity)
+        {
+            _error = "В сетке 6 × 4 на одной странице можно разместить не более 24 кнопок.";
+            return;
+        }
+
+        int local = Enumerable.Range(1, MaxButtons)
+            .FirstOrDefault(candidate => _control.Buttons.All(button => button.Local != candidate));
+
+        if(local == 0)
+            return;
+
+        int x;
+        int y;
+
+        if(_gridLayoutEnabled)
+        {
+            var occupied = _control.Buttons
+                .Where(button => button.Page == _canvasPage)
+                .Select(button => GetGridCellIndexFromCoordinates(button.PosX, button.PosY))
+                .Where(index => index >= 0)
+                .ToHashSet();
+
+            int freeCell = Enumerable.Range(0, ButtonGridCapacity)
+                .FirstOrDefault(index => !occupied.Contains(index), -1);
+            if(freeCell < 0)
+                return;
+
+            (x, y) = GetButtonGridPosition(freeCell);
+        }
+        else
+        {
+            int column = pageCount % 5;
+            int row = pageCount / 5 % 4;
+            x = Math.Min(12 + column * 135, (int)(ButtonCanvasWidth - ButtonVisualWidth));
+            y = Math.Min(12 + row * 120, (int)(ButtonCanvasHeight - ButtonVisualHeight));
+        }
+
+        var button = new LiveControlButtonCfg
+        {
+            Local = local,
+            Page = _canvasPage,
+            LocalChannel = _control.Channels?
+                .FirstOrDefault(channel => channel.Index != 0)?.Local ?? 0,
+            PosX = x,
+            PosY = y,
+            Icon = 0,
+            Color = 0
+        };
+
+        _control.Buttons.Add(button);
+        if(_gridLayoutEnabled)
+            _freeButtonPositions[button.Local] = (x, y);
+
+        _selectedButton = button;
+        _error = null;
+    }
+
+    private void RemoveSelectedButton()
+    {
+        if(_control?.Buttons is null || _selectedButton is null)
+            return;
+
+        _control.Buttons.Remove(_selectedButton);
+        _freeButtonPositions.Remove(_selectedButton.Local);
+        _selectedButton = null;
+    }
+
+    private async Task BeginButtonDrag(LiveControlButtonCfg button, PointerEventArgs args)
+    {
+        _selectedButton = button;
+        _draggingButton = button;
+        _dragStartX = button.PosX;
+        _dragStartY = button.PosY;
+
+        var point = await JS.InvokeAsync<CanvasPoint>(
+            "adlButtonEditor.getCanvasPoint",
+            _buttonCanvasElement,
+            args.ClientX,
+            args.ClientY,
+            ButtonCanvasWidth,
+            ButtonCanvasHeight);
+
+        _dragOffsetX = point.X - button.PosX;
+        _dragOffsetY = point.Y - button.PosY;
+
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "adlButtonEditor.capturePointer",
+                _buttonCanvasElement,
+                args.PointerId);
+        }
+        catch(JSException)
+        {
+            // Если захват указателя недоступен, перемещение всё ещё работает внутри холста.
+        }
+    }
+
+    private async Task HandleButtonPointerMove(PointerEventArgs args)
+    {
+        if(_draggingButton is null)
+            return;
+
+        var point = await JS.InvokeAsync<CanvasPoint>(
+            "adlButtonEditor.getCanvasPoint",
+            _buttonCanvasElement,
+            args.ClientX,
+            args.ClientY,
+            ButtonCanvasWidth,
+            ButtonCanvasHeight);
+
+        _draggingButton.PosX = Math.Clamp(
+            (int)Math.Round(point.X - _dragOffsetX),
+            0,
+            (int)(ButtonCanvasWidth - ButtonVisualWidth));
+
+        _draggingButton.PosY = Math.Clamp(
+            (int)Math.Round(point.Y - _dragOffsetY),
+            0,
+            (int)(ButtonCanvasHeight - ButtonVisualHeight));
+    }
+
+    private Task HandleButtonPointerUp(PointerEventArgs args)
+    {
+        if(_draggingButton is null)
+            return Task.CompletedTask;
+
+        var button = _draggingButton;
+        int local = button.Local;
+
+        if(_gridLayoutEnabled)
+        {
+            int sourceCell = GetGridCellIndexFromCoordinates(_dragStartX, _dragStartY);
+            int targetCell = GetGridCellIndexAtButtonPosition(button.PosX, button.PosY);
+            var targetPosition = GetButtonGridPosition(targetCell);
+
+            var targetButton = _control?.Buttons?.FirstOrDefault(candidate =>
+                candidate != button &&
+                candidate.Page == button.Page &&
+                GetGridCellIndexFromCoordinates(candidate.PosX, candidate.PosY) == targetCell);
+
+            if(targetButton is not null && sourceCell >= 0)
+            {
+                var sourcePosition = GetButtonGridPosition(sourceCell);
+                targetButton.PosX = sourcePosition.X;
+                targetButton.PosY = sourcePosition.Y;
+            }
+
+            button.PosX = targetPosition.X;
+            button.PosY = targetPosition.Y;
+        }
+
+        _draggingButton = null;
+        return Task.CompletedTask;
+    }
+
+    private Task HandleButtonPointerCancel(PointerEventArgs args)
+    {
+        _draggingButton = null;
+        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -415,6 +890,13 @@ public partial class DeviceConfigDialog
                     };
 
                     UpdateControlBlock();
+                    _canvasPage = Math.Clamp(
+                        _control.Buttons.Select(button => button.Page).DefaultIfEmpty(1).Min(),
+                        1,
+                        MaxButtonPages);
+                    _selectedButton = null;
+                    _gridLayoutEnabled = false;
+                    _freeButtonPositions.Clear();
                     break;
                 }
 
