@@ -582,11 +582,14 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             return;
         }
 
-        // До открытия редактора показываем новому устройству ожидаемый первый глобальный канал.
-        // Окончательная перенумерация выполняется после добавления устройства в состав группы.
+        // ПУ и исполнительные устройства используют независимые диапазоны каналов.
+        // До открытия редактора показываем следующий канал только своей группы нумерации.
         int nextGlobalChannel = 1;
         foreach(var existingDevice in await _groupRepository.GetDevicesAsync(selectedGroup.Id))
-            nextGlobalChannel += GetConfiguredChannelCount(existingDevice);
+        {
+            if((newDevice is PuConfigDtoBase) == (existingDevice is PuConfigDtoBase))
+                nextGlobalChannel += GetConfiguredChannelCount(existingDevice);
+        }
 
         AssignGlobalChannelIndices(newDevice, nextGlobalChannel);
 
@@ -783,21 +786,28 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Перенумеровывает устройства только внутри группы в порядке их расположения в группе.
-    /// Каждое устройство получает отдельный последовательный блок, а каналы нумеруются
-    /// непрерывно от 1 с учётом фактического числа каналов каждого устройства.
+    /// Перенумеровывает устройства только внутри группы в порядке блоков.
+    /// Каждое устройство получает отдельный последовательный блок.
+    /// Исполнительные устройства и ПУ имеют независимые диапазоны каналов,
+    /// каждый из которых начинается с 1.
     /// </summary>
     private async Task ReorderGroupDevicesAsync(long groupId)
     {
         var devices = await _groupRepository.GetDevicesAsync(groupId);
 
         int block = 1;
-        int nextGlobalChannel = 1;
+        int nextExecutiveChannel = 1;
+        int nextPuChannel = 1;
 
         foreach(var device in devices)
         {
             device.Block = block++;
-            nextGlobalChannel = AssignGlobalChannelIndices(device, nextGlobalChannel);
+
+            if(device is PuConfigDtoBase)
+                nextPuChannel = AssignGlobalChannelIndices(device, nextPuChannel);
+            else
+                nextExecutiveChannel = AssignGlobalChannelIndices(device, nextExecutiveChannel);
+
             await _devicesRepository.SaveAsync(device);
         }
     }
@@ -919,7 +929,8 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
             SetBusy(false);
             await ReloadAsync(selectedGroupId);
             await Msg(
-                "Пересчёт завершён: каждому устройству группы назначен отдельный блок, глобальные каналы идут подряд от 1.",
+                "Пересчёт завершён: каждому устройству группы назначен отдельный блок. " +
+                "Нумерация исполнительных устройств и ПУ ведётся отдельно, в каждом диапазоне с 1.",
                 "Успех");
         }
         catch(Exception ex)
