@@ -275,7 +275,6 @@ public sealed class EditDeviceParametersForm : Window
             if(!await _identitySelector.ApplySelectionAsync(this))
                 return;
         }
-            return;
 
         // В WinForms проверка выполнялась при уходе фокуса с поля; здесь — при сохранении.
         if(!IsValidMac(MacTextBox.Text ?? ""))
