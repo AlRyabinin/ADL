@@ -7,6 +7,7 @@ using AdlpLib.LiveConfig;
 using AdlpLib.Models.Devices;
 using AdlpLib.Models.Devices.Exec;
 using AdlpLib.Models.Devices.PU;
+using AdlpLib.Configuration.Application;
 using AdlpdsConfig.Utils;
 
 namespace AdlpdsConfig.Controls.Devices;
@@ -18,6 +19,15 @@ public sealed class EditDeviceParametersForm : Window
     private readonly TextBox MacTextBox = new();
     private readonly TextBox IpTextBox = new();
     private readonly TextBox MaskTextBox = new();
+    private readonly NumericUpDown BlockNumeric = new()
+    {
+        Minimum = 1,
+        Maximum = 999,
+        FormatString = "0",
+        Width = 120
+    };
+    private readonly DeviceIdentitySelector? _identitySelector;
+    private readonly Func<DeviceConfigDtoBase, Task>? _saveAsync;
     private readonly TabControl tablesTab = new();
 
     private EditableGrid<LiveChannelCfg>? _execChannels;
@@ -30,9 +40,16 @@ public sealed class EditDeviceParametersForm : Window
 
     public DeviceConfigDtoBase CurrentDevice { get; set; }
 
-    public EditDeviceParametersForm(DeviceConfigDtoBase newDevice)
+    public EditDeviceParametersForm(
+        DeviceConfigDtoBase newDevice,
+        DeviceConfigRepository? repository = null,
+        Func<DeviceConfigDtoBase, Task>? saveAsync = null)
     {
         CurrentDevice = newDevice;
+        _identitySelector = repository != null
+            ? new DeviceIdentitySelector(newDevice, repository)
+            : null;
+        _saveAsync = saveAsync;
 
         Title = "Параметры устройства";
         Width = 820;
@@ -46,6 +63,7 @@ public sealed class EditDeviceParametersForm : Window
         MacTextBox.Text = newDevice.Mac ?? "";
         IpTextBox.Text = newDevice.Ip ?? "";
         MaskTextBox.Text = newDevice.Mask ?? "";
+        BlockNumeric.Value = Math.Max(BlockNumeric.Minimum, Math.Min(BlockNumeric.Maximum, newDevice.Block));
 
         BuildLayout();
 
@@ -54,6 +72,8 @@ public sealed class EditDeviceParametersForm : Window
         InputMasks.AttachIpv4(MaskTextBox);
 
         LoadAllTabs();
+        if(_identitySelector != null)
+            Opened += async (_, _) => await _identitySelector.LoadAsync(this);
     }
 
     private void BuildLayout()
@@ -73,6 +93,19 @@ public sealed class EditDeviceParametersForm : Window
         Row("Mac:", MacTextBox);
         Row("Ip:", IpTextBox);
         Row("Mask:", MaskTextBox);
+        Row("Блок:", BlockNumeric);
+
+        if(_identitySelector != null)
+        {
+            fields.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            int row = fields.RowDefinitions.Count - 1;
+            var label = new TextBlock { Text = "SID / UUID:", VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetRow(label, row);
+            Grid.SetRow(_identitySelector.View, row);
+            Grid.SetColumn(_identitySelector.View, 1);
+            fields.Children.Add(label);
+            fields.Children.Add(_identitySelector.View);
+        }
 
         var save = new Button { Content = "Сохранить", MinWidth = 100, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = true };
         var cancel = new Button { Content = "Отмена", MinWidth = 100, HorizontalContentAlignment = HorizontalAlignment.Center, IsCancel = true };
@@ -235,6 +268,10 @@ public sealed class EditDeviceParametersForm : Window
     // --- Сохранение ---
     private async Task SaveAsync()
     {
+        if(_identitySelector != null &&
+           !await _identitySelector.ApplySelectionAsync(this))
+            return;
+
         // В WinForms проверка выполнялась при уходе фокуса с поля; здесь — при сохранении.
         if(!IsValidMac(MacTextBox.Text ?? ""))
         {
@@ -259,6 +296,7 @@ public sealed class EditDeviceParametersForm : Window
         CurrentDevice.Mac = MacTextBox.Text ?? "";
         CurrentDevice.Ip = IpTextBox.Text ?? "";
         CurrentDevice.Mask = MaskTextBox.Text ?? "";
+        CurrentDevice.Block = (int)(BlockNumeric.Value ?? 1);
 
         if(CurrentDevice is PuColorConfigDto pu)
         {
@@ -282,6 +320,24 @@ public sealed class EditDeviceParametersForm : Window
         {
             _execChannels?.Commit();
             exec.Channels = _execChannels?.Items.ToList() ?? exec.Channels;
+        }
+
+        if(_saveAsync != null)
+        {
+            try
+            {
+                await _saveAsync(CurrentDevice);
+            }
+            catch(Exception ex)
+            {
+                await Dialogs.Message(
+                    this,
+                    "Не удалось сохранить устройство:\\r\\n" +
+                    ex.GetBaseException().Message +
+                    "\\r\\n\\r\\nОкно оставлено открытым. Исправьте данные и повторите сохранение.",
+                    "Ошибка сохранения");
+                return;
+            }
         }
 
         Close(true);
