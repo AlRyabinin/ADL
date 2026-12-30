@@ -480,6 +480,10 @@ public partial class DeviceConfigDialog
         _selectedButton.Page = Math.Clamp(page, 1, MaxButtonPages);
         _control!.PageCount = Math.Max(_control.PageCount, _selectedButton.Page);
         _canvasPage = _selectedButton.Page;
+
+        if(_gridLayoutEnabled)
+            ApplyGridPositionsForAllPages();
+
         StateHasChanged();
         return Task.CompletedTask;
     }
