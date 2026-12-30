@@ -6,6 +6,8 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using AdlpdsConfig.Controls;
 using AdlpdsConfig.Controls.Devices;
@@ -62,6 +64,19 @@ internal sealed class fPuEditor : Window
     private const int ButtonGridRows = 4;
     private const int ButtonGridCapacity = ButtonGridColumns * ButtonGridRows;
 
+    /// <summary>Иконки кнопок цветного ПУ в том же порядке, что и массив chanImages прошивки.</summary>
+    private static readonly (int Index, string Name, string FileName)[] ButtonIconDefinitions =
+    {
+        (1, "Переключатель", "01_switch_power.png"),
+        (2, "Солнце", "02_sun.png"),
+        (3, "Лампочка", "03_bulb.png"),
+        (4, "Прожектор", "04_spotlight.png"),
+        (5, "Шары", "05_balls.png"),
+        (6, "Люстра", "06_chandelier.png")
+    };
+
+    private static readonly Dictionary<int, Bitmap?> ButtonIconBitmapCache = new();
+
     private bool _gridLayoutEnabled;
     private readonly Dictionary<int, (int X, int Y)> _freeButtonPositions = new();
 
@@ -99,9 +114,10 @@ internal sealed class fPuEditor : Window
     {
         Minimum = 0, Maximum = 380, Value = 16, FormatString = "0", Width = 150
     };
-    private readonly NumericUpDown _udButtonIcon = new()
+    private readonly ComboBox _buttonIconSelector = new()
     {
-        Minimum = 0, Maximum = byte.MaxValue, Value = 0, FormatString = "0", Width = 150
+        HorizontalAlignment = HorizontalAlignment.Stretch,
+        MinWidth = 180
     };
     private readonly NumericUpDown _udButtonColor = new()
     {
@@ -465,6 +481,122 @@ internal sealed class fPuEditor : Window
         RefreshButtonCanvas();
     }
 
+    /// <summary>Заполняет список выбора доступными иконками прошивки.</summary>
+    private void BuildButtonIconSelectorItems()
+    {
+        _buttonIconSelector.Items.Clear();
+        AddButtonIconSelectorItem(0, "Без изображения", null);
+
+        foreach(var option in ButtonIconDefinitions)
+            AddButtonIconSelectorItem(option.Index, option.Name, GetButtonIconBitmap(option.Index));
+    }
+
+    /// <summary>Добавляет строку выбора с миниатюрой иконки.</summary>
+    private void AddButtonIconSelectorItem(int index, string name, Bitmap? bitmap)
+    {
+        var itemContent = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+            Spacing = 8
+        };
+
+        if(bitmap != null)
+        {
+            itemContent.Children.Add(new Image
+            {
+                Source = bitmap,
+                Width = 30,
+                Height = 30,
+                Stretch = Stretch.Uniform
+            });
+        }
+        else
+        {
+            itemContent.Children.Add(new Border
+            {
+                Width = 30,
+                Height = 30,
+                BorderThickness = new Thickness(1),
+                BorderBrush = Brushes.Gray,
+                CornerRadius = new CornerRadius(3),
+                Child = new TextBlock
+                {
+                    Text = "—",
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    TextAlignment = Avalonia.Media.TextAlignment.Center
+                }
+            });
+        }
+
+        itemContent.Children.Add(new TextBlock
+        {
+            Text = name,
+            VerticalAlignment = VerticalAlignment.Center
+        });
+
+        _buttonIconSelector.Items.Add(new ComboBoxItem
+        {
+            Content = itemContent,
+            Tag = index
+        });
+    }
+
+    /// <summary>Загружает PNG-ресурс и кэширует Bitmap для повторного использования.</summary>
+    private static Bitmap? GetButtonIconBitmap(int index)
+    {
+        if(index <= 0)
+            return null;
+
+        if(ButtonIconBitmapCache.TryGetValue(index, out var cached))
+            return cached;
+
+        var option = ButtonIconDefinitions.FirstOrDefault(x => x.Index == index);
+        if(option.Index == 0)
+            return null;
+
+        try
+        {
+            var uri = new Uri($"avares://AdlpdsConfig/Assets/ButtonIcons/{option.FileName}");
+            using var stream = AssetLoader.Open(uri);
+            var bitmap = new Bitmap(stream);
+            ButtonIconBitmapCache[index] = bitmap;
+            return bitmap;
+        }
+        catch(Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Не удалось загрузить иконку кнопки {index}: {ex.GetBaseException().Message}");
+            ButtonIconBitmapCache[index] = null;
+            return null;
+        }
+    }
+
+    /// <summary>Возвращает отображаемое имя иконки.</summary>
+    private static string GetButtonIconName(int index)
+    {
+        if(index == 0)
+            return "Без изображения";
+
+        var option = ButtonIconDefinitions.FirstOrDefault(x => x.Index == index);
+        return option.Index == 0 ? $"Неизвестная иконка ({index})" : option.Name;
+    }
+
+    /// <summary>Находит элемент ComboBox по протокольному индексу.</summary>
+    private ComboBoxItem? FindButtonIconSelectorItem(int index) =>
+        _buttonIconSelector.Items
+            .OfType<ComboBoxItem>()
+            .FirstOrDefault(item => item.Tag is int itemIndex && itemIndex == index);
+
+    private void EnsureButtonIconSelectorItem(int index)
+    {
+        if(FindButtonIconSelectorItem(index) != null)
+            return;
+
+        AddButtonIconSelectorItem(index, $"Неизвестная иконка ({index})", null);
+    }
+
     /// <summary>
     /// Создаёт редактор кнопок цветного ПУ: слева область экрана 800×490,
     /// справа поля выбранной кнопки. Координаты считаются от левого верхнего угла.
@@ -541,7 +673,8 @@ internal sealed class fPuEditor : Window
         AddField("Локальный канал", _udButtonChannel);
         AddField("X от левого края", _udButtonX);
         AddField("Y от верхнего края", _udButtonY);
-        AddField("Иконка", _udButtonIcon);
+        BuildButtonIconSelectorItems();
+        AddField("Иконка", _buttonIconSelector);
         AddField("Цвет", _udButtonColor);
 
         var actionRow = new StackPanel
@@ -619,7 +752,17 @@ internal sealed class fPuEditor : Window
         _udButtonChannel.ValueChanged += (_, _) => UpdateSelectedButtonFromEditor();
         _udButtonX.ValueChanged += (_, _) => UpdateSelectedButtonFromEditor();
         _udButtonY.ValueChanged += (_, _) => UpdateSelectedButtonFromEditor();
-        _udButtonIcon.ValueChanged += (_, _) => UpdateSelectedButtonFromEditor();
+        _buttonIconSelector.SelectionChanged += (_, _) =>
+        {
+            if(_syncingButtonEditor || _selectedButton == null ||
+               _buttonIconSelector.SelectedItem is not ComboBoxItem selectedItem ||
+               selectedItem.Tag is not int iconIndex)
+                return;
+
+            _selectedButton.Icon = iconIndex;
+            RefreshButtonCanvas();
+            lStatus.Text = $"Кнопка №{_selectedButton.Local}: иконка — {GetButtonIconName(iconIndex)}.";
+        };
         _udButtonColor.ValueChanged += (_, _) => UpdateSelectedButtonFromEditor();
 
         _addButton.Click += (_, _) => AddButton();
@@ -650,7 +793,7 @@ internal sealed class fPuEditor : Window
             _udButtonChannel.IsEnabled = hasSelection;
             _udButtonX.IsEnabled = hasSelection && !_gridLayoutEnabled;
             _udButtonY.IsEnabled = hasSelection && !_gridLayoutEnabled;
-            _udButtonIcon.IsEnabled = hasSelection;
+            _buttonIconSelector.IsEnabled = hasSelection;
             _udButtonColor.IsEnabled = hasSelection;
 
             if(_selectedButton != null)
@@ -659,7 +802,8 @@ internal sealed class fPuEditor : Window
                 SetUpDown(_udButtonChannel, _selectedButton.LocalChannel);
                 SetUpDown(_udButtonX, _selectedButton.PosX);
                 SetUpDown(_udButtonY, _selectedButton.PosY);
-                SetUpDown(_udButtonIcon, _selectedButton.Icon);
+                EnsureButtonIconSelectorItem(_selectedButton.Icon);
+                _buttonIconSelector.SelectedItem = FindButtonIconSelectorItem(_selectedButton.Icon);
                 SetUpDown(_udButtonColor, _selectedButton.Color);
             }
 
@@ -691,7 +835,6 @@ internal sealed class fPuEditor : Window
             _selectedButton.PosX = (int)(_udButtonX.Value ?? 0);
             _selectedButton.PosY = (int)(_udButtonY.Value ?? 0);
         }
-        _selectedButton.Icon = (int)(_udButtonIcon.Value ?? 0);
         _selectedButton.Color = (int)(_udButtonColor.Value ?? 0);
 
         _syncingButtonEditor = true;
@@ -845,6 +988,28 @@ internal sealed class fPuEditor : Window
                 FontSize = 12
             };
 
+            var buttonContent = new StackPanel
+            {
+                Orientation = Orientation.Vertical,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Spacing = 2
+            };
+
+            if(GetButtonIconBitmap(button.Icon) is { } iconBitmap)
+            {
+                buttonContent.Children.Add(new Image
+                {
+                    Source = iconBitmap,
+                    Width = 46,
+                    Height = 46,
+                    Stretch = Stretch.Uniform,
+                    HorizontalAlignment = HorizontalAlignment.Center
+                });
+            }
+
+            buttonContent.Children.Add(label);
+
             var visual = new Border
             {
                 Width = ButtonVisualWidth,
@@ -854,7 +1019,7 @@ internal sealed class fPuEditor : Window
                 BorderThickness = new Thickness(button == _selectedButton ? 2 : 1),
                 BorderBrush = button == _selectedButton ? Brushes.DodgerBlue : Brushes.Gray,
                 Background = button == _selectedButton ? Brushes.LightBlue : Brushes.LightGray,
-                Child = label
+                Child = buttonContent
             };
 
             visual.PointerPressed += (_, e) => BeginButtonDrag(button, visual, e);
