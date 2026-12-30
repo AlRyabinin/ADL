@@ -339,17 +339,31 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
     private async Task<bool> EditDeviceDialogAsync(DeviceConfigDtoBase device)
     {
         bool edited;
+        bool savedInsideEditor = false;
 
         switch(device)
         {
             case ExecConfigDto exec:
             {
                 var initial = ToLiveExecConfig(exec);
-                var editor = new fExecEditor(_service, exec, initial);
+                var editor = new fExecEditor(
+                    _service,
+                    exec,
+                    initial,
+                    _devicesRepository,
+                    async (editedDevice, config) =>
+                    {
+                        if(editedDevice is not ExecConfigDto editedExec)
+                            throw new InvalidOperationException("Тип редактора не соответствует типу устройства.");
+
+                        ApplyExecConfig(editedExec, config);
+                        editedExec.Id = await _devicesRepository.SaveAsync(editedExec);
+                    });
+
                 if(!await Dialogs.ShowLegacyAsync(editor) || editor.ResultConfig == null)
                     return false;
 
-                ApplyExecConfig(exec, editor.ResultConfig);
+                savedInsideEditor = true;
                 edited = true;
                 break;
             }
@@ -382,9 +396,10 @@ internal sealed partial class DevicesGroupViewModel : ViewModelBase
         if(!edited)
             return false;
 
-        // Назначение SID/UUID и сохранение выполняются в отдельном завершающем окне.
-        // Оно остаётся открытым при ошибке БД, поэтому введённые данные не теряются.
-        return await AssignIdentityAndSaveAsync(device);
+        // Для IKB/DIM SID/UUID и сохранение выполняются непосредственно
+        // в штатном редакторе fExecEditor. Для остальных типов используется
+        // общий завершающий диалог идентификаторов.
+        return savedInsideEditor || await AssignIdentityAndSaveAsync(device);
     }
 
     private Task<bool> AssignIdentityAndSaveAsync(DeviceConfigDtoBase device) =>
