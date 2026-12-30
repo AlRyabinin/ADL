@@ -248,7 +248,11 @@ public partial class DeviceConfigDialog
         _control.Channels ??= new List<LiveControlChannelCfg>();
 
         foreach(var button in _control.Buttons)
+        {
             button.Page = Math.Clamp(button.Page, 1, MaxButtonPages);
+            button.PosX = Math.Clamp(button.PosX, 0, (int)(ButtonCanvasWidth - ButtonVisualWidth));
+            button.PosY = Math.Clamp(button.PosY, 0, (int)(ButtonCanvasHeight - ButtonVisualHeight));
+        }
 
         int highestButtonPage = _control.Buttons
             .Select(button => button.Page)
