@@ -420,8 +420,8 @@ namespace AdlpLib.Configuration.Application
         }
 
         /// <summary>
-        /// Идентификаторы устройств группы, отсортированные по Block (затем по имени).
-        /// Устройства с Block = 0 уезжают в конец списка.
+        /// Идентификаторы устройств группы в сохранённом порядке Position.
+        /// Этот порядок используется для автоматического назначения блоков и каналов.
         /// </summary>
         public async Task<List<long>> GetDeviceIdsAsync(long groupId,
                                                         CancellationToken ct = default)
