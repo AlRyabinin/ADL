@@ -9,6 +9,8 @@ window.adlButtonEditor = {
                 return false;
             }
         }
+
+        return false;
     },
 
     getCanvasPoint: (element, clientX, clientY, logicalWidth, logicalHeight) => {
