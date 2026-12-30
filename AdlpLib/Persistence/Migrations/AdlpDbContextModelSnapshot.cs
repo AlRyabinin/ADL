@@ -204,7 +204,9 @@ modelBuilder.Entity("AdlpLib.Persistence.Entities.DeviceEntity", b =>
 
                     b.HasKey("GroupId", "DeviceId");
 
-                    b.HasIndex("DeviceId");
+                    b.HasIndex("DeviceId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DeviceGroupDevices_DeviceId");
 
                     b.ToTable("DeviceGroupDevices", (string)null);
                 });
