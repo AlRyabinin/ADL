@@ -200,25 +200,29 @@ namespace AdlpLib.Configuration.Application
                     groupId = dto.Id;
                 }
 
-                // полная замена связей
+                var requestedDeviceIds = dto.DeviceIds?.Distinct().ToList()
+                                         ?? new List<long>();
+
+                // Запрещаем переносить устройство в другую группу автоматически.
+                // Текущая группа исключена из проверки, поэтому её состав можно обновлять.
+                await EnsureDevicesCanBelongToGroupAsync(
+                    conn, tx, groupId, requestedDeviceIds, ct).ConfigureAwait(false);
+
+                // Полная замена связей.
                 await ExecAsync(conn, tx,
                     "DELETE FROM DeviceGroupDevices WHERE GroupId = @g;",
                     ct, ("@g", groupId)).ConfigureAwait(false);
 
-                if(dto.DeviceIds is { Count: > 0 })
+                int pos = 0;
+                foreach(var deviceId in requestedDeviceIds)
                 {
-                    int pos = 0;
-                    // Distinct — на случай дублей во входном списке (PK не даст вставить дважды).
-                    foreach(var deviceId in dto.DeviceIds.Distinct())
-                    {
-                        await ExecAsync(conn, tx,
-                            @"INSERT INTO DeviceGroupDevices (GroupId, DeviceId, Position)
-                              VALUES (@g, @d, @p);",
-                            ct,
-                            ("@g", groupId),
-                            ("@d", deviceId),
-                            ("@p", pos++)).ConfigureAwait(false);
-                    }
+                    await ExecAsync(conn, tx,
+                        @"INSERT INTO DeviceGroupDevices (GroupId, DeviceId, Position)
+                          VALUES (@g, @d, @p);",
+                        ct,
+                        ("@g", groupId),
+                        ("@d", deviceId),
+                        ("@p", pos++)).ConfigureAwait(false);
                 }
 
                 await tx.CommitAsync(ct).ConfigureAwait(false);
@@ -229,6 +233,62 @@ namespace AdlpLib.Configuration.Application
             {
                 await tx.RollbackAsync(ct).ConfigureAwait(false);
                 throw;
+            }
+        }
+
+        /// <summary>
+        /// Проверяет, что каждое устройство свободно или уже закреплено за этой группой.
+        /// Дополнительную защиту от гонок обеспечивает уникальный индекс DeviceId в БД.
+        /// </summary>
+        private static async Task EnsureDevicesCanBelongToGroupAsync(
+            DbConnection conn,
+            DbTransaction tx,
+            long groupId,
+            IReadOnlyCollection<long> deviceIds,
+            CancellationToken ct)
+        {
+            if(deviceIds.Count == 0)
+                return;
+
+            await using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+
+            var parameterNames = new List<string>(deviceIds.Count);
+            int index = 0;
+            foreach(long deviceId in deviceIds)
+            {
+                string parameterName = "@device" + index++;
+                parameterNames.Add(parameterName);
+                AddParam(cmd, parameterName, deviceId);
+            }
+
+            AddParam(cmd, "@groupId", groupId);
+            cmd.CommandText = $@"
+                SELECT dgd.DeviceId, dgd.GroupId, dg.Name
+                  FROM DeviceGroupDevices dgd
+                  INNER JOIN DeviceGroups dg ON dg.Id = dgd.GroupId
+                 WHERE dgd.GroupId <> @groupId
+                   AND dgd.DeviceId IN ({string.Join(", ", parameterNames)})
+                 ORDER BY dgd.DeviceId, dgd.GroupId;";
+
+            var conflicts = new List<string>();
+            await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while(await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                long deviceId = reader.GetInt64(0);
+                long existingGroupId = reader.GetInt64(1);
+                string groupName = reader.IsDBNull(2) ? string.Empty : reader.GetString(2);
+
+                conflicts.Add(
+                    $"Устройство Id={deviceId} уже входит в группу «{groupName}» (Id={existingGroupId}).");
+            }
+
+            if(conflicts.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    "Одно устройство не может входить в несколько групп. " +
+                    "Сначала удалите устройство из прежней группы:\r\n" +
+                    string.Join("\r\n", conflicts));
             }
         }
 
