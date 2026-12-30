@@ -24,6 +24,17 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="../assets/button-icons/*.svg"
+             Link="wwwroot/button-icons/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../assets/button-icons/manifest.json"
+             Link="wwwroot/button-icons/manifest.json"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\AdlpLib\AdlpLib.csproj" />
     <PackageReference Include="MudBlazor" Version="8.15.0" />
     <PackageReference Include="SharpPcap" Version="6.3.1" />
