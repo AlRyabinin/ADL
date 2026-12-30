@@ -242,10 +242,23 @@ public partial class DeviceConfigDialog
         _control.Buttons ??= new List<LiveControlButtonCfg>();
         _control.Channels ??= new List<LiveControlChannelCfg>();
 
-        _canvasPage = Math.Clamp(
-            _control.Buttons.Select(button => button.Page).DefaultIfEmpty(1).Min(),
+        foreach(var button in _control.Buttons)
+            button.Page = Math.Clamp(button.Page, 1, MaxButtonPages);
+
+        int highestButtonPage = _control.Buttons
+            .Select(button => button.Page)
+            .DefaultIfEmpty(1)
+            .Max();
+
+        _control.PageCount = Math.Clamp(
+            Math.Max(_control.PageCount, highestButtonPage),
             1,
             MaxButtonPages);
+
+        _canvasPage = _control.Buttons
+            .Select(button => button.Page)
+            .DefaultIfEmpty(1)
+            .Min();
 
         _selectedButton = null;
         _draggingButton = null;
@@ -635,7 +648,6 @@ public partial class DeviceConfigDialog
             return Task.CompletedTask;
 
         var button = _draggingButton;
-        int local = button.Local;
 
         if(_gridLayoutEnabled)
         {
@@ -665,6 +677,12 @@ public partial class DeviceConfigDialog
 
     private Task HandleButtonPointerCancel(PointerEventArgs args)
     {
+        if(_draggingButton is not null)
+        {
+            _draggingButton.PosX = _dragStartX;
+            _draggingButton.PosY = _dragStartY;
+        }
+
         _draggingButton = null;
         return Task.CompletedTask;
     }
