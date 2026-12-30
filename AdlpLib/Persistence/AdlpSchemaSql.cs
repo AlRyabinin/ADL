@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace AdlpLib.Persistence;
 
-/// <summary>Provider-specific DDL preserving the current ADL schema.</summary>
+/// <summary>Idempotent DDL for the legacy ADL tables used as the migration baseline.</summary>
 internal static class AdlpSchemaSql
 {
     public static IReadOnlyList<string> ForProvider(string provider) => provider switch
