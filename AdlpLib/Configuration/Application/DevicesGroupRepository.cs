@@ -420,8 +420,8 @@ namespace AdlpLib.Configuration.Application
         }
 
         /// <summary>
-        /// Идентификаторы устройств группы в сохранённом порядке Position.
-        /// Этот порядок используется для автоматического назначения блоков и каналов.
+        /// Идентификаторы устройств группы в порядке глобально назначенных блоков.
+        /// Position используется как стабильный порядок при совпадающих/ещё не назначенных блоках.
         /// </summary>
         public async Task<List<long>> GetDeviceIdsAsync(long groupId,
                                                         CancellationToken ct = default)
@@ -434,7 +434,9 @@ namespace AdlpLib.Configuration.Application
                   FROM DeviceGroupDevices dgd
                   INNER JOIN Devices d ON d.Id = dgd.DeviceId
                  WHERE dgd.GroupId = @g
-                 ORDER BY dgd.Position,
+                 ORDER BY CASE WHEN d.Block <= 0 THEN 1 ELSE 0 END,
+                          d.Block,
+                          dgd.Position,
                           d.Name;";
 
             AddParam(cmd, "@g", groupId);
