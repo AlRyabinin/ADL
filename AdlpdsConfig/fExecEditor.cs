@@ -49,6 +49,7 @@ internal sealed class fExecEditor : Window
     private bool _offlineEditMode;
     private LiveExecConfig? _offlineInitialConfig;
     private DeviceConfigDtoBase? _offlineDevice;
+    private Func<DeviceConfigDtoBase, LiveExecConfig, Task>? _offlineSaveAsync;
 
     /// <summary>Конфигурация, принятая пользователем в режиме редактирования из группы.</summary>
     public LiveExecConfig? ResultConfig { get; private set; }
@@ -170,18 +171,21 @@ internal sealed class fExecEditor : Window
     public fExecEditor(
         AdlpdsService svc,
         DeviceConfigDtoBase source,
-        LiveExecConfig initialConfig)
+        LiveExecConfig initialConfig,
+        DeviceConfigRepository? repository = null,
+        Func<DeviceConfigDtoBase, LiveExecConfig, Task>? saveAsync = null)
         : this(
             svc,
             null,
             Guid.Empty,
             null,
-            null,
+            repository,
             source is Dimmer220ConfigDto)
     {
         _offlineEditMode = true;
         _offlineDevice = source ?? throw new ArgumentNullException(nameof(source));
         _offlineInitialConfig = initialConfig ?? throw new ArgumentNullException(nameof(initialConfig));
+        _offlineSaveAsync = saveAsync;
 
         // В автономном редакторе группы MAC задаётся вручную;
         // в редакторе подключённого устройства он читается из устройства.
@@ -440,12 +444,13 @@ internal sealed class fExecEditor : Window
 
     private string? ConfigTypeOrNull()
     {
-        if(Device == null)
+        string deviceName = Device?.Name ?? _offlineDevice?.Name ?? string.Empty;
+        if(string.IsNullOrWhiteSpace(deviceName))
             return null;
 
         try
         {
-            return DeviceConfigRepository.GetConfigTypeFromDeviceName(Device.Name ?? "");
+            return DeviceConfigRepository.GetConfigTypeFromDeviceName(deviceName);
         }
         catch(NotSupportedException)
         {
@@ -578,6 +583,17 @@ internal sealed class fExecEditor : Window
                 Caption = $"{x.NameObjSid} ({x.PkListSid?.Trim()})"
             }));
 
+            if(!string.IsNullOrWhiteSpace(selectKey) &&
+               !items.Any(x => string.Equals(
+                   x.Key, selectKey.Trim(), StringComparison.OrdinalIgnoreCase)))
+            {
+                items.Add(new SidComboItem
+                {
+                    Key = selectKey.Trim(),
+                    Caption = $"Не найден в listSID ({selectKey.Trim()})"
+                });
+            }
+
             _loadingIdentitySelection = true;
             cbSid.ItemsSource = items;
             int index = items.FindIndex(x =>
@@ -593,6 +609,41 @@ internal sealed class fExecEditor : Window
         {
             _loadingIdentitySelection = false;
         }
+    }
+
+    /// <summary>
+    /// Загружает SID/UUID для автономного редактирования устройства из группы.
+    /// Если UUID уже зарегистрирован, SID берётся из его записи в listUUID.
+    /// </summary>
+    private async Task LoadOfflineIdentityAsync()
+    {
+        if(_repo == null || _offlineDevice == null)
+            return;
+
+        string? sid = _offlineDevice.PkListSid?.Trim();
+        string? uuid = _offlineDevice.PkListUuid?.Trim();
+
+        if(string.IsNullOrWhiteSpace(uuid) && _offlineDevice.Uuid.HasValue)
+            uuid = _offlineDevice.Uuid.Value.ToString("D");
+
+        string? configType = ConfigTypeOrNull();
+        if(UuidSupported && !string.IsNullOrWhiteSpace(uuid) && configType != null)
+        {
+            var registeredUuid = await _repo.FindListUuidAsync(uuid);
+            if(registeredUuid != null)
+            {
+                int typeId = await _repo.GetTaypeDeviceIdAsync(configType);
+                if(registeredUuid.FkTypeDevices == typeId)
+                    sid = registeredUuid.FkListSid.Trim();
+            }
+        }
+
+        if(_closed)
+            return;
+
+        await LoadSidsAsync(sid);
+        if(UuidSupported && !_closed)
+            await LoadUuidsAsync(uuid);
     }
 
     private void SidSelectionChanged()
@@ -678,7 +729,7 @@ internal sealed class fExecEditor : Window
         string? type = ConfigTypeOrNull();
         if(type == null)
         {
-            await Info($"Тип устройства «{Device?.Name}» не поддерживается.");
+            await Info($"Тип устройства «{Device?.Name ?? _offlineDevice?.Name}» не поддерживается.");
             return;
         }
 
@@ -865,7 +916,11 @@ internal sealed class fExecEditor : Window
             }
         }
         UpdatePresetButton();
-        ReadCommonSettings();
+
+        if(_offlineEditMode && _repo != null)
+            _ = LoadOfflineIdentityAsync();
+        else
+            ReadCommonSettings();
     }
 
     private void UpdateBaseChannel()
@@ -972,15 +1027,12 @@ internal sealed class fExecEditor : Window
 
         if(_offlineDevice != null)
         {
-            _offlineDevice.PkListSid = string.IsNullOrWhiteSpace(tbSid.Text)
-                ? null
-                : tbSid.Text.Trim();
-            _offlineDevice.PkListUuid = string.IsNullOrWhiteSpace(tbUuid.Text)
-                ? null
-                : tbUuid.Text.Trim();
-            _offlineDevice.Uuid = Guid.TryParse(tbUuid.Text?.Trim(), out var uuid)
-                ? uuid
-                : null;
+            string? sid = UuidSupported ? SelectedSid : tbSid.Text?.Trim();
+            string? uuidText = UuidSupported ? SelectedUuid : tbUuid.Text?.Trim();
+
+            _offlineDevice.PkListSid = string.IsNullOrWhiteSpace(sid) ? null : sid.Trim();
+            _offlineDevice.PkListUuid = string.IsNullOrWhiteSpace(uuidText) ? null : uuidText.Trim();
+            _offlineDevice.Uuid = Guid.TryParse(uuidText, out var uuid) ? uuid : null;
             _offlineDevice.Mac = tbMac.Text?.Trim() ?? string.Empty;
             _offlineDevice.Ip = tbIp.Text?.Trim() ?? string.Empty;
             _offlineDevice.Mask = tbMask.Text?.Trim() ?? string.Empty;
@@ -988,6 +1040,24 @@ internal sealed class fExecEditor : Window
         }
 
         ResultConfig = BuildConfig();
+
+        if(_offlineSaveAsync != null && _offlineDevice != null)
+        {
+            try
+            {
+                await _offlineSaveAsync(_offlineDevice, ResultConfig);
+            }
+            catch(Exception ex)
+            {
+                ResultConfig = null;
+                await Info(
+                    "Не удалось сохранить устройство:\n" +
+                    ex.GetBaseException().Message +
+                    "\n\nОкно редактора оставлено открытым. Исправьте SID/UUID или параметры и повторите сохранение.");
+                return;
+            }
+        }
+
         Close(true);
     }
 
